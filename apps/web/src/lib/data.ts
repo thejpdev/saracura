@@ -1,30 +1,23 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "./supabase";
-import type { AreaCollection, Municipality, RecentAlert, Snapshot } from "./types";
+import type {
+  AreaCollection,
+  AreaRow,
+  Municipality,
+  MunicipalityHit,
+  NationalOverview,
+  RecentAlert,
+  RiskAreaDetail,
+  Snapshot,
+  SourceStatus,
+  StationNow,
+} from "./types";
 
 /*
  * Leituras públicas, todas em cache curto ('minutes'): o worker recalcula o estado a cada coleta
  * e a página não precisa ir ao banco a cada visita. As tags permitem invalidar por município
  * quando o worker avisar (revalidateTag) numa etapa futura.
  */
-
-export async function listMunicipalities(): Promise<Municipality[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("municipios");
-  const db = publicClient();
-  if (!db) return [];
-  // Só municípios que já têm áreas de risco carregadas aparecem na vitrine.
-  const { data, error } = await db
-    .from("municipalities")
-    .select("ibge_code, nome, uf, slug, populacao_2022, risk_areas!inner(id)")
-    .eq("risk_areas.ativo", true)
-    .limit(1, { referencedTable: "risk_areas" })
-    .order("nome")
-    .limit(200);
-  if (error) throw new Error(`municipalities: ${error.message}`);
-  return (data ?? []).map(({ ibge_code, nome, uf, slug, populacao_2022 }) => ({ ibge_code, nome, uf, slug, populacao_2022 }));
-}
 
 export async function getMunicipality(slug: string): Promise<Municipality | null> {
   "use cache";
@@ -80,6 +73,87 @@ export async function getRecentAlerts(ibge: string): Promise<RecentAlert[]> {
     .limit(20);
   if (error) throw new Error(`alerts ${ibge}: ${error.message}`);
   return (data ?? []) as RecentAlert[];
+}
+
+/** Brasil agora: números nacionais, avisos, ranking e pontos do mapa. */
+export async function getNationalOverview(): Promise<NationalOverview | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("brasil");
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("national_overview");
+  if (error) throw new Error(`national_overview: ${error.message}`);
+  return data as NationalOverview;
+}
+
+/** Busca por nome (sem acento); municípios com setor mapeado vêm primeiro. */
+export async function searchMunicipalities(q: string, limit = 8): Promise<MunicipalityHit[]> {
+  "use cache";
+  cacheLife("hours");
+  const db = publicClient();
+  if (!db || q.trim().length < 2) return [];
+  const { data, error } = await db.rpc("search_municipalities", { p_q: q, p_limit: limit });
+  if (error) throw new Error(`busca: ${error.message}`);
+  return (data ?? []) as MunicipalityHit[];
+}
+
+export async function getMunicipalityStations(ibge: string): Promise<StationNow[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(`estado:${ibge}`);
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("municipality_stations", { p_ibge: ibge });
+  if (error) throw new Error(`estacoes ${ibge}: ${error.message}`);
+  return (data ?? []) as StationNow[];
+}
+
+/** Setores do município sem geometria (lista e tabela), já com o nível e a chuva atuais. */
+export async function getMunicipalityAreas(ibge: string): Promise<AreaRow[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(`estado:${ibge}`);
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db
+    .from("risk_areas")
+    .select("id, tipologia, grau, pessoas, domicilios, data_referencia, origem, area_metrics_now(nivel, chuva_24h, chuva_72h)")
+    .eq("ibge_code", ibge)
+    .eq("ativo", true)
+    .limit(2000);
+  if (error) throw new Error(`setores ${ibge}: ${error.message}`);
+  type Raw = Omit<AreaRow, "nivel" | "chuva_24h" | "chuva_72h"> & {
+    area_metrics_now: { nivel: AreaRow["nivel"]; chuva_24h: number | null; chuva_72h: number | null } | null;
+  };
+  return ((data ?? []) as unknown as Raw[]).map(({ area_metrics_now: m, ...r }) => ({
+    ...r,
+    nivel: m?.nivel ?? "normal",
+    chuva_24h: m?.chuva_24h == null ? null : Math.round(m.chuva_24h * 10) / 10,
+    chuva_72h: m?.chuva_72h == null ? null : Math.round(m.chuva_72h * 10) / 10,
+  }));
+}
+
+export async function getRiskArea(id: string): Promise<RiskAreaDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(`setor:${id}`);
+  const db = publicClient();
+  if (!db || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data, error } = await db.rpc("risk_area_detail", { p_id: id });
+  if (error) throw new Error(`setor ${id}: ${error.message}`);
+  return (data as RiskAreaDetail | null) ?? null;
+}
+
+export async function getSourcesStatus(): Promise<SourceStatus[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("fontes");
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("sources_status");
+  if (error) throw new Error(`fontes: ${error.message}`);
+  return (data ?? []) as SourceStatus[];
 }
 
 export const isConfigured = () => publicClient() !== null;

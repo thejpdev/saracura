@@ -4,53 +4,56 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { LEVEL_META, GRADE_LABEL } from "@saracura/core";
 import type { GeoJSONSourceSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
+import { levelColors, mapStyle } from "@/components/map-style";
 import type { AreaCollection } from "@/lib/types";
 
-// Mapa base vetorial gratuito e sem chave (OpenFreeMap). Cor fica reservada às áreas de risco.
-const STYLE = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
+type Props = {
+  areas: AreaCollection;
+  /** Ids visíveis (filtros da sala). Nulo mostra todos. */
+  visibleIds?: string[] | null;
+  /** Setor para enquadrar e destacar (clique na lista). */
+  focusId?: string | null;
+  /** Mostra o link "Ver detalhes do setor" no balão. */
+  linkToArea?: boolean;
+  label?: string;
 };
 
-/** As cores do mapa saem dos mesmos tokens CSS da interface. */
-function levelColors() {
-  const css = getComputedStyle(document.documentElement);
-  const v = (name: string) => css.getPropertyValue(name).trim();
-  return {
-    normal: v("--sr-level-normal-fg"),
-    atencao: v("--sr-level-atencao-bg"),
-    alerta: v("--sr-level-alerta-bg"),
-    alerta_maximo: v("--sr-level-maximo-bg"),
-    brand: v("--sr-brand-500"),
-  };
-}
-
-export function RiskMap({ areas }: { areas: AreaCollection }) {
+export function RiskMap({ areas, visibleIds = null, focusId = null, linkToArea = true, label = "Mapa das áreas de risco" }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
+  const ready = useRef(false);
+  const visibleIdsRef = useRef(visibleIds);
+  const focusIdRef = useRef(focusId);
 
   useEffect(() => {
     let map: MlMap | undefined;
     let cancelled = false;
+    ready.current = false;
 
     import("maplibre-gl").then((maplibregl) => {
       if (cancelled || !container.current) return;
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // copiado por scripts/copy-map-worker.mjs
-      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       const c = levelColors();
       const bbox = areas.bbox ?? [-74, -34, -34, 5.5]; // sem limite do município: Brasil inteiro
+      // O id do setor vai também para as propriedades: o filtro do mapa lê propriedades.
+      const data = {
+        ...areas,
+        features: areas.features.map((f) => ({ ...f, properties: { ...f.properties, id: f.id } })),
+      };
 
       const m = new maplibregl.Map({
         container: container.current,
-        style: dark ? STYLE.dark : STYLE.light,
+        style: mapStyle(),
         bounds: bbox,
         fitBoundsOptions: { padding: 24 },
         attributionControl: { compact: true },
       });
       map = m;
+      mapRef.current = m;
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
       m.on("load", () => {
-        m.addSource("areas", { type: "geojson", data: areas as unknown as GeoJSONSourceSpecification["data"] });
+        m.addSource("areas", { type: "geojson", data: data as unknown as GeoJSONSourceSpecification["data"] });
         const byLevel = [
           "match", ["get", "nivel"],
           "atencao", c.atencao,
@@ -76,8 +79,18 @@ export function RiskMap({ areas }: { areas: AreaCollection }) {
             "line-width": ["match", ["get", "grau"], "muito_alto", 2, "alto", 1.5, 1],
           },
         });
+        m.addLayer({
+          id: "areas-focus",
+          type: "line",
+          source: "areas",
+          filter: ["==", ["get", "id"], ""],
+          paint: { "line-color": c.brand, "line-width": 4 },
+        });
+        ready.current = true;
+        applyFilter(m, visibleIdsRef.current);
+        applyFocus(m, data.features, focusIdRef.current);
 
-        const popup = new maplibregl.Popup({ closeButton: false, maxWidth: "260px" });
+        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" });
         m.on("click", "areas-fill", (e) => {
           const f = e.features?.[0];
           if (!f) return;
@@ -89,7 +102,7 @@ export function RiskMap({ areas }: { areas: AreaCollection }) {
             ["Nível agora", `${nivel.shape} ${nivel.label}`],
             ["Grau do setor", GRADE_LABEL[p.grau as keyof typeof GRADE_LABEL] ?? String(p.grau)],
             ["Pessoas no setor", p.pessoas == null ? "—" : Number(p.pessoas).toLocaleString("pt-BR")],
-            ["Chuva 24 h", p.chuva_24h == null ? "sem estação próxima" : `${p.chuva_24h} mm`],
+            ["Chuva 24 h", p.chuva_24h == null ? "sem estação a 10 km" : `${p.chuva_24h} mm`],
             ["Chuva 72 h", p.chuva_72h == null ? "—" : `${p.chuva_72h} mm`],
           ];
           const title = document.createElement("strong");
@@ -104,6 +117,13 @@ export function RiskMap({ areas }: { areas: AreaCollection }) {
             dl.append(dt, dd);
           }
           el.append(dl);
+          if (linkToArea) {
+            const a = document.createElement("a");
+            a.href = `/setor/${p.id}`;
+            a.className = "sr-popup-link";
+            a.textContent = "Ver detalhes do setor →";
+            el.append(a);
+          }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
         m.on("mouseenter", "areas-fill", () => (m.getCanvas().style.cursor = "pointer"));
@@ -113,9 +133,49 @@ export function RiskMap({ areas }: { areas: AreaCollection }) {
 
     return () => {
       cancelled = true;
+      ready.current = false;
+      mapRef.current = null;
       map?.remove();
     };
-  }, [areas]);
+  }, [areas, linkToArea]);
 
-  return <div ref={container} className="sr-map" role="region" aria-label="Mapa das áreas de risco" />;
+  // Filtros e foco mudam sem recriar o mapa.
+  useEffect(() => {
+    visibleIdsRef.current = visibleIds;
+    if (mapRef.current && ready.current) applyFilter(mapRef.current, visibleIds);
+  }, [visibleIds]);
+  useEffect(() => {
+    focusIdRef.current = focusId;
+    if (mapRef.current && ready.current) applyFocus(mapRef.current, areas.features, focusId);
+  }, [focusId, areas]);
+
+  return <div ref={container} className="sr-map" role="region" aria-label={label} />;
+}
+
+function applyFilter(m: MlMap, ids: string[] | null) {
+  const filter = ids ? (["in", ["get", "id"], ["literal", ids]] as never) : null;
+  m.setFilter("areas-fill", filter);
+  m.setFilter("areas-line", filter);
+}
+
+function applyFocus(m: MlMap, features: AreaCollection["features"], id: string | null) {
+  m.setFilter("areas-focus", ["==", ["get", "id"], id ?? ""]);
+  if (!id) return;
+  const f = features.find((x) => x.id === id);
+  if (!f) return;
+  const b = bounds(f.geometry.coordinates);
+  if (b) m.fitBounds(b, { padding: 80, maxZoom: 16, duration: 600 });
+}
+
+/** Retângulo de qualquer geometria GeoJSON (coordenadas aninhadas). */
+function bounds(coords: unknown): [number, number, number, number] | null {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const walk = (c: unknown) => {
+    if (Array.isArray(c) && typeof c[0] === "number") {
+      const [x, y] = c as number[];
+      minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+    } else if (Array.isArray(c)) c.forEach(walk);
+  };
+  walk(coords);
+  return Number.isFinite(minX) ? [minX, minY, maxX, maxY] : null;
 }

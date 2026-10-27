@@ -47,3 +47,29 @@ export function freshnessState(ts: Date, intervalSeconds: number, now: Date = ne
   if (age <= intervalSeconds * 6) return "stale" as const;
   return "dead" as const;
 }
+
+/**
+ * Limiares de referência de chuva (mm) usados no painel público. Mesmos valores da função SQL rain_level
+ * (migration 11). Cada cliente terá os próprios limiares por setor; estes servem para todo o país.
+ */
+export const RAIN_THRESHOLDS: Record<Exclude<AlertLevel, "normal">, { h1: number; h24: number; h72: number }> = {
+  atencao: { h1: 20, h24: 40, h72: 80 },
+  alerta: { h1: 40, h24: 80, h72: 120 },
+  alerta_maximo: { h1: 60, h24: 120, h72: 180 },
+};
+
+/** O que cada nível pede de quem lê, em uma frase. */
+export const LEVEL_HINT: Record<AlertLevel, string> = {
+  normal: "Sem aviso oficial e sem chuva forte medida perto das áreas de risco.",
+  atencao: "Chuva acumulada ou aviso pedem acompanhamento das áreas de risco.",
+  alerta: "Chuva forte ou aviso de perigo: áreas de risco podem ter deslizamento ou alagamento.",
+  alerta_maximo: "Chuva extrema ou aviso de grande perigo: situação crítica nas áreas de risco.",
+};
+
+export function rainLevel(h1: number | null, h24: number | null, h72: number | null): AlertLevel {
+  for (const level of ["alerta_maximo", "alerta", "atencao"] as const) {
+    const t = RAIN_THRESHOLDS[level];
+    if ((h1 ?? 0) >= t.h1 || (h24 ?? 0) >= t.h24 || (h72 ?? 0) >= t.h72) return level;
+  }
+  return "normal";
+}
