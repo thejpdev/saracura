@@ -29,10 +29,24 @@ from .runner import collect, load_sources, run_due, run_source
 
 
 def _connect() -> psycopg.Connection:
-    url = os.environ.get("DATABASE_URL")
+    url = os.environ.get("DATABASE_URL") or _env_file("DATABASE_URL")
     if not url:
         sys.exit("defina DATABASE_URL")
     return psycopg.connect(url)
+
+
+def _env_file(key: str) -> str | None:
+    """Lê uma variável do .env da raiz do repositório (para o `npm run dev`)."""
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..", ".env")
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                name, sep, value = line.strip().partition("=")
+                if sep and name.strip() == key:
+                    return value.strip().strip("'\"")
+    except OSError:
+        pass
+    return None
 
 
 def _preview(slug: str, limit: int) -> None:
