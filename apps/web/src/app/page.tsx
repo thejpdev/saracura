@@ -5,13 +5,14 @@ import { Freshness } from "@/components/freshness";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { LevelLegend } from "@/components/level-legend";
+import { LiveFeed } from "@/components/live-feed";
 import { MunicipalitySearch } from "@/components/municipality-search";
 import { NotConfigured } from "@/components/not-configured";
 import { SourceList } from "@/components/source-list";
 import { RiskTypeBars } from "@/components/risk-type-bars";
-import { getNationalBreakdown, getNationalOverview, isConfigured } from "@/lib/data";
+import { getNationalBreakdown, getNationalOverview, getRecentEvents, isConfigured } from "@/lib/data";
 import { compact, dateTime, mm, num, pct } from "@/lib/format";
-import type { NationalBreakdown } from "@/lib/types";
+import type { NationalBreakdown, PublicEvent } from "@/lib/types";
 
 export default function Home() {
   return (
@@ -55,8 +56,13 @@ async function Overview() {
   if (!isConfigured()) return <NotConfigured />;
   let o;
   let d: NationalBreakdown | null = null;
+  let eventos: PublicEvent[] = [];
   try {
-    [o, d] = await Promise.all([getNationalOverview(), getNationalBreakdown().catch(() => null)]);
+    [o, d, eventos] = await Promise.all([
+      getNationalOverview(),
+      getNationalBreakdown().catch(() => null),
+      getRecentEvents(8),
+    ]);
   } catch (e) {
     console.error(e);
     return (
@@ -93,16 +99,29 @@ async function Overview() {
         />
       </section>
 
-      <section className="sr-card sr-map-card" aria-labelledby="mapa-brasil">
-        <div className="sr-row">
-          <h2 id="mapa-brasil">Mapa do Brasil</h2>
-          <p className="sr-muted sr-small">
-            Atualizado <Freshness ts={o.gerado_em} /> · cada ponto é um município com setor de risco
-          </p>
-        </div>
-        <BrazilMap pontos={o.pontos} />
-        <LevelLegend />
-      </section>
+      <div className="sr-home-live">
+        <section className="sr-card sr-map-card" aria-labelledby="mapa-brasil">
+          <div className="sr-row">
+            <h2 id="mapa-brasil">Mapa do Brasil</h2>
+            <p className="sr-muted sr-small">
+              Atualizado <Freshness ts={o.gerado_em} /> · cada ponto é um município com setor de risco
+            </p>
+          </div>
+          <BrazilMap pontos={o.pontos} />
+          <LevelLegend />
+        </section>
+        <section className="sr-card sr-feed-card" aria-labelledby="agora">
+          <div className="sr-row">
+            <h2 id="agora">
+              <span className="sr-live-dot" aria-hidden="true" /> Acontecendo agora
+            </h2>
+            <Link href="/agora" className="sr-small">
+              Ver tudo
+            </Link>
+          </div>
+          <LiveFeed initial={eventos} />
+        </section>
+      </div>
 
       {d && (
         <section className="sr-card" aria-labelledby="estados">

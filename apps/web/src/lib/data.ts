@@ -7,6 +7,7 @@ import type {
   MunicipalityHit,
   NationalBreakdown,
   NationalOverview,
+  PublicEvent,
   RecentAlert,
   RiskAreaDetail,
   Snapshot,
@@ -182,4 +183,19 @@ export async function getUfOverview(uf: string): Promise<UfOverview | null> {
   const { data, error } = await db.rpc("uf_overview", { p_uf: uf });
   if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
   return (data ?? null) as UfOverview | null;
+}
+
+/** "Acontecendo agora" (migration 15). Cache curto: o feed muda a cada coleta. Vazio se a migration faltar. */
+export async function getRecentEvents(limit = 8, uf: string | null = null, horas = 48): Promise<PublicEvent[]> {
+  "use cache";
+  cacheLife("seconds");
+  cacheTag("eventos");
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("recent_events", { p_limit: limit, p_uf: uf, p_horas: horas });
+  if (error) {
+    console.error(`recent_events: ${error.message}`);
+    return [];
+  }
+  return (data ?? []) as PublicEvent[];
 }

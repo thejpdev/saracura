@@ -291,3 +291,16 @@ export type UfOverview = {
   }[];
   gerado_em: string;
 };
+
+/** Item do "Acontecendo agora" (recent_events, migration 15). */
+export type PublicEvent = {
+  id: number;
+  tipo: "nivel_subiu" | "nivel_subiu_grupo" | "nivel_normalizou" | "aviso_novo" | "chuva_extrema";
+  nivel: AlertLevel;
+  titulo: string;
+  resumo: string | null;
+  uf: string | null;
+  slug: string | null;
+  detalhe: { municipios?: { slug: string; nome: string }[] | number; ufs?: string[] };
+  em: string;
+};

@@ -104,7 +104,25 @@ export default function MetodologiaPage() {
       </section>
 
       <section>
-        <h2>4. O que o Saracura não é</h2>
+        <h2>4. O que entra em &ldquo;Acontecendo agora&rdquo;</h2>
+        <p>A cada coleta, comparamos a situação nova com a anterior e registramos só o que importa:</p>
+        <ul>
+          <li>
+            Município que sobe para <strong>alerta</strong> ou <strong>alerta máximo</strong>, ou para atenção com 1.000
+            pessoas ou mais nos setores de risco.
+          </li>
+          <li>Aviso novo do INMET de perigo ou grande perigo.</li>
+          <li>Chuva forte numa estação confiável: 40 mm em 1 h ou 80 mm em 24 h.</li>
+          <li>Município que estava em alerta e voltou ao normal.</li>
+        </ul>
+        <p>
+          Cada município aparece no máximo uma vez por nível a cada 6 h (chuva forte, uma vez a cada 12 h). Quando mais de
+          três municípios do mesmo estado sobem juntos para o mesmo nível, viram um item só. O feed guarda 7 dias.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. O que o Saracura não é</h2>
         <ul>
           <li>Não é alerta oficial. Os alertas à população são da Defesa Civil (199) e chegam pelo Defesa Civil Alerta.</li>
           <li>Não prevê deslizamento. Mostra onde há gente em área de risco e quanta chuva caiu ali.</li>

@@ -300,3 +300,45 @@ do $$ begin
   end if;
   raise notice 'área logada fase 1: ok';
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- "Acontecendo agora" (migration 15)
+-- ---------------------------------------------------------------------------
+do $$
+declare n int;
+begin
+  perform refresh_area_metrics();
+  n := record_public_events();
+  if n <> 0 or (select count(*) from municipality_level_state) <> 1 then
+    raise exception 'primeira execução deveria só gravar o estado (eventos: %)', n;
+  end if;
+  -- Petrópolis estava normal e agora está em alerta (aviso): sobe de nível; o aviso de perigo também entra
+  update municipality_level_state set nivel = 'normal' where ibge_code = '3303906';
+  n := record_public_events();
+  if n <> 2 or not exists (select 1 from public_events where tipo = 'nivel_subiu' and nivel = 'alerta')
+     or not exists (select 1 from public_events where tipo = 'aviso_novo') then
+    raise exception 'deveria gerar subida de nível e aviso novo (eventos: %)', n;
+  end if;
+  -- Rodar de novo não repete nada
+  update municipality_level_state set nivel = 'normal' where ibge_code = '3303906';
+  if record_public_events() <> 0 then raise exception 'eventos repetidos dentro da janela de 6 h'; end if;
+  -- Volta ao normal depois de alerta
+  update municipality_level_state set nivel = 'alerta' where ibge_code = '3303906';
+  update area_metrics_now set nivel = 'normal';
+  n := record_public_events();
+  if n <> 1 or not exists (select 1 from public_events where tipo = 'nivel_normalizou') then
+    raise exception 'deveria registrar a volta ao normal (eventos: %, %)', n,
+      (select jsonb_agg(to_jsonb(e) - 'detalhe') from public_events e);
+  end if;
+end $$;
+
+set role anon;
+do $$ begin
+  if jsonb_array_length(recent_events()) <> 3 or jsonb_array_length(recent_events(8, 'rj')) <> 3
+     or jsonb_array_length(recent_events(8, 'sp')) <> 0 then
+    raise exception 'recent_events inesperado: %', recent_events();
+  end if;
+  if recent_events() -> 0 ->> 'tipo' <> 'nivel_normalizou' then raise exception 'feed deveria vir do mais novo'; end if;
+  raise notice 'acontecendo agora: ok';
+end $$;
+reset role;

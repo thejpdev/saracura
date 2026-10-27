@@ -948,3 +948,115 @@
   gap: var(--sr-space-2) var(--sr-space-6);
   font-size: var(--sr-text-sm);
 }
+
+/* Home: mapa + "Acontecendo agora" lado a lado */
+.sr-home-live {
+  display: grid;
+  gap: var(--sr-space-6);
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  align-items: stretch;
+}
+.sr-feed-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sr-home-live .sr-feed-card .sr-feed {
+  max-height: 560px;
+  overflow-y: auto;
+}
+@media (max-width: 900px) {
+  .sr-home-live {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-home-live .sr-feed-card .sr-feed {
+    max-height: none;
+  }
+}
+.sr-live-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--sr-level-maximo-bg);
+  vertical-align: middle;
+  animation: sr-pulse 2s ease-in-out infinite;
+}
+@keyframes sr-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-live-dot {
+    animation: none;
+  }
+}
+.sr-feed {
+  list-style: none;
+  margin: var(--sr-space-2) 0 0;
+  padding: 0;
+  display: grid;
+}
+.sr-feed li {
+  padding: var(--sr-space-3) 0;
+  border-bottom: 1px solid var(--sr-border);
+  display: grid;
+  gap: 2px;
+}
+.sr-feed li:last-child {
+  border-bottom: 0;
+}
+.sr-feed li.is-new {
+  background: var(--sr-brand-100);
+  margin: 0 calc(-1 * var(--sr-space-2));
+  padding-inline: var(--sr-space-2);
+  border-radius: var(--sr-radius);
+}
+.sr-feed-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sr-space-2);
+  flex-wrap: wrap;
+  font-size: var(--sr-text-xs);
+  color: var(--sr-text-muted);
+}
+.sr-feed-head .sr-fresh {
+  margin-left: auto;
+}
+.sr-feed-novo {
+  font-weight: 700;
+  color: var(--sr-brand-700);
+  text-transform: uppercase;
+}
+.sr-feed-title {
+  margin: 0;
+  font-weight: 600;
+}
+.sr-feed-title a {
+  color: inherit;
+}
+.sr-feed-resumo {
+  margin: 0;
+  font-size: var(--sr-text-sm);
+  color: var(--sr-text-muted);
+}
+.sr-uf-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: var(--sr-text-sm);
+}
+.sr-uf-filter a {
+  padding: 2px 8px;
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--sr-text);
+}
+.sr-uf-filter a[aria-current="page"] {
+  background: var(--sr-brand-500);
+  border-color: var(--sr-brand-500);
+  color: #fff;
+}
