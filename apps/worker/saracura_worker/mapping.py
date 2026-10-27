@@ -82,6 +82,8 @@ def field_text(record: dict, spec: Any) -> str | None:
         return None
     if isinstance(spec, str):
         v = get_path(record, spec)
+        if isinstance(v, list):  # ex.: "riscos" do INMET vem como lista de frases
+            v = "; ".join(str(x).strip() for x in v if not is_null(x))
         return None if is_null(v) else str(v).strip()
     raw = get_path(record, spec["field"])
     if is_null(raw):

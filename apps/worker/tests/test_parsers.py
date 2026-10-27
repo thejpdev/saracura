@@ -41,6 +41,7 @@ def test_inmet_avisos():
     # 08:33 em Brasília = 11:33 UTC
     assert alert.inicio == datetime(2026, 10, 27, 11, 33, tzinfo=UTC)
     assert alert.fim == datetime(2026, 10, 28, 2, 59, tzinfo=UTC)
+    assert alert.descricao == "Chuva entre 30 e 60 mm/h.; Risco de alagamentos."
 
 
 def test_ana_telemetria_xml():

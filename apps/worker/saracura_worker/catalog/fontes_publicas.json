@@ -74,7 +74,7 @@
       ]
     },
     "interval_seconds": 600,
-    "notes": "Endpoint que alimenta o mapa interativo: sem token, mas não documentado. Vira reserva quando a API PED (oficial) for liberada. CONFIRMAR fuso de datahoraUltimovalor (assumido UTC; a validação rejeita dado do futuro). Sem coordenadas: estação fica no centróide do município até termos o cadastro do PED. A lista traz estações paradas há meses; max_age_hours=6 descarta essas leituras."
+    "notes": "Endpoint que alimenta o mapa interativo: sem token, mas não documentado. Vira reserva quando a API PED (oficial) for liberada. Fuso de datahoraUltimovalor é UTC (conferido em 27/10/2026 15:55 UTC: a maioria das estações de SP marcava 15:10–16:00; em horário de Brasília estariam 3 h no futuro). Algumas estações adiantam até 1 h e caem na regra de dado do futuro. Sem coordenadas: estação fica no centróide do município até termos o cadastro do PED. A lista traz estações paradas há meses; max_age_hours=6 descarta essas leituras."
   },
   {
     "slug": "inmet-avisos",
@@ -92,23 +92,21 @@
       "id": "codigo",
       "inicio": {
         "fields": [
-          "data_inicio",
-          "hora_inicio"
+          "inicio"
         ],
         "formats": [
-          "%Y-%m-%d %H:%M:%S",
-          "%Y-%m-%d %H:%M"
+          "%Y-%m-%d %H:%M",
+          "%Y-%m-%d %H:%M:%S"
         ],
         "tz": "America/Sao_Paulo"
       },
       "fim": {
         "fields": [
-          "data_fim",
-          "hora_fim"
+          "fim"
         ],
         "formats": [
-          "%Y-%m-%d %H:%M:%S",
-          "%Y-%m-%d %H:%M"
+          "%Y-%m-%d %H:%M",
+          "%Y-%m-%d %H:%M:%S"
         ],
         "tz": "America/Sao_Paulo"
       },
@@ -132,7 +130,7 @@
       }
     },
     "interval_seconds": 300,
-    "notes": "Sem token; traz polígono e códigos IBGE. CONFIRMAR campos de severidade e descrição (vimos id_condicao_severa numérico; o texto pode vir com outro nome)."
+    "notes": "Sem token; traz polígono e códigos IBGE. Conferido na API real em 27/10/2026: severidade vem em texto (Perigo Potencial / Perigo / Grande Perigo, além de id_severidade numérico); evento em descricao; riscos é lista de textos; poligono é GeoJSON em string; geocodes é string separada por vírgula; data_inicio/data_fim vêm em ISO com T00:00:00.000Z e a hora em hora_inicio/hora_fim (HH:MM), por isso usamos os campos já combinados inicio/fim (YYYY-MM-DD HH:MM, horário de Brasília)."
   },
   {
     "slug": "ana-telemetria",
@@ -173,7 +171,7 @@
       }
     },
     "interval_seconds": 900,
-    "notes": "SOAP/XML legado, sem token, uma requisição por estação. A lista iterate.codEstacao é preenchida conforme os municípios clientes. CONFIRMAR fuso (assumido horário de Brasília)."
+    "notes": "SOAP/XML legado, sem token, uma requisição por estação. A lista iterate.codEstacao é preenchida conforme os municípios clientes. Fuso é horário de Brasília (conferido em 27/10/2026: às 15:55 UTC a última leitura de 58974000 era 12:15 local, 40 min de atraso; lida como UTC estaria 3 h40 atrasada)."
   },
   {
     "slug": "sgb-setorizacao-risco",
@@ -220,6 +218,6 @@
       "descricao": "descricao"
     },
     "interval_seconds": 604800,
-    "notes": "17.838 setores em 27/10/2026; atualiza raramente. CONFIRMAR ordem dos eixos com srsName=EPSG:4326 no WFS 2.0."
+    "notes": "17.838 setores em 27/10/2026; atualiza raramente. Ordem dos eixos conferida em 27/10/2026: com outputFormat=application/json o GeoServer devolve lon,lat (ex.: Tramandaí -50.17,-30.01). Pré-visualização completa: 18 páginas, 17.838 setores, 0 rejeitados; a fonte não traz código IBGE, que é resolvido por nome + UF."
   }
 ]
