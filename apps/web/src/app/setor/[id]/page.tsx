@@ -75,7 +75,7 @@ async function Setor({ params }: Pick<PageProps<"/setor/[id]">, "params">) {
           </p>
         </div>
         <div className="sr-actions">
-          <Link href={`/sala?m=${a.municipio.slug}`} className="sr-button">
+          <Link href={`/${a.municipio.slug}?setor=${a.id}#mapa`} className="sr-button">
             Ver no mapa do município
           </Link>
           <CopyLink />

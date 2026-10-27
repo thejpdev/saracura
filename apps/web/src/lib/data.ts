@@ -5,12 +5,14 @@ import type {
   AreaRow,
   Municipality,
   MunicipalityHit,
+  NationalBreakdown,
   NationalOverview,
   RecentAlert,
   RiskAreaDetail,
   Snapshot,
   SourceStatus,
   StationNow,
+  UfOverview,
 } from "./types";
 
 /*
@@ -157,3 +159,27 @@ export async function getSourcesStatus(): Promise<SourceStatus[]> {
 }
 
 export const isConfigured = () => publicClient() !== null;
+
+/** Home: por estado, por tipo de risco e cobertura das estações (migration 14). */
+export async function getNationalBreakdown(): Promise<NationalBreakdown | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("brasil");
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("national_breakdown");
+  if (error) throw new Error(`national_breakdown: ${error.message}`);
+  return data as NationalBreakdown;
+}
+
+/** Página do estado (migration 14). Nulo para UF inexistente. */
+export async function getUfOverview(uf: string): Promise<UfOverview | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(`uf:${uf}`);
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("uf_overview", { p_uf: uf });
+  if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
+  return (data ?? null) as UfOverview | null;
+}

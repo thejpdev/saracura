@@ -8,8 +8,10 @@ import { LevelLegend } from "@/components/level-legend";
 import { MunicipalitySearch } from "@/components/municipality-search";
 import { NotConfigured } from "@/components/not-configured";
 import { SourceList } from "@/components/source-list";
-import { getNationalOverview, isConfigured } from "@/lib/data";
-import { compact, dateTime, mm, num } from "@/lib/format";
+import { RiskTypeBars } from "@/components/risk-type-bars";
+import { getNationalBreakdown, getNationalOverview, isConfigured } from "@/lib/data";
+import { compact, dateTime, mm, num, pct } from "@/lib/format";
+import type { NationalBreakdown } from "@/lib/types";
 
 export default function Home() {
   return (
@@ -40,8 +42,8 @@ export default function Home() {
           <Link href="/para-prefeituras" className="sr-button">
             Conhecer o painel completo
           </Link>
-          <Link href="/sala" className="sr-button sr-button-ghost">
-            Abrir a sala de situação
+          <Link href="/entrar" className="sr-button sr-button-ghost">
+            Já sou cliente: entrar
           </Link>
         </div>
       </section>
@@ -52,8 +54,9 @@ export default function Home() {
 async function Overview() {
   if (!isConfigured()) return <NotConfigured />;
   let o;
+  let d: NationalBreakdown | null = null;
   try {
-    o = await getNationalOverview();
+    [o, d] = await Promise.all([getNationalOverview(), getNationalBreakdown().catch(() => null)]);
   } catch (e) {
     console.error(e);
     return (
@@ -100,6 +103,32 @@ async function Overview() {
         <BrazilMap pontos={o.pontos} />
         <LevelLegend />
       </section>
+
+      {d && (
+        <section className="sr-card" aria-labelledby="estados">
+          <div className="sr-row">
+            <h2 id="estados">Por estado</h2>
+            <p className="sr-muted sr-small">Toque num estado para ver os municípios dele.</p>
+          </div>
+          <ul className="sr-uf-grid">
+            {d.por_uf.map((u) => (
+              <li key={u.uf}>
+                <Link href={`/estado/${u.uf.toLowerCase()}`} className={`sr-uf sr-uf-${u.nivel}`}>
+                  <span className="sr-uf-code">{u.uf}</span>
+                  <span className="sr-uf-main">
+                    {u.municipios_em_nivel
+                      ? `${num(u.municipios_em_nivel)} ${u.municipios_em_nivel === 1 ? "município" : "municípios"} em atenção`
+                      : "nenhum em atenção"}
+                  </span>
+                  <span className="sr-uf-meta">
+                    {u.pessoas_em_nivel ? `${compact(u.pessoas_em_nivel)} pessoas` : `${compact(u.pessoas)} em setores de risco`}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="sr-grid-2">
         <section className="sr-card" aria-labelledby="ranking">
@@ -171,11 +200,38 @@ async function Overview() {
             </ul>
           )}
         </section>
-        <section className="sr-card" aria-labelledby="fontes">
-          <h2 id="fontes">De onde vêm os dados</h2>
-          <SourceList frescor={o.frescor} />
-        </section>
+        {d ? (
+          <section className="sr-card" aria-labelledby="tipos">
+            <h2 id="tipos">Tipos de risco no Brasil</h2>
+            <p className="sr-muted sr-small">Pessoas morando em setores de risco alto e muito alto, por tipo.</p>
+            <RiskTypeBars data={d.por_tipologia} limit={6} />
+          </section>
+        ) : null}
       </div>
+
+      <section className="sr-card" aria-labelledby="fontes">
+        <h2 id="fontes">De onde vêm os dados</h2>
+        {d && (
+          <ul className="sr-coverage">
+            <li>
+              <strong>{num(d.cobertura.estacoes_com_dado_3h)}</strong> de {num(d.cobertura.estacoes)} pluviômetros
+              mandaram dado nas últimas 3 h
+            </li>
+            <li>
+              <strong>{pct(d.cobertura.setores_com_estacao, d.cobertura.setores)}</strong> dos setores de risco têm uma
+              estação a até 10 km
+            </li>
+            {d.cobertura.estacoes_em_verificacao > 0 && (
+              <li>
+                <strong>{num(d.cobertura.estacoes_em_verificacao)}</strong>{" "}
+                {d.cobertura.estacoes_em_verificacao === 1 ? "estação com valor" : "estações com valor"} em verificação,
+                fora do cálculo
+              </li>
+            )}
+          </ul>
+        )}
+        <SourceList frescor={o.frescor} />
+      </section>
     </>
   );
 }
