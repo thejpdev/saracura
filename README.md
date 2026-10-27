@@ -18,7 +18,8 @@ supabase/
   migrations/ schema versionado (PostGIS, catálogo de fontes, RLS, funções)
   tests/      shim do Supabase + teste de fumaça SQL
 docs/
-  fontes.md   como cadastrar e editar fontes sem programar
+  fontes.md     como cadastrar e editar fontes sem programar
+  seguranca.md  chaves, papéis, matriz de RLS, auditoria, LGPD, checklist de release
 ```
 
 ## O que já funciona (testado localmente, sem Supabase)

@@ -118,7 +118,7 @@ create trigger stations_updated_at before update on stations
   for each row execute function set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- Observações brutas: particionadas por mês, retidas por 90 dias (ver retention_* abaixo)
+-- Observações brutas: particionadas por mês, retidas por 90 dias (ver migration de retenção)
 -- ---------------------------------------------------------------------------
 create table observations (
   station_id uuid not null references stations (id) on delete cascade,
@@ -188,26 +188,6 @@ language sql as $$
   )
   select count(*)::int from ins
 $$;
-
--- Remove partições mensais inteiramente mais antigas que a retenção (instantâneo, sem DELETE)
-create or replace function drop_old_observation_partitions(p_retain interval default interval '90 days')
-returns setof text language plpgsql as $$
-declare
-  r record;
-  cutoff date := date_trunc('month', now() - p_retain)::date;
-begin
-  for r in
-    select c.relname from pg_inherits i
-    join pg_class c on c.oid = i.inhrelid
-    join pg_class p on p.oid = i.inhparent
-    where p.relname = 'observations' and c.relname ~ '^observations_\d{4}_\d{2}$'
-  loop
-    if to_date(substring(r.relname from '\d{4}_\d{2}$'), 'YYYY_MM') < cutoff then
-      execute format('drop table %I', r.relname);
-      return next r.relname;
-    end if;
-  end loop;
-end $$;
 
 -- ---------------------------------------------------------------------------
 -- Avisos externos (INMET hoje; Defesa Civil estadual/CAP no futuro)
