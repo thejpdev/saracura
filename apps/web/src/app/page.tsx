@@ -51,7 +51,17 @@ export default function Home() {
 
 async function Overview() {
   if (!isConfigured()) return <NotConfigured />;
-  const o = await getNationalOverview();
+  let o;
+  try {
+    o = await getNationalOverview();
+  } catch (e) {
+    console.error(e);
+    return (
+      <p className="sr-empty" role="alert">
+        Não foi possível carregar a situação do país agora. Recarregue a página em alguns segundos.
+      </p>
+    );
+  }
   if (!o) return <NotConfigured />;
   const t = o.totais;
 

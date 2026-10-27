@@ -215,7 +215,10 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
 function reasons(s: Snapshot, stations: StationNow[]): string[] {
   const out: string[] = [];
   for (const a of s.avisos_ativos) out.push(`Aviso do ${a.provedor.toUpperCase()}: ${a.evento ?? "aviso"} até ${dateTime(a.fim)}.`);
-  const wettest = stations.find((x) => x.chuva_24h != null || x.chuva_72h != null);
+  // Estação que define o nível pela chuva: a de nível mais alto; no empate, a de mais chuva em 72 h.
+  const wettest = stations
+    .filter((x) => !x.suspeita && (x.chuva_24h != null || x.chuva_72h != null))
+    .sort((a, b) => compareLevels(b.nivel, a.nivel) || (b.chuva_72h ?? 0) - (a.chuva_72h ?? 0))[0];
   if (wettest && wettest.nivel !== "normal") {
     const t = RAIN_THRESHOLDS[wettest.nivel as Exclude<AlertLevel, "normal">];
     out.push(

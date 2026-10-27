@@ -1,0 +1,118 @@
+import { LEVEL_HINT, RAIN_THRESHOLDS } from "@saracura/core";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { LevelBadge } from "@/components/level-badge";
+
+export const metadata: Metadata = {
+  title: "Como calculamos",
+  description: "De onde vêm os dados, como o nível de cada setor é calculado e o que o Saracura não é.",
+};
+
+export default function MetodologiaPage() {
+  return (
+    <main className="sr-page sr-page-narrow sr-prose">
+      <header>
+        <p className="sr-eyebrow">Metodologia</p>
+        <h1>Como calculamos</h1>
+        <p className="sr-lead">Regras simples e públicas, para que qualquer técnico possa conferir cada número.</p>
+      </header>
+
+      <section>
+        <h2>1. De onde vêm os dados</h2>
+        <ul>
+          <li>
+            <strong>Setores de risco:</strong> setorização de risco geológico do Serviço Geológico do Brasil (SGB). Traz
+            só setores de grau alto e muito alto, com tipo de processo, pessoas e domicílios estimados na data do
+            mapeamento.
+          </li>
+          <li>
+            <strong>Chuva:</strong> pluviômetros do CEMADEN (acumulados de 1 h a 96 h) e estações telemétricas da ANA.
+          </li>
+          <li>
+            <strong>Avisos:</strong> avisos meteorológicos do INMET, com o polígono e a lista de municípios atingidos.
+          </li>
+          <li>
+            <strong>Municípios:</strong> códigos, limites e população do IBGE (Censo 2022).
+          </li>
+        </ul>
+        <p>
+          A <Link href="/fontes">página de saúde das fontes</Link> mostra quando cada uma foi coletada pela última vez.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Chuva sobre cada setor</h2>
+        <p>
+          Para cada setor, usamos as estações com dado das últimas 3 horas num raio de 10 km. A chuva do setor é a média
+          ponderada pela distância: a estação mais perto pesa mais. Setor sem estação no raio aparece como “sem
+          estação”, nunca como zero.
+        </p>
+        <p>
+          Uma estação com valor muito acima das vizinhas (por exemplo, 300 mm em 24 h com as estações a 20 km quase
+          secas) fica <strong>em verificação</strong> e sai do cálculo até voltar ao normal.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. Nível de cada setor</h2>
+        <p>O nível é o maior entre o aviso oficial que cobre o setor e o nível pela chuva medida:</p>
+        <div className="sr-table-wrap">
+          <table className="sr-table">
+            <thead>
+              <tr>
+                <th scope="col">Nível pela chuva</th>
+                <th scope="col" className="sr-num">
+                  1 h
+                </th>
+                <th scope="col" className="sr-num">
+                  24 h
+                </th>
+                <th scope="col" className="sr-num">
+                  72 h
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {(["atencao", "alerta", "alerta_maximo"] as const).map((l) => (
+                <tr key={l}>
+                  <td>
+                    <LevelBadge level={l} />
+                  </td>
+                  <td className="sr-num">{RAIN_THRESHOLDS[l].h1} mm</td>
+                  <td className="sr-num">{RAIN_THRESHOLDS[l].h24} mm</td>
+                  <td className="sr-num">{RAIN_THRESHOLDS[l].h72} mm</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="sr-small sr-muted">Basta um dos três acumulados passar do valor para o setor subir de nível.</p>
+        <dl className="sr-legend-dl">
+          {(["normal", "atencao", "alerta", "alerta_maximo"] as const).map((l) => (
+            <div key={l}>
+              <dt>
+                <LevelBadge level={l} />
+              </dt>
+              <dd>{LEVEL_HINT[l]}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          Esses limiares são uma referência nacional. Cada encosta reage diferente: no painel da Defesa Civil, cada
+          município ajusta os limiares dos próprios setores.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. O que o Saracura não é</h2>
+        <ul>
+          <li>Não é alerta oficial. Os alertas à população são da Defesa Civil (199) e chegam pelo Defesa Civil Alerta.</li>
+          <li>Não prevê deslizamento. Mostra onde há gente em área de risco e quanta chuva caiu ali.</li>
+          <li>
+            Não cobre cidades sem setorização do SGB. Muitas capitais fazem o próprio mapeamento, que ainda não está aqui.
+          </li>
+        </ul>
+      </section>
+    </main>
+  );
+}
