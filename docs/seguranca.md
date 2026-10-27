@@ -57,7 +57,9 @@ Uma organização **nunca** vê dado de outra. Isso é testado em `supabase/test
 
 - Views (`source_health`, `station_rain_now`) usam `security_invoker = true`: respeitam o RLS de quem consulta. Sem isso, uma view no Postgres roda com o dono e vaza dados.
 - Funções de consulta (`exposure_in`, `municipality_snapshot`...) são `security invoker`: o copiloto IA e o painel só enxergam o que o usuário enxerga.
-- Apenas `is_member`, `has_role` e `audit_trigger` são `security definer`, todas com `search_path` fixo.
+- Apenas `is_member`, `has_role` e `audit_trigger` são `security definer`, todas com `search_path` fixo e **no schema `private`**, que a API (PostgREST) não expõe. Ninguém consegue chamá-las por `/rest/v1/rpc/...`; as policies continuam usando-as normalmente.
+- Todas as funções têm `search_path` fixo (`public, extensions`), para que ninguém troque uma tabela ou função por outra de mesmo nome em outro schema.
+- **Partições de `observations`** (uma por mês) também ficam no schema público. Cada uma tem RLS ligado **sem policy**: consultar a partição direto não retorna nada, a leitura passa sempre pela tabela mãe, que tem a policy. `ensure_observation_partitions()` já cria as partições novas assim.
 - O copiloto IA **não executa SQL livre**. Ele só chama funções aprovadas, com a sessão do usuário.
 
 ## 5. Auditoria
@@ -84,7 +86,15 @@ Toda inserção, alteração ou exclusão em `risk_areas`, `exposed_assets`, `ru
 - [ ] Nenhuma chave `service_role` em código de cliente (`grep -r SERVICE_ROLE apps/web`)
 - [ ] Dependências sem vulnerabilidade crítica (`pnpm audit`, `pip-audit`)
 
-## 8. Ainda a fazer
+## 8. Estado atual no Supabase (27/10/2026, projeto `saracura-br`, São Paulo)
+
+Security Advisor depois das migrations 1 a 9: **nenhum erro e nenhum aviso**. Restam só avisos informativos de "RLS ligado sem policy" nas partições de `observations`, o que é intencional (ver seção 4).
+
+Performance Advisor: ficam dois pontos conhecidos para tratar quando houver uso real.
+- `rules`, `plan_checklists` e `contacts` têm duas policies de leitura (`member_read` e `coord_write`, que é `for all`). Isso é correto, mas um pouco mais lento. A correção é dividir `coord_write` em insert, update e delete, o que exige remover a policy. O Supabase pede confirmação para isso, então deve ser feita pelo SQL Editor.
+- Chaves estrangeiras sem índice próprio: só importam com volume. Criar os índices quando as telas que filtram por elas existirem.
+
+## 9. Ainda a fazer
 
 - Habilitar MFA para `admin` e `coordenador` (Supabase Auth).
 - Rate limit nas rotas do copiloto IA.

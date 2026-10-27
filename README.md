@@ -24,7 +24,7 @@ docs/
 
 ## O que já funciona (testado localmente, sem Supabase)
 
-- **Banco:** 6 migrations aplicadas num Postgres 16 + PostGIS; teste de fumaça cobre estado atual,
+- **Banco:** 9 migrations, aplicadas no Supabase `saracura-br` (São Paulo) e testadas num Postgres 16 + PostGIS local; teste de fumaça cobre estado atual,
   exposição, cruzamento com avisos, resumo do município, RLS por cliente e auditoria.
 - **Worker:** conectores `rest_json`, `wfs` e `soap_xml`; catálogo com CEMADEN, INMET, ANA e SGB;
   validação (dado do futuro, velho, fisicamente impossível); deduplicação por hash; fonte reserva;
