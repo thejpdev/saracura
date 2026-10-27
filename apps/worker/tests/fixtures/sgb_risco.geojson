@@ -1,0 +1,13 @@
+{"type": "FeatureCollection", "numberMatched": 2, "numberReturned": 2, "features": [
+  {"type": "Feature", "id": "risco_geologico.19738",
+   "geometry": {"type": "MultiPolygon", "coordinates": [[[[-50.14,-29.98],[-50.13,-29.98],[-50.13,-29.97],[-50.14,-29.97],[-50.14,-29.98]]]]},
+   "properties": {"fid": 19738, "uf": "RS", "municipio": "Tramandaí", "num_setor": "RS_TRAMAND_SR_01_SGB",
+     "data_setor": "2024-03-13Z", "local": "Bairro Exemplo", "tipolo_g1": "Inundação", "cobrade_01": "1.2.1.0.0",
+     "cobrade_02": null, "descricao": "Moradias na margem do rio.", "grau_risco": "Muito alto",
+     "num_edif": 40, "num_domi": 38, "num_pess": 152}},
+  {"type": "Feature", "id": "risco_geologico.19739",
+   "geometry": {"type": "Polygon", "coordinates": [[[-50.12,-29.96],[-50.11,-29.96],[-50.11,-29.95],[-50.12,-29.96]]]},
+   "properties": {"fid": 19739, "uf": "RS", "municipio": "Município Inexistente", "data_setor": "2018-05-02Z",
+     "tipolo_g1": "Deslizamento", "cobrade_01": "1.1.3.2.1", "grau_risco": "Alto",
+     "num_edif": 5, "num_domi": 5, "num_pess": 20}}
+]}

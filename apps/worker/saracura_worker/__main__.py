@@ -1,0 +1,104 @@
+"""Linha de comando do worker.
+
+  saracura-worker run-due                 coleta as fontes vencidas e recalcula o estado (uma vez)
+  saracura-worker run --source <slug>     coleta uma fonte agora
+  saracura-worker preview --source <slug> busca e interpreta, mostra amostra, NÃO grava
+  saracura-worker loop                    run-due a cada 30 s (processo de produção)
+  saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
+
+Lê a conexão de DATABASE_URL.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sys
+import time
+from dataclasses import asdict
+from datetime import UTC, datetime
+
+import psycopg
+
+from . import catalog
+from .models import Observation
+from .runner import collect, load_sources, run_due, run_source
+
+
+def _connect() -> psycopg.Connection:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        sys.exit("defina DATABASE_URL")
+    return psycopg.connect(url)
+
+
+def _preview(slug: str, limit: int) -> None:
+    with _connect() as conn:
+        sources = load_sources(conn, slug=slug)
+    if not sources:
+        sys.exit(f"fonte {slug!r} não encontrada")
+    result, responses, errors = collect(sources[0], datetime.now(UTC))
+    sample = []
+    for rec in result.records[:limit]:
+        d = asdict(rec)
+        if isinstance(rec, Observation):
+            d = {"estacao": rec.station.codigo, "variavel": rec.variavel, "ts": rec.ts, "valor": rec.valor}
+        d.pop("geometry", None)
+        d.pop("raw", None)
+        sample.append(d)
+    print(json.dumps({
+        "respostas": [{"url": r.url, "status": r.status, "ms": r.latency_ms, "bytes": len(r.body)} for r in responses],
+        "registros": len(result.records),
+        "rejeitados": len(result.rejected),
+        "mais_recente": result.newest_ts(),
+        "amostra": sample,
+        "amostra_rejeitados": [asdict(r) for r in result.rejected[:limit]],
+        "erros": errors,
+    }, ensure_ascii=False, indent=2, default=str))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="saracura-worker")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("run-due")
+    sub.add_parser("loop")
+    p_run = sub.add_parser("run")
+    p_run.add_argument("--source", required=True)
+    p_prev = sub.add_parser("preview")
+    p_prev.add_argument("--source", required=True)
+    p_prev.add_argument("--limit", type=int, default=5)
+    p_sync = sub.add_parser("sync-catalog")
+    p_sync.add_argument("--force", action="store_true", help="sobrescreve edições feitas pela tela de admin")
+    args = parser.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+    if args.cmd == "preview":
+        _preview(args.source, args.limit)
+    elif args.cmd == "run":
+        with _connect() as conn:
+            sources = load_sources(conn, slug=args.source)
+            if not sources:
+                sys.exit(f"fonte {args.source!r} não encontrada")
+            print(json.dumps(asdict(run_source(conn, sources[0])), ensure_ascii=False, indent=2))
+    elif args.cmd == "sync-catalog":
+        with _connect() as conn:
+            print("fontes criadas/atualizadas:", catalog.sync(conn, force=args.force) or "nenhuma")
+    elif args.cmd == "run-due":
+        with _connect() as conn:
+            for r in run_due(conn):
+                print(json.dumps(asdict(r), ensure_ascii=False))
+    elif args.cmd == "loop":
+        while True:
+            try:
+                with _connect() as conn:
+                    run_due(conn)
+            except psycopg.Error:
+                logging.exception("falha de banco; nova tentativa em 30 s")
+            time.sleep(30)
+
+
+if __name__ == "__main__":
+    main()

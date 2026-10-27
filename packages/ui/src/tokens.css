@@ -1,0 +1,85 @@
+/*
+ * Saracura · tokens de design
+ * Regra de ouro: vermelho, laranja e âmbar existem SÓ para nível de risco. A marca é verde-petróleo.
+ * Tema escuro é o padrão da sala de situação; claro para relatório, impressão e escritório.
+ */
+
+:root {
+  /* Marca */
+  --sr-brand-700: #0b4f4a;
+  --sr-brand-600: #0f6b63;
+  --sr-brand-500: #13877d;
+  --sr-brand-100: #d7efec;
+
+  /* Neutros (claro) */
+  --sr-bg: #f6f7f8;
+  --sr-surface: #ffffff;
+  --sr-surface-2: #eef0f2;
+  --sr-border: #d5d9de;
+  --sr-text: #15191e;
+  --sr-text-muted: #5a636e;
+  --sr-focus: #1f6feb;
+
+  /* Níveis de risco: cor de fundo, cor de texto sobre ela e forma do ícone */
+  --sr-level-normal-bg: #e3e8ee;
+  --sr-level-normal-fg: #33404d;
+  --sr-level-atencao-bg: #f5c542;
+  --sr-level-atencao-fg: #3d2e00;
+  --sr-level-alerta-bg: #b8500f; /* branco sobre ele: 5,0:1 (WCAG AA) */
+  --sr-level-alerta-fg: #ffffff;
+  --sr-level-maximo-bg: #c62828;
+  --sr-level-maximo-fg: #ffffff;
+
+  /* Frescor do dado */
+  --sr-fresh: #2e7d32;
+  --sr-stale: #b26a00;
+  --sr-dead: #8a8f96;
+
+  /* Tipografia: números tabulares para contadores e tabelas não "dançarem" ao atualizar */
+  --sr-font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sr-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sr-numeric: tabular-nums;
+
+  --sr-text-xs: 0.75rem;
+  --sr-text-sm: 0.875rem;
+  --sr-text-md: 1rem;
+  --sr-text-lg: 1.25rem;
+  --sr-text-xl: 1.75rem;
+  --sr-text-kpi: 2.5rem;
+
+  /* Espaço e forma */
+  --sr-space-1: 4px;
+  --sr-space-2: 8px;
+  --sr-space-3: 12px;
+  --sr-space-4: 16px;
+  --sr-space-6: 24px;
+  --sr-space-8: 32px;
+  --sr-radius: 6px;
+  --sr-target-min: 44px; /* alvo de toque mínimo (uso em campo, com luva/chuva) */
+}
+
+/* Tema escuro: sala de situação */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sr-bg: #0e1215;
+    --sr-surface: #161b20;
+    --sr-surface-2: #1e252c;
+    --sr-border: #2c353e;
+    --sr-text: #e7ebef;
+    --sr-text-muted: #9aa5b1;
+    --sr-level-normal-bg: #2a333c;
+    --sr-level-normal-fg: #c9d2db;
+    --sr-brand-100: #12302d;
+  }
+}
+:root[data-theme="dark"] {
+  --sr-bg: #0e1215;
+  --sr-surface: #161b20;
+  --sr-surface-2: #1e252c;
+  --sr-border: #2c353e;
+  --sr-text: #e7ebef;
+  --sr-text-muted: #9aa5b1;
+  --sr-level-normal-bg: #2a333c;
+  --sr-level-normal-fg: #c9d2db;
+  --sr-brand-100: #12302d;
+}

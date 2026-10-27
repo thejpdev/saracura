@@ -1,0 +1,225 @@
+[
+  {
+    "slug": "cemaden-mapa-pluviometros",
+    "nome": "CEMADEN · pluviômetros (mapa interativo)",
+    "provedor": "cemaden",
+    "kind": "rest_json",
+    "target": "observations",
+    "endpoint": "https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf={uf}",
+    "params": {
+      "iterate": {
+        "uf": [
+          "AC",
+          "AL",
+          "AM",
+          "AP",
+          "BA",
+          "CE",
+          "DF",
+          "ES",
+          "GO",
+          "MA",
+          "MG",
+          "MS",
+          "MT",
+          "PA",
+          "PB",
+          "PE",
+          "PI",
+          "PR",
+          "RJ",
+          "RN",
+          "RO",
+          "RR",
+          "RS",
+          "SC",
+          "SE",
+          "SP",
+          "TO"
+        ]
+      },
+      "max_age_hours": 6
+    },
+    "mapping": {
+      "records": "$",
+      "station": {
+        "codigo": "idestacao",
+        "nome": "nomeestacao",
+        "ibge_code": "codibge",
+        "tipo": "tipoestacao"
+      },
+      "timestamp": {
+        "fields": [
+          "datahoraUltimovalor"
+        ],
+        "formats": [
+          "%d/%m/%y %H:%M",
+          "%d/%m/%Y %H:%M"
+        ],
+        "tz": "UTC"
+      },
+      "values": {
+        "chuva_acum_1h": "acc1hr",
+        "chuva_acum_3h": "acc3hr",
+        "chuva_acum_6h": "acc6hr",
+        "chuva_acum_12h": "acc12hr",
+        "chuva_acum_24h": "acc24hr",
+        "chuva_acum_48h": "acc48hr",
+        "chuva_acum_72h": "acc72hr",
+        "chuva_acum_96h": "acc96hr"
+      },
+      "null_tokens": [
+        "-",
+        ""
+      ]
+    },
+    "interval_seconds": 600,
+    "notes": "Endpoint que alimenta o mapa interativo: sem token, mas não documentado. Vira reserva quando a API PED (oficial) for liberada. CONFIRMAR fuso de datahoraUltimovalor (assumido UTC; a validação rejeita dado do futuro). Sem coordenadas: estação fica no centróide do município até termos o cadastro do PED. A lista traz estações paradas há meses; max_age_hours=6 descarta essas leituras."
+  },
+  {
+    "slug": "inmet-avisos",
+    "nome": "INMET · avisos meteorológicos",
+    "provedor": "inmet",
+    "kind": "rest_json",
+    "target": "external_alerts",
+    "endpoint": "https://apiprevmet3.inmet.gov.br/avisos/ativos",
+    "params": {},
+    "mapping": {
+      "records": [
+        "hoje",
+        "futuro"
+      ],
+      "id": "codigo",
+      "inicio": {
+        "fields": [
+          "data_inicio",
+          "hora_inicio"
+        ],
+        "formats": [
+          "%Y-%m-%d %H:%M:%S",
+          "%Y-%m-%d %H:%M"
+        ],
+        "tz": "America/Sao_Paulo"
+      },
+      "fim": {
+        "fields": [
+          "data_fim",
+          "hora_fim"
+        ],
+        "formats": [
+          "%Y-%m-%d %H:%M:%S",
+          "%Y-%m-%d %H:%M"
+        ],
+        "tz": "America/Sao_Paulo"
+      },
+      "geometry": {
+        "field": "poligono"
+      },
+      "ibge_codes": {
+        "field": "geocodes",
+        "split": ","
+      },
+      "evento": "descricao",
+      "descricao": "riscos",
+      "severidade": {
+        "field": "severidade",
+        "map": {
+          "Perigo Potencial": "atencao",
+          "Perigo": "alerta",
+          "Grande Perigo": "alerta_maximo"
+        },
+        "default": "atencao"
+      }
+    },
+    "interval_seconds": 300,
+    "notes": "Sem token; traz polígono e códigos IBGE. CONFIRMAR campos de severidade e descrição (vimos id_condicao_severa numérico; o texto pode vir com outro nome)."
+  },
+  {
+    "slug": "ana-telemetria",
+    "nome": "ANA · telemetria hidrológica",
+    "provedor": "ana",
+    "kind": "soap_xml",
+    "target": "observations",
+    "endpoint": "https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos?codEstacao={codEstacao}&dataInicio={window_start}&dataFim={window_end}",
+    "params": {
+      "iterate": {
+        "codEstacao": [
+          "58974000"
+        ]
+      },
+      "window_hours": 24,
+      "date_format": "%d/%m/%Y",
+      "tz": "America/Sao_Paulo",
+      "max_age_hours": 48
+    },
+    "mapping": {
+      "record_tag": "DadosHidrometereologicos",
+      "station": {
+        "codigo": "CodEstacao"
+      },
+      "timestamp": {
+        "fields": [
+          "DataHora"
+        ],
+        "formats": [
+          "%Y-%m-%d %H:%M:%S"
+        ],
+        "tz": "America/Sao_Paulo"
+      },
+      "values": {
+        "nivel_cm": "Nivel",
+        "vazao_m3s": "Vazao",
+        "chuva_mm": "Chuva"
+      }
+    },
+    "interval_seconds": 900,
+    "notes": "SOAP/XML legado, sem token, uma requisição por estação. A lista iterate.codEstacao é preenchida conforme os municípios clientes. CONFIRMAR fuso (assumido horário de Brasília)."
+  },
+  {
+    "slug": "sgb-setorizacao-risco",
+    "nome": "SGB · setores de risco geológico",
+    "provedor": "sgb",
+    "kind": "wfs",
+    "target": "risk_areas",
+    "endpoint": "https://geoservicos.sgb.gov.br/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=gestao-territorial:risco_geologico&outputFormat=application/json&srsName=EPSG:4326&count={page_size}&startIndex={start_index}&sortBy=fid",
+    "params": {
+      "page_size": 1000
+    },
+    "mapping": {
+      "id": "fid",
+      "municipio": "municipio",
+      "uf": "uf",
+      "grau": {
+        "field": "grau_risco",
+        "map": {
+          "Muito alto": "muito_alto",
+          "Alto": "alto",
+          "Médio": "medio",
+          "Baixo": "baixo"
+        }
+      },
+      "pessoas": "num_pess",
+      "domicilios": "num_domi",
+      "edificacoes": "num_edif",
+      "data_referencia": {
+        "field": "data_setor",
+        "formats": [
+          "%Y-%m-%d",
+          "%Y-%m-%dZ",
+          "%d/%m/%Y"
+        ]
+      },
+      "tipologia": "tipolo_g1",
+      "cobrade": [
+        "cobrade_01",
+        "cobrade_02",
+        "cobrade_03",
+        "cobrade_04",
+        "cobrade_05"
+      ],
+      "descricao": "descricao"
+    },
+    "interval_seconds": 604800,
+    "notes": "17.838 setores em 27/10/2026; atualiza raramente. CONFIRMAR ordem dos eixos com srsName=EPSG:4326 no WFS 2.0."
+  }
+]

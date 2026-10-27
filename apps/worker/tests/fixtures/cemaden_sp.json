@@ -1,0 +1,14 @@
+[
+  {"idestacao": 4059, "uf": "SP", "cidade": "DIADEMA", "codibge": 3513801, "nomeestacao": "Centro",
+   "ultimovalor": 2.4, "datahoraUltimovalor": "27/10/26 14:50",
+   "acc1hr": 2.4, "acc3hr": 5.0, "acc6hr": 7.2, "acc12hr": "9,8", "acc24hr": 31.6, "acc48hr": 40.1,
+   "acc72hr": 85.3, "acc96hr": 90.0, "tipoestacao": 1, "status": 0},
+  {"idestacao": 13671, "uf": "SP", "cidade": "SÃO BERNARDO DO CAMPO", "codibge": 3548708,
+   "nomeestacao": "Brazilia Tondi de Lima", "ultimovalor": 0, "datahoraUltimovalor": "01/11/25 06:10",
+   "acc1hr": "-", "acc3hr": "-", "acc6hr": "-", "acc12hr": "-", "acc24hr": "-", "acc48hr": "-",
+   "acc72hr": "-", "acc96hr": "-", "tipoestacao": 10, "status": 0},
+  {"idestacao": 8686, "uf": "SP", "cidade": "CACHOEIRA PAULISTA", "codibge": 3508603,
+   "nomeestacao": "LIM/INPE (TESTES)", "ultimovalor": 0, "datahoraUltimovalor": "27/10/26 14:40",
+   "acc1hr": 0, "acc3hr": 0, "acc6hr": 0, "acc12hr": 0, "acc24hr": 0, "acc48hr": 0,
+   "acc72hr": 0, "acc96hr": 0, "tipoestacao": 3, "status": 0}
+]

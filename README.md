@@ -1,0 +1,53 @@
+# Saracura
+
+Copiloto de Defesa Civil: cruza chuva, nível de rios e avisos meteorológicos com as áreas de risco
+do município, mostra quem está exposto, aciona o plano de contingência e gera a documentação do evento.
+
+Planejamento completo em `../` (pasta `sistema/`: README e documentos 01 a 06).
+
+## Estrutura
+
+```
+apps/
+  web/        Next.js: painel, PWA de campo, página pública por município   (próxima etapa)
+  worker/     Python: coleta das fontes, validação, estado atual, regras
+packages/
+  core/       tipos e regras compartilhados (níveis de risco, frescor)
+  ui/         design system (tokens.css; componentes na próxima etapa)
+supabase/
+  migrations/ schema versionado (PostGIS, catálogo de fontes, RLS, funções)
+  tests/      shim do Supabase + teste de fumaça SQL
+docs/
+  fontes.md   como cadastrar e editar fontes sem programar
+```
+
+## O que já funciona (testado localmente, sem Supabase)
+
+- **Banco:** 6 migrations aplicadas num Postgres 16 + PostGIS; teste de fumaça cobre estado atual,
+  exposição, cruzamento com avisos, resumo do município, RLS por cliente e auditoria.
+- **Worker:** conectores `rest_json`, `wfs` e `soap_xml`; catálogo com CEMADEN, INMET, ANA e SGB;
+  validação (dado do futuro, velho, fisicamente impossível); deduplicação por hash; fonte reserva;
+  motor de regras. 23 testes, incluindo coleta ponta a ponta no banco.
+
+## Rodar os testes
+
+```bash
+# Worker (unitários)
+cd apps/worker && pip install -e ".[dev]" && pytest
+
+# Worker + banco: Postgres 16 com PostGIS descartável
+psql "$URL" -f supabase/tests/00_supabase_shim.sql
+for f in supabase/migrations/*.sql; do psql "$URL" -v ON_ERROR_STOP=1 -f "$f"; done
+psql "$URL" -v ON_ERROR_STOP=1 -f supabase/tests/10_smoke.sql     # teste SQL
+SARACURA_TEST_DATABASE_URL="$URL" pytest                            # (recriar o banco antes)
+```
+
+## Rodar contra o Supabase (quando liberado)
+
+```bash
+supabase link --project-ref <ref> && supabase db push      # aplica migrations
+export DATABASE_URL=...                                     # ver .env.example
+saracura-worker sync-catalog                                # cadastra as fontes públicas
+saracura-worker preview --source inmet-avisos               # confere com dado real, sem gravar
+saracura-worker loop                                        # produção
+```

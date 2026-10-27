@@ -1,0 +1,176 @@
+"""Gravação no Postgres/Supabase. Toda escrita é idempotente (upsert), então reprocessar é seguro."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from datetime import datetime
+
+import psycopg
+
+from .models import ExternalAlert, Observation, RiskAreaRecord, StationRef
+
+
+def upsert_stations(conn: psycopg.Connection, stations: Sequence[StationRef]) -> dict[tuple[str, str], str]:
+    unique = {(s.provedor, s.codigo): s for s in stations}
+    if not unique:
+        return {}
+    rows = list(unique.values())
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into stations as s (provedor, codigo, nome, tipo, ibge_code, geom, geom_precisao)
+            select t.provedor, t.codigo, t.nome, t.tipo,
+                   (select m.ibge_code from municipalities m where m.ibge_code = t.ibge_code),
+                   case when t.lon is not null and t.lat is not null
+                        then st_setsrid(st_point(t.lon, t.lat), 4326) end,
+                   case when t.lon is not null and t.lat is not null then 'exata' else 'desconhecida' end
+            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::text[], %s::float8[], %s::float8[])
+                 as t(provedor, codigo, nome, tipo, ibge_code, lon, lat)
+            on conflict (provedor, codigo) do update set
+              nome      = coalesce(excluded.nome, s.nome),
+              tipo      = coalesce(excluded.tipo, s.tipo),
+              ibge_code = coalesce(excluded.ibge_code, s.ibge_code),
+              geom      = case when excluded.geom_precisao = 'exata' then excluded.geom else s.geom end,
+              geom_precisao = case when excluded.geom_precisao = 'exata' then 'exata' else s.geom_precisao end
+            returning id, provedor, codigo
+            """,
+            (
+                [r.provedor for r in rows], [r.codigo for r in rows], [r.nome for r in rows],
+                [r.tipo for r in rows], [r.ibge_code for r in rows],
+                [r.lon for r in rows], [r.lat for r in rows],
+            ),
+        )
+        ids = {(p, c): str(i) for i, p, c in cur.fetchall()}
+        # Estação sem coordenada na fonte: posição aproximada no município, marcada como tal
+        cur.execute(
+            """
+            update stations s set geom = st_pointonsurface(m.geom), geom_precisao = 'centroide_municipio'
+            from municipalities m
+            where s.geom is null and s.ibge_code = m.ibge_code and m.geom is not null
+            """
+        )
+    return ids
+
+
+def insert_observations(conn: psycopg.Connection, obs: Sequence[Observation], source_id: str) -> int:
+    if not obs:
+        return 0
+    ids = upsert_stations(conn, [o.station for o in obs])
+    with conn.cursor() as cur:
+        cur.execute("create temp table if not exists _obs_in (station_id uuid, variavel text, ts timestamptz, "
+                    "valor float8) on commit delete rows")
+        with cur.copy("copy _obs_in (station_id, variavel, ts, valor) from stdin") as copy:
+            for o in obs:
+                copy.write_row((ids[(o.station.provedor, o.station.codigo)], o.variavel, o.ts, o.valor))
+        cur.execute(
+            """
+            insert into observations as o (station_id, variavel, ts, valor, source_id)
+            select distinct on (station_id, variavel, ts) station_id, variavel, ts, valor, %s from _obs_in
+            on conflict (station_id, variavel, ts) do update set valor = excluded.valor, source_id = excluded.source_id
+              where o.valor is distinct from excluded.valor
+            """,
+            (source_id,),
+        )
+        return cur.rowcount
+
+
+def upsert_alerts(conn: psycopg.Connection, alerts: Sequence[ExternalAlert], source_id: str) -> int:
+    n = 0
+    with conn.cursor() as cur:
+        for a in alerts:
+            cur.execute(
+                """
+                insert into external_alerts as e (source_id, provedor, codigo_externo, evento, severidade, inicio, fim,
+                                                  descricao, ibge_codes, geom, raw)
+                values (%s, %s, %s, %s, %s::alert_level, %s, %s, %s, %s::char(7)[],
+                        case when %s::text is null then null
+                             else st_multi(st_collectionextract(st_makevalid(st_setsrid(st_geomfromgeojson(%s::text), 4326)), 3)) end,
+                        %s::jsonb)
+                on conflict (provedor, codigo_externo) do update set
+                  evento = excluded.evento, severidade = excluded.severidade, inicio = excluded.inicio,
+                  fim = excluded.fim, descricao = excluded.descricao, ibge_codes = excluded.ibge_codes,
+                  geom = excluded.geom, raw = excluded.raw, received_at = now()
+                """,
+                (
+                    source_id, a.provedor, a.codigo_externo, a.evento, a.severidade, a.inicio, a.fim,
+                    a.descricao, list(a.ibge_codes),
+                    json.dumps(a.geometry) if a.geometry else None,
+                    json.dumps(a.geometry) if a.geometry else None,
+                    json.dumps(a.raw, ensure_ascii=False, default=str) if a.raw else None,
+                ),
+            )
+            n += cur.rowcount
+    return n
+
+
+def upsert_risk_areas(conn: psycopg.Connection, areas: Sequence[RiskAreaRecord], source_id: str) -> tuple[int, int]:
+    """Retorna (gravadas, sem_municipio). Resolve o IBGE por nome + UF quando a fonte não traz o código."""
+    written = unresolved = 0
+    with conn.cursor() as cur:
+        for a in areas:
+            cur.execute(
+                """
+                with mun as (
+                  select ibge_code from municipalities
+                  where ibge_code = %(ibge)s
+                     or (%(ibge)s is null and uf = upper(%(uf)s) and norm_name(nome) = norm_name(%(municipio)s))
+                  limit 1
+                )
+                insert into risk_areas as r (origem, origem_id, source_id, ibge_code, grau, pessoas, domicilios,
+                                             edificacoes, data_referencia, tipologia, cobrade, descricao, geom)
+                select 'sgb', %(origem_id)s, %(source_id)s, mun.ibge_code, %(grau)s::risk_grade, %(pessoas)s,
+                       %(domicilios)s, %(edificacoes)s, %(data_referencia)s, %(tipologia)s, %(cobrade)s,
+                       %(descricao)s,
+                       st_multi(st_collectionextract(st_makevalid(st_setsrid(st_geomfromgeojson(%(geom)s), 4326)), 3))
+                from mun
+                on conflict (origem, origem_id) do update set
+                  grau = excluded.grau, pessoas = excluded.pessoas, domicilios = excluded.domicilios,
+                  edificacoes = excluded.edificacoes, data_referencia = excluded.data_referencia,
+                  tipologia = excluded.tipologia, cobrade = excluded.cobrade, descricao = excluded.descricao,
+                  geom = excluded.geom, ativo = true
+                """,
+                {
+                    "ibge": a.ibge_code, "uf": a.uf, "municipio": a.municipio, "origem_id": a.origem_id,
+                    "source_id": source_id, "grau": a.grau, "pessoas": a.pessoas, "domicilios": a.domicilios,
+                    "edificacoes": a.edificacoes,
+                    "data_referencia": a.data_referencia.date() if a.data_referencia else None,
+                    "tipologia": a.tipologia, "cobrade": list(a.cobrade), "descricao": a.descricao,
+                    "geom": json.dumps(a.geometry),
+                },
+            )
+            if cur.rowcount:
+                written += 1
+            else:
+                unresolved += 1
+    return written, unresolved
+
+
+def record_run(conn: psycopg.Connection, *, source_id: str, started_at: datetime, status: str,
+               http_status: int | None, records: int, rejected: int, latency_ms: int | None,
+               content_hash: str | None, newest_ts: datetime | None, error: str | None) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into source_runs (source_id, started_at, finished_at, status, http_status, records, rejected,
+                                     latency_ms, content_hash, newest_ts, error)
+            values (%s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (source_id, started_at, status, http_status, records, rejected, latency_ms, content_hash,
+             newest_ts, error[:2000] if error else None),
+        )
+
+
+def last_hash(conn: psycopg.Connection, source_id: str) -> str | None:
+    with conn.cursor() as cur:
+        cur.execute("select content_hash from source_runs where source_id = %s and status <> 'erro' "
+                    "order by started_at desc limit 1", (source_id,))
+        row = cur.fetchone()
+        return row[0] if row else None
+
+
+def refresh_state(conn: psycopg.Connection) -> None:
+    """Recalcula o "estado atual" que as telas leem. Chamado depois de cada rodada de coleta."""
+    with conn.cursor() as cur:
+        cur.execute("select refresh_station_latest()")
+        cur.execute("select refresh_area_metrics()")

@@ -1,0 +1,10 @@
+{"hoje": [
+  {"id": 56192, "id_aviso": 28567, "id_sequencia": 1, "id_condicao_severa": 38, "id_icone": 152, "id_usuario": 19,
+   "codigo": "urn:oid:2.49.0.0.76.0.2026.28567.1", "referencia": null,
+   "data_inicio": "2026-10-27", "hora_inicio": "08:33:00", "data_fim": "2026-10-27", "hora_fim": "23:59:00",
+   "descricao": "Acumulado de Chuva", "severidade": "Perigo", "riscos": "Chuva entre 30 e 60 mm/h.",
+   "poligono": "{\"type\":\"Polygon\",\"coordinates\":[[[-46.9,-23.8],[-46.3,-23.8],[-46.3,-23.3],[-46.9,-23.3],[-46.9,-23.8]]]}",
+   "municipios": "Diadema - SP (3513801),São Bernardo do Campo - SP (3548708)",
+   "geocodes": "3513801,3548708",
+   "estados": "São Paulo", "regioes": "Sudeste"}
+], "futuro": []}
