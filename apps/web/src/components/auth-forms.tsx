@@ -40,7 +40,7 @@ export function LoginForm({ next, erro }: { next: string; erro?: string }) {
         <span>ou</span>
       </div>
       <button type="submit" name="intent" value="link" className="sr-button sr-button-ghost" disabled={pending} formNoValidate>
-        Receber um link de acesso por e-mail
+        Receber link de acesso por e-mail
       </button>
       <p className="sr-small sr-muted">
         <Link href="/entrar/esqueci">Esqueci minha senha</Link>

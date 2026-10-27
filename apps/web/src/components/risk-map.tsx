@@ -69,6 +69,10 @@ export function RiskMap({
       map = m;
       mapRef.current = m;
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      // O cartão muda de tamanho (celular, filtros abrindo): o mapa acompanha.
+      const ro = new ResizeObserver(() => m.resize());
+      ro.observe(container.current);
+      m.once("remove", () => ro.disconnect());
 
       m.on("load", () => {
         m.addSource("areas", { type: "geojson", data: data as unknown as GeoJSONSourceSpecification["data"] });
