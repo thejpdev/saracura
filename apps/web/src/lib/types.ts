@@ -25,12 +25,25 @@ export type Snapshot = {
     total: number;
     por_grau: Partial<Record<RiskGrade, number>>;
     pessoas: number;
+    domicilios?: number;
+    por_tipologia?: { tipologia: string; areas: number; pessoas: number }[];
+    por_nivel?: Partial<Record<AlertLevel, number>>;
     setorizacao_recente: string | null;
     setorizacao_antiga: string | null;
   };
-  chuva: { max_24h: number | null; max_72h: number | null };
+  chuva: {
+    max_1h?: number | null;
+    max_24h: number | null;
+    max_72h: number | null;
+    estacoes?: number;
+    estacoes_cadastradas?: number;
+    medido_em?: string | null;
+  };
   avisos_ativos: ActiveAlert[];
   sob_aviso: { areas: number; pessoas: number };
+  /** Migration 11: nível combinado (aviso + chuva) e setores em atenção ou acima. */
+  nivel?: AlertLevel;
+  em_nivel?: { areas: number; pessoas: number };
   frescor: SourceFreshness[];
   gerado_em: string;
 };
@@ -42,6 +55,9 @@ export type AreaProps = {
   origem: "sgb" | "propria";
   data_referencia: string | null;
   nivel: AlertLevel;
+  domicilios?: number | null;
+  severidade_externa?: AlertLevel;
+  chuva_1h?: number | null;
   chuva_24h: number | null;
   chuva_72h: number | null;
   atualizado_em: string | null;
@@ -55,3 +71,130 @@ export type AreaCollection = {
 };
 
 export type RecentAlert = ActiveAlert & { received_at: string; descricao: string | null };
+
+export type MunicipalityHit = {
+  ibge: string;
+  nome: string;
+  uf: string;
+  slug: string;
+  populacao: number | null;
+  tem_setor: boolean;
+};
+
+export type NationalOverview = {
+  totais: {
+    municipios: number;
+    municipios_com_setor: number;
+    setores: number;
+    pessoas_em_setores: number;
+    setores_em_nivel: number;
+    pessoas_em_nivel: number;
+    municipios_em_nivel: number;
+    avisos_vigentes: number;
+    municipios_sob_aviso: number;
+    estacoes_com_dado: number;
+  };
+  avisos: (ActiveAlert & { municipios: number })[];
+  ranking: {
+    ibge: string;
+    nome: string;
+    uf: string;
+    slug: string;
+    nivel: AlertLevel;
+    setores_em_nivel: number;
+    pessoas_em_nivel: number;
+    chuva_72h: number | null;
+  }[];
+  mais_chuva: {
+    ibge: string;
+    nome: string;
+    uf: string;
+    slug: string;
+    nivel: AlertLevel;
+    chuva_1h: number | null;
+    chuva_24h: number | null;
+    chuva_72h: number | null;
+  }[];
+  /** [slug, lon, lat, nível, pessoas em setores, "Nome (UF)" (migration 12)] */
+  pontos: [string, number, number, AlertLevel, number, string?][];
+  frescor: SourceFreshness[];
+  gerado_em: string;
+};
+
+export type StationNow = {
+  id: string;
+  provedor: string;
+  codigo: string;
+  nome: string | null;
+  chuva_1h: number | null;
+  chuva_24h: number | null;
+  chuva_72h: number | null;
+  chuva_96h: number | null;
+  medido_em: string | null;
+  suspeita?: boolean;
+  nivel: AlertLevel;
+};
+
+export type AreaRow = {
+  id: string;
+  tipologia: string | null;
+  grau: RiskGrade;
+  pessoas: number | null;
+  domicilios: number | null;
+  data_referencia: string | null;
+  origem: "sgb" | "propria";
+  nivel: AlertLevel;
+  chuva_24h: number | null;
+  chuva_72h: number | null;
+};
+
+export type RiskAreaDetail = {
+  id: string;
+  municipio: { ibge: string; nome: string; uf: string; slug: string };
+  origem: "sgb" | "propria";
+  tipologia: string | null;
+  grau: RiskGrade;
+  pessoas: number | null;
+  domicilios: number | null;
+  edificacoes: number | null;
+  data_referencia: string | null;
+  descricao: string | null;
+  nivel: AlertLevel;
+  nivel_chuva: AlertLevel;
+  severidade_externa: AlertLevel;
+  chuva: {
+    chuva_1h: number | null;
+    chuva_24h: number | null;
+    chuva_72h: number | null;
+    chuva_96h: number | null;
+    estacoes: number;
+    atualizado_em: string;
+  } | null;
+  geometry: { type: string; coordinates: unknown };
+  bbox: [number, number, number, number];
+  estacoes: {
+    nome: string | null;
+    provedor: string;
+    distancia_km: number;
+    chuva_1h: number | null;
+    chuva_24h: number | null;
+    chuva_72h: number | null;
+    medido_em: string | null;
+  }[];
+  avisos: { id: string; provedor: string; evento: string | null; severidade: AlertLevel; fim: string | null }[];
+};
+
+export type SourceStatus = {
+  fonte: string;
+  nome: string;
+  provedor: string;
+  intervalo_s: number;
+  ultima_coleta: string | null;
+  ultimo_status: string | null;
+  ultima_ok: string | null;
+  dado_mais_recente: string | null;
+  saude: SourceFreshness["saude"];
+  coletas_24h: number;
+  falhas_24h: number;
+  latencia_ms: number | null;
+};

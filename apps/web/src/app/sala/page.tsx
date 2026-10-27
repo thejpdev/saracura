@@ -1,10 +1,16 @@
+import { LEVEL_HINT } from "@saracura/core";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
+import { MunicipalitySearch } from "@/components/municipality-search";
 import { NotConfigured } from "@/components/not-configured";
-import { RiskMap } from "@/components/risk-map";
-import { getAreaFeatures, getMunicipality, getRecentAlerts, getSnapshot, isConfigured, listMunicipalities } from "@/lib/data";
+import { SalaExplorer } from "@/components/sala-explorer";
+import { SourceList } from "@/components/source-list";
+import { getAreaFeatures, getMunicipality, getRecentAlerts, getSnapshot, isConfigured } from "@/lib/data";
+import { compact, mm } from "@/lib/format";
+import type { Municipality } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Sala de situação" };
 
@@ -21,109 +27,119 @@ export default function SalaPage(props: PageProps<"/sala">) {
 async function Sala({ searchParams }: Pick<PageProps<"/sala">, "searchParams">) {
   const { m } = await searchParams;
   if (!isConfigured()) return <NotConfigured />;
-  const slug = typeof m === "string" ? m : undefined;
-  const [list, mun] = await Promise.all([listMunicipalities(), slug ? getMunicipality(slug) : null]);
-  const current = mun ?? (list.length === 1 ? list[0] : null);
+  const current = typeof m === "string" ? await getMunicipality(m) : null;
 
   return (
     <>
-      <form className="sr-sala-bar" action="/sala">
-        <label htmlFor="m">Município</label>
-        <select id="m" name="m" defaultValue={current?.slug ?? ""}>
-          <option value="" disabled>
-            {list.length ? "Escolha…" : "Nenhum carregado"}
-          </option>
-          {list.map((x) => (
-            <option key={x.slug} value={x.slug}>
-              {x.nome} ({x.uf})
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="sr-button sr-button-sm">
-          Abrir
-        </button>
-      </form>
+      <div className="sr-sala-bar">
+        <div className="sr-sala-title">
+          {current ? (
+            <>
+              <strong>{current.nome}</strong> <span className="sr-muted">{current.uf}</span>
+              <Link href={`/${current.slug}`} className="sr-small">
+                Página pública
+              </Link>
+            </>
+          ) : (
+            <strong>Sala de situação</strong>
+          )}
+        </div>
+        <MunicipalitySearch destino="sala" placeholder={current ? "Trocar de município" : "Escolha o município"} />
+      </div>
       {current ? (
-        <Situation ibge={current.ibge_code} />
+        <Situation mun={current} />
       ) : (
         <div className="sr-empty sr-sala-empty" role="status">
-          {list.length
-            ? "Escolha um município para ver o mapa de risco."
-            : "Ainda não há municípios com áreas de risco carregadas. Elas aparecem aqui depois da primeira importação do SGB."}
+          <p>
+            <strong>Escolha um município</strong> na busca acima para ver o mapa das áreas de risco, a chuva medida e os
+            avisos em vigor.
+          </p>
+          <p className="sr-muted">
+            Não sabe por onde começar? Veja em <Link href="/">Brasil agora</Link> os municípios que pedem atenção.
+          </p>
         </div>
       )}
     </>
   );
 }
 
-async function Situation({ ibge }: { ibge: string }) {
-  const [areas, snap, recent] = await Promise.all([getAreaFeatures(ibge), getSnapshot(ibge), getRecentAlerts(ibge)]);
+async function Situation({ mun }: { mun: Municipality }) {
+  const [areas, snap, recent] = await Promise.all([
+    getAreaFeatures(mun.ibge_code),
+    getSnapshot(mun.ibge_code),
+    getRecentAlerts(mun.ibge_code),
+  ]);
   if (!areas || !snap) return <NotConfigured />;
-  const hot = areas.features
-    .filter((f) => f.properties.nivel !== "normal")
-    .sort((a, b) => (b.properties.pessoas ?? 0) - (a.properties.pessoas ?? 0))
-    .slice(0, 8);
+  const level = snap.nivel ?? "normal";
+  const emNivel = snap.em_nivel ?? snap.sob_aviso;
 
-  return (
-    <div className="sr-sala-body">
-      <RiskMap areas={areas} />
-      <aside className="sr-sala-side" aria-label="Situação">
-        <section>
-          <h2>Agora</h2>
-          <p className="sr-big">
-            {snap.sob_aviso.areas.toLocaleString("pt-BR")}{" "}
-            <span>{snap.sob_aviso.areas === 1 ? "área sob aviso" : "áreas sob aviso"}</span>
-          </p>
-          <p className="sr-muted">
-            {snap.sob_aviso.pessoas.toLocaleString("pt-BR")} pessoas expostas de{" "}
-            {snap.areas.pessoas.toLocaleString("pt-BR")} em áreas de risco
-          </p>
-          {hot.length > 0 && (
-            <ul className="sr-list">
-              {hot.map((f) => (
-                <li key={f.id}>
-                  <LevelBadge level={f.properties.nivel} /> {f.properties.tipologia ?? "Área"}{" "}
-                  <span className="sr-muted">· {(f.properties.pessoas ?? 0).toLocaleString("pt-BR")} pessoas</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+  const aside = (
+    <>
+      <section aria-labelledby="agora">
+        <h2 id="agora">Agora</h2>
+        <p>
+          <LevelBadge level={level} />
+        </p>
+        <p className="sr-small">{LEVEL_HINT[level]}</p>
+        <dl className="sr-dl">
+          <div>
+            <dt>Setores em atenção ou acima</dt>
+            <dd>{emNivel.areas.toLocaleString("pt-BR")}</dd>
+          </div>
+          <div>
+            <dt>Pessoas nesses setores</dt>
+            <dd>{compact(emNivel.pessoas)}</dd>
+          </div>
+          <div>
+            <dt>Maior chuva em 24 h no município</dt>
+            <dd>{mm(snap.chuva.max_24h)}</dd>
+          </div>
+          <div>
+            <dt>Maior chuva em 72 h no município</dt>
+            <dd>{mm(snap.chuva.max_72h)}</dd>
+          </div>
+        </dl>
+      </section>
 
-        <section>
-          <h2>O que mudou (48 h)</h2>
-          {recent.length === 0 ? (
-            <p className="sr-muted">Nenhum aviso novo para o município.</p>
-          ) : (
-            <ol className="sr-timeline">
-              {recent.map((a) => (
-                <li key={a.id}>
-                  <Freshness ts={a.received_at} />
-                  <div>
-                    <LevelBadge level={a.severidade} /> {a.evento ?? "Aviso"}{" "}
-                    <span className="sr-muted">· {a.provedor.toUpperCase()}</span>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        <section>
-          <h2>Fontes</h2>
-          <ul className="sr-sources">
-            {snap.frescor.map((f) => (
-              <li key={f.fonte}>
-                <span className={`sr-dot sr-dot-${f.saude}`} aria-hidden="true" />
-                <span>{f.provedor.toUpperCase()}</span>
-                <span className="sr-muted">
-                  {f.saude === "sem_dados" ? "sem coleta" : <Freshness ts={f.dado_mais_recente} />}
-                </span>
+      <section aria-labelledby="mudou">
+        <h2 id="mudou">Avisos recebidos (48 h)</h2>
+        {recent.length === 0 ? (
+          <p className="sr-muted sr-small">Nenhum aviso novo para o município.</p>
+        ) : (
+          <ol className="sr-timeline">
+            {recent.map((a) => (
+              <li key={a.id}>
+                <Freshness ts={a.received_at} />
+                <div>
+                  <LevelBadge level={a.severidade} /> {a.evento ?? "Aviso"}{" "}
+                  <span className="sr-muted">· {a.provedor.toUpperCase()}</span>
+                </div>
               </li>
             ))}
-          </ul>
-        </section>
-      </aside>
-    </div>
+          </ol>
+        )}
+      </section>
+
+      <section aria-labelledby="fontes">
+        <h2 id="fontes">De onde vêm os dados</h2>
+        <SourceList frescor={snap.frescor} />
+      </section>
+    </>
   );
+
+  if (areas.features.length === 0) {
+    return (
+      <div className="sr-empty sr-sala-empty" role="status">
+        <p>
+          <strong>{mun.nome} não tem setores de risco no mapeamento do Serviço Geológico do Brasil.</strong> Muitas
+          capitais e cidades grandes fazem o próprio mapeamento, que ainda não está no Saracura.
+        </p>
+        <p>
+          A chuva e os avisos do município estão na <Link href={`/${mun.slug}`}>página pública</Link>.
+        </p>
+      </div>
+    );
+  }
+
+  return <SalaExplorer areas={areas} aside={aside} />;
 }

@@ -79,7 +79,10 @@ class ParseResult:
         self.records.extend(other.records)
         self.rejected.extend(other.rejected)
 
-    def newest_ts(self) -> datetime | None:
+    def newest_ts(self, now: datetime | None = None) -> datetime | None:
+        """Hora do dado mais novo. Aviso pode começar no futuro: com `now`, o resultado nunca passa dele."""
         stamps = [r.ts for r in self.records if isinstance(r, Observation)]
         stamps += [r.inicio for r in self.records if isinstance(r, ExternalAlert)]
-        return max(stamps) if stamps else None
+        if not stamps:
+            return None
+        return min(max(stamps), now) if now else max(stamps)

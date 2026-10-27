@@ -1,7 +1,8 @@
 """Linha de comando do worker.
 
   saracura-worker run-due                 coleta as fontes vencidas e recalcula o estado (uma vez)
-  saracura-worker run --source <slug>     coleta uma fonte agora
+  saracura-worker run --source <slug>     coleta uma fonte agora e recalcula o estado
+  saracura-worker refresh                 só recalcula o estado atual (chuva por setor, níveis, histórico)
   saracura-worker preview --source <slug> busca e interpreta, mostra amostra, NÃO grava
   saracura-worker loop                    run-due a cada 30 s (processo de produção)
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
@@ -22,7 +23,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import catalog
+from . import catalog, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -64,6 +65,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run-due")
     sub.add_parser("loop")
+    sub.add_parser("refresh")
     p_run = sub.add_parser("run")
     p_run.add_argument("--source", required=True)
     p_prev = sub.add_parser("preview")
@@ -82,7 +84,17 @@ def main() -> None:
             sources = load_sources(conn, slug=args.source)
             if not sources:
                 sys.exit(f"fonte {args.source!r} não encontrada")
-            print(json.dumps(asdict(run_source(conn, sources[0])), ensure_ascii=False, indent=2))
+            report = run_source(conn, sources[0])
+            if report.status == "ok":
+                # Sem isso a página não mostra a chuva coletada até a próxima rodada do loop.
+                sink.refresh_state(conn)
+                conn.commit()
+            print(json.dumps(asdict(report), ensure_ascii=False, indent=2))
+    elif args.cmd == "refresh":
+        with _connect() as conn:
+            sink.refresh_state(conn)
+            conn.commit()
+            print("estado atual recalculado")
     elif args.cmd == "sync-catalog":
         with _connect() as conn:
             print("fontes criadas/atualizadas:", catalog.sync(conn, force=args.force) or "nenhuma")

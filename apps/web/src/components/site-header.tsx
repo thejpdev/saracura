@@ -9,8 +9,14 @@ export function SiteHeader() {
         </svg>
         Saracura
       </Link>
-      <nav aria-label="Principal">
+      <nav aria-label="Principal" className="sr-nav">
+        <Link href="/">Brasil agora</Link>
         <Link href="/sala">Sala de situação</Link>
+        <Link href="/fontes">Fontes</Link>
+        <Link href="/metodologia">Como calculamos</Link>
+        <Link href="/para-prefeituras" className="sr-button sr-button-sm">
+          Para prefeituras
+        </Link>
       </nav>
     </header>
   );

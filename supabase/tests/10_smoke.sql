@@ -151,3 +151,72 @@ do $$ begin
   end if;
   raise notice 'RLS e auditoria: ok';
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Painel público (migration 11): nível por chuva, resumos e busca, como anônimo
+-- ---------------------------------------------------------------------------
+do $$ begin
+  if rain_level(25, null, null) <> 'atencao' or rain_level(null, 85, null) <> 'alerta'
+     or rain_level(null, null, 200) <> 'alerta_maximo' or rain_level(null, null, null) <> 'normal' then
+    raise exception 'rain_level fora dos limiares de referência';
+  end if;
+  -- a1: aviso em alerta e ~90 mm em 72 h no pluviômetro vizinho (atenção pela chuva); vale o maior
+  perform refresh_area_metrics();
+  if (select (nivel_chuva, nivel)::text from area_metrics_now
+      where risk_area_id = '00000000-0000-0000-0000-0000000000a1') <> '(atencao,alerta)' then
+    raise exception 'a1 deveria ter atenção pela chuva e alerta pelo aviso';
+  end if;
+  -- a2: fora do aviso, só a régua da ANA no raio (30 mm): normal
+  if (select nivel from area_metrics_now where risk_area_id = '00000000-0000-0000-0000-0000000000a2') <> 'normal' then
+    raise exception 'a2 deveria ficar normal';
+  end if;
+end $$;
+
+set role anon;
+do $$
+declare s jsonb; n jsonb; d jsonb;
+begin
+  s := municipality_snapshot('3303906');
+  if (s -> 'chuva' ->> 'max_24h')::numeric <> 65 or s ->> 'nivel' <> 'alerta' or (s -> 'em_nivel' ->> 'areas')::int <> 1 then
+    raise exception 'snapshot v2 inesperado: %', s;
+  end if;
+  if jsonb_array_length(search_municipalities('petro')) <> 1 or jsonb_array_length(search_municipalities('p')) <> 0 then
+    raise exception 'busca inesperada: %', search_municipalities('petro');
+  end if;
+  n := national_overview();
+  if (n -> 'totais' ->> 'setores')::int <> 2 or (n -> 'totais' ->> 'avisos_vigentes')::int <> 1
+     or jsonb_array_length(n -> 'ranking') <> 1 or jsonb_array_length(n -> 'pontos') <> 1 then
+    raise exception 'national_overview inesperado: %', n;
+  end if;
+  d := risk_area_detail('00000000-0000-0000-0000-0000000000a1');
+  if d ->> 'nivel' <> 'alerta' or jsonb_array_length(d -> 'estacoes') <> 2 or jsonb_array_length(d -> 'avisos') <> 1 then
+    raise exception 'risk_area_detail inesperado: %', d;
+  end if;
+  if jsonb_array_length(municipality_stations('3303906')) <> 2 then
+    raise exception 'municipality_stations deveria listar 2 estações';
+  end if;
+  if jsonb_array_length(sources_status()) <> 1 then raise exception 'sources_status deveria ter 1 fonte'; end if;
+  raise notice 'painel público: ok';
+end $$;
+reset role;
+
+-- Checagem espacial (migration 12): estação com 300 mm e duas vizinhas secas fica em verificação
+insert into stations (id, provedor, codigo, nome, ibge_code, geom, geom_precisao) values
+  ('00000000-0000-0000-0000-0000000000e1', 'cemaden', 'x1', 'Defeituosa', '3303906', st_setsrid(st_point(-43.06, -22.40), 4326), 'exata'),
+  ('00000000-0000-0000-0000-0000000000e2', 'cemaden', 'x2', 'Vizinha 1',  '3303906', st_setsrid(st_point(-43.07, -22.41), 4326), 'exata'),
+  ('00000000-0000-0000-0000-0000000000e3', 'cemaden', 'x3', 'Vizinha 2',  '3303906', st_setsrid(st_point(-43.05, -22.39), 4326), 'exata');
+insert into observations (station_id, variavel, ts, valor) values
+  ('00000000-0000-0000-0000-0000000000e1', 'chuva_acum_24h', now() - interval '10 minutes', 300),
+  ('00000000-0000-0000-0000-0000000000e2', 'chuva_acum_24h', now() - interval '10 minutes', 4),
+  ('00000000-0000-0000-0000-0000000000e3', 'chuva_acum_24h', now() - interval '10 minutes', 6);
+do $$ begin
+  perform refresh_station_latest();
+  if not (select suspeita from station_rain_checked where station_id = '00000000-0000-0000-0000-0000000000e1')
+     or (select bool_or(suspeita) from station_rain_checked where station_id <> '00000000-0000-0000-0000-0000000000e1') then
+    raise exception 'checagem espacial: só a estação defeituosa deveria ficar em verificação';
+  end if;
+  if (municipality_snapshot('3303906') -> 'chuva' ->> 'max_24h')::numeric <> 65 then
+    raise exception 'valor em verificação não pode entrar no máximo do município';
+  end if;
+  raise notice 'checagem espacial: ok';
+end $$;
