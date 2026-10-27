@@ -4,7 +4,18 @@ import { isConfigured, listMunicipalities } from "@/lib/data";
 
 export async function MunicipalityList() {
   if (!isConfigured()) return <NotConfigured />;
-  const list = await listMunicipalities();
+  let list;
+  try {
+    list = await listMunicipalities();
+  } catch (e) {
+    console.error(e);
+    return (
+      <p className="sr-empty" role="alert">
+        Não foi possível ler o banco agora. Confira <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> no{" "}
+        <code>.env</code>.
+      </p>
+    );
+  }
   if (list.length === 0) {
     return (
       <p className="sr-empty" role="status">

@@ -8,7 +8,8 @@ let client: SupabaseClient | null | undefined;
 
 export function publicClient(): SupabaseClient | null {
   if (client !== undefined) return client;
-  const url = process.env.SUPABASE_URL;
+  // Aceita a URL copiada com o sufixo da API REST (https://<ref>.supabase.co/rest/v1/).
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/rest\/v1\/?$/, "").replace(/\/$/, "");
   const key = process.env.SUPABASE_ANON_KEY;
   client = url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
   return client;

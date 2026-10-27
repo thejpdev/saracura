@@ -1,7 +1,28 @@
 import type { NextConfig } from "next";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+/**
+ * O .env fica na raiz do repositório (compartilhado com o worker), mas o Next só lê o da
+ * própria pasta. Aqui lemos o da raiz e preenchemos só o que ainda não estiver definido:
+ * variáveis do sistema e um apps/web/.env continuam tendo prioridade.
+ */
+function loadRootEnv() {
+  let text: string;
+  try {
+    text = readFileSync(path.resolve(process.cwd(), "../../.env"), "utf8");
+  } catch {
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m || process.env[m[1]] !== undefined) continue;
+    process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
+  }
+}
+loadRootEnv();
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
 };
