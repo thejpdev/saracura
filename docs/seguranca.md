@@ -56,10 +56,11 @@ Uma organização **nunca** vê dado de outra. Isso é testado em `supabase/test
 ## 4. Views e funções
 
 - Views (`source_health`, `station_rain_now`) usam `security_invoker = true`: respeitam o RLS de quem consulta. Sem isso, uma view no Postgres roda com o dono e vaza dados.
-- Funções de consulta (`exposure_in`, `municipality_snapshot`...) são `security invoker`: o copiloto IA e o painel só enxergam o que o usuário enxerga.
+- Funções de consulta (`exposure_in`, `municipality_snapshot`, `risk_area_features`...) são `security invoker`: o copiloto IA e o painel só enxergam o que o usuário enxerga.
 - Apenas `is_member`, `has_role` e `audit_trigger` são `security definer`, todas com `search_path` fixo e **no schema `private`**, que a API (PostgREST) não expõe. Ninguém consegue chamá-las por `/rest/v1/rpc/...`; as policies continuam usando-as normalmente.
 - Todas as funções têm `search_path` fixo (`public, extensions`), para que ninguém troque uma tabela ou função por outra de mesmo nome em outro schema.
 - **Partições de `observations`** (uma por mês) também ficam no schema público. Cada uma tem RLS ligado **sem policy**: consultar a partição direto não retorna nada, a leitura passa sempre pela tabela mãe, que tem a policy. `ensure_observation_partitions()` já cria as partições novas assim.
+- O painel web (`apps/web`) usa **só a anon key**, no servidor, e só lê. Nenhuma tela pública grava no banco.
 - O copiloto IA **não executa SQL livre**. Ele só chama funções aprovadas, com a sessão do usuário.
 
 ## 5. Auditoria
