@@ -54,6 +54,10 @@ def build_email(assunto: str, corpo: str, link: str | None, destino: str) -> dic
 def send_pending(conn: psycopg.Connection, sender: Sender | None = None, limit: int = 50) -> int:
     """Envia os e-mails pendentes. Devolve quantos saíram."""
     with conn.cursor() as cur:
+        # Antes da migration 16 a fila de e-mail não existe: não há o que enviar.
+        cur.execute("select to_regprocedure('evaluate_org_levels(uuid)') is not null")
+        if not cur.fetchone()[0]:
+            return 0
         cur.execute(
             "update notifications set status = 'falhou', erro = 'expirou sem envio' "
             "where status = 'pendente' and criado_em < now() - interval '2 hours'"
