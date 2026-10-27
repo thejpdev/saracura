@@ -62,16 +62,44 @@ Supabase → **Authentication → Emails → Templates**. Em cada um, troque o l
 
 Sem isso, o Supabase só manda e-mail para quem é da equipe do projeto no Supabase, e no máximo 2 por hora. Dá para testar com o seu próprio e-mail antes de configurar o Resend.
 
-1. Crie a conta em resend.com e, em **Domains**, adicione o domínio de envio (ex.: `saracura.app`). Cadastre no DNS os registros que o Resend mostrar e espere ficar **Verified**. Sem domínio verificado, o Resend só envia para o e-mail da própria conta.
-2. Em **API Keys**, crie uma chave com permissão de envio.
-3. Supabase → **Authentication → Emails → SMTP Settings** → **Enable custom SMTP**:
-   - Sender email: `nao-responda@seu-dominio`
+### Valores usados neste guia
+
+Tudo abaixo depende só destes quatro valores. Para trocar de domínio depois, refaça os passos com os valores novos.
+
+| Valor | Agora | O que é |
+|---|---|---|
+| Domínio de envio | `saracura.zetabyte.company` | subdomínio verificado no Resend |
+| Remetente | `nao-responda@saracura.zetabyte.company` | quem aparece como "De" |
+| Nome do remetente | `Saracura` | |
+| Endereço do site | `http://localhost:3000` (depois, ex.: `https://saracura.zetabyte.company`) | vai nos links dos e-mails |
+
+**Por que um subdomínio:** e-mail automático (convite, alerta) com problema de entrega não afeta a reputação do `zetabyte.company`, que é o e-mail da empresa. O mesmo subdomínio pode receber o site depois: os registros do Resend (`send.` e `resend._domainkey.`) não conflitam com o endereço do site.
+
+### Passo a passo
+
+1. **Resend → Domains → Add Domain:** `saracura.zetabyte.company`, região São Paulo (sa-east-1) se aparecer.
+2. **No DNS do `zetabyte.company`** (onde o domínio é gerenciado), crie os registros que o Resend mostrar. Normalmente são um MX e um TXT (SPF) em `send.saracura` e um TXT (DKIM) em `resend._domainkey.saracura`. Recomendado também um TXT `_dmarc.saracura` com `v=DMARC1; p=none;`. Espere o domínio ficar **Verified**.
+3. **Resend → API Keys → Create:** permissão "Sending access", restrita ao domínio `saracura.zetabyte.company`.
+4. **Supabase → Authentication → Emails → SMTP Settings → Enable custom SMTP:**
+   - Sender email: `nao-responda@saracura.zetabyte.company`
    - Sender name: `Saracura`
    - Host: `smtp.resend.com`
    - Port: `465`
    - Username: `resend`
    - Password: a chave do Resend (`re_...`)
-4. Supabase → **Authentication → Rate Limits**: suba o limite de e-mails por hora (ex.: 100).
+5. **Supabase → Authentication → Rate Limits:** suba o limite de e-mails por hora (ex.: 100).
+6. **No `.env`** (usado pelos alertas por e-mail da fase 2, que o próprio Saracura vai enviar):
+
+```
+RESEND_API_KEY=re_...
+SARACURA_EMAIL_FROM="Saracura <nao-responda@saracura.zetabyte.company>"
+```
+
+Para testar: em `/entrar`, peça um link de acesso com o seu e-mail e confira se chega de `nao-responda@saracura.zetabyte.company`, sem cair no spam.
+
+### Trocar de domínio depois
+
+Adicione e verifique o domínio novo no Resend (passos 1 e 2), troque o remetente no SMTP do Supabase (passo 4) e no `SARACURA_EMAIL_FROM`, e atualize o endereço do site em **URL Configuration** e no `SARACURA_SITE_URL`. Os modelos de e-mail usam `{{ .SiteURL }}`, então não mudam.
 
 ## 6. Primeiro cliente
 
