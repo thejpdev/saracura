@@ -2,6 +2,8 @@
 
 Atualizado em 27/10/2026. Complementa a [visão de produto](visao-de-produto.md) (itens 12 a 33 do backlog).
 
+**Fase 1 entregue:** login (senha ou link por e-mail), convite e papéis da equipe, `/painel` com os municípios do cliente e a sala de situação em `/painel/sala`. Para ligar o login, siga [configurar-login.md](configurar-login.md).
+
 ## 1. Onde estamos
 
 O painel público está pronto: home "Brasil agora", município, setor, sala de situação com filtros, fontes e metodologia.
