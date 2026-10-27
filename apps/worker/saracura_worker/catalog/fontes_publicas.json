@@ -92,23 +92,21 @@
       "id": "codigo",
       "inicio": {
         "fields": [
-          "data_inicio",
-          "hora_inicio"
+          "inicio"
         ],
         "formats": [
-          "%Y-%m-%d %H:%M:%S",
-          "%Y-%m-%d %H:%M"
+          "%Y-%m-%d %H:%M",
+          "%Y-%m-%d %H:%M:%S"
         ],
         "tz": "America/Sao_Paulo"
       },
       "fim": {
         "fields": [
-          "data_fim",
-          "hora_fim"
+          "fim"
         ],
         "formats": [
-          "%Y-%m-%d %H:%M:%S",
-          "%Y-%m-%d %H:%M"
+          "%Y-%m-%d %H:%M",
+          "%Y-%m-%d %H:%M:%S"
         ],
         "tz": "America/Sao_Paulo"
       },
@@ -132,7 +130,7 @@
       }
     },
     "interval_seconds": 300,
-    "notes": "Sem token; traz polígono e códigos IBGE. CONFIRMAR campos de severidade e descrição (vimos id_condicao_severa numérico; o texto pode vir com outro nome)."
+    "notes": "Sem token; traz polígono e códigos IBGE. Conferido na API real em 27/10/2026: severidade vem em texto (Perigo Potencial / Perigo / Grande Perigo, além de id_severidade numérico); evento em descricao; riscos é lista de textos; poligono é GeoJSON em string; geocodes é string separada por vírgula; data_inicio/data_fim vêm em ISO com T00:00:00.000Z e a hora em hora_inicio/hora_fim (HH:MM), por isso usamos os campos já combinados inicio/fim (YYYY-MM-DD HH:MM, horário de Brasília)."
   },
   {
     "slug": "ana-telemetria",
