@@ -220,3 +220,125 @@ do $$ begin
   end if;
   raise notice 'checagem espacial: ok';
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Área logada, fase 1 (migration 14): clientes, visão do cliente, equipe e detalhamento da home
+-- ---------------------------------------------------------------------------
+insert into org_municipalities (org_id, ibge_code) values ('00000000-0000-0000-0000-00000000d001', '3303906');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000c003', 'admin@exemplo.gov.br');
+insert into memberships (org_id, user_id, role) values
+  ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-00000000c003', 'admin');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare o jsonb;
+begin
+  if jsonb_array_length(my_orgs()) <> 1 or my_orgs() -> 0 ->> 'role' <> 'coordenador' then
+    raise exception 'my_orgs inesperado: %', my_orgs();
+  end if;
+  o := org_overview('00000000-0000-0000-0000-00000000d001');
+  if jsonb_array_length(o -> 'municipios') <> 1 or (o -> 'municipios' -> 0 ->> 'setores')::int <> 3
+     or o -> 'municipios' -> 0 ->> 'nivel' <> 'alerta' or (o ->> 'membros')::int <> 2 then
+    raise exception 'org_overview inesperado: %', o;
+  end if;
+  if org_overview('00000000-0000-0000-0000-00000000d002') is not null
+     or org_members('00000000-0000-0000-0000-00000000d002') is not null then
+    raise exception 'não-membro não pode ver outro cliente';
+  end if;
+  if jsonb_array_length(org_members('00000000-0000-0000-0000-00000000d001')) <> 2 then
+    raise exception 'org_members deveria listar 2 pessoas';
+  end if;
+  begin
+    insert into memberships (org_id, user_id, role) values
+      ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-00000000c002', 'leitura');
+    raise exception 'coordenador não pode convidar';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Admin: promove o coordenador; tirar o último admin é recusado
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c003', false);
+do $$ begin
+  update memberships set role = 'admin'
+   where org_id = '00000000-0000-0000-0000-00000000d001' and user_id = '00000000-0000-0000-0000-00000000c001';
+  update memberships set role = 'tecnico'
+   where org_id = '00000000-0000-0000-0000-00000000d001' and user_id = '00000000-0000-0000-0000-00000000c003';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$ begin
+  begin
+    delete from memberships
+     where org_id = '00000000-0000-0000-0000-00000000d001' and user_id = '00000000-0000-0000-0000-00000000c001';
+    raise exception 'remover o último admin deveria falhar';
+  exception when raise_exception then
+    if sqlerrm not like 'O cliente precisa%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+set role anon;
+do $$
+declare b jsonb; u jsonb;
+begin
+  b := national_breakdown();
+  if (select (x ->> 'setores')::int from jsonb_array_elements(b -> 'por_uf') x where x ->> 'uf' = 'RJ') <> 2
+     or jsonb_array_length(b -> 'por_tipologia') < 1 or (b -> 'cobertura' ->> 'setores')::int <> 2 then
+    raise exception 'national_breakdown inesperado: %', b;
+  end if;
+  u := uf_overview('rj');
+  if jsonb_array_length(u -> 'municipios') <> 1 or (u -> 'totais' ->> 'setores')::int <> 2 then
+    raise exception 'uf_overview inesperado: %', u;
+  end if;
+  if uf_overview('XX') is not null then raise exception 'UF inexistente deveria ser nulo'; end if;
+end $$;
+reset role;
+
+do $$ begin
+  if user_id_by_email(' ADMIN@exemplo.gov.br') <> '00000000-0000-0000-0000-00000000c003' then
+    raise exception 'user_id_by_email deveria achar o e-mail sem diferenciar maiúsculas';
+  end if;
+  raise notice 'área logada fase 1: ok';
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- "Acontecendo agora" (migration 15)
+-- ---------------------------------------------------------------------------
+do $$
+declare n int;
+begin
+  perform refresh_area_metrics();
+  n := record_public_events();
+  if n <> 0 or (select count(*) from municipality_level_state) <> 1 then
+    raise exception 'primeira execução deveria só gravar o estado (eventos: %)', n;
+  end if;
+  -- Petrópolis estava normal e agora está em alerta (aviso): sobe de nível; o aviso de perigo também entra
+  update municipality_level_state set nivel = 'normal' where ibge_code = '3303906';
+  n := record_public_events();
+  if n <> 2 or not exists (select 1 from public_events where tipo = 'nivel_subiu' and nivel = 'alerta')
+     or not exists (select 1 from public_events where tipo = 'aviso_novo') then
+    raise exception 'deveria gerar subida de nível e aviso novo (eventos: %)', n;
+  end if;
+  -- Rodar de novo não repete nada
+  update municipality_level_state set nivel = 'normal' where ibge_code = '3303906';
+  if record_public_events() <> 0 then raise exception 'eventos repetidos dentro da janela de 6 h'; end if;
+  -- Volta ao normal depois de alerta
+  update municipality_level_state set nivel = 'alerta' where ibge_code = '3303906';
+  update area_metrics_now set nivel = 'normal';
+  n := record_public_events();
+  if n <> 1 or not exists (select 1 from public_events where tipo = 'nivel_normalizou') then
+    raise exception 'deveria registrar a volta ao normal (eventos: %, %)', n,
+      (select jsonb_agg(to_jsonb(e) - 'detalhe') from public_events e);
+  end if;
+end $$;
+
+set role anon;
+do $$ begin
+  if jsonb_array_length(recent_events()) <> 3 or jsonb_array_length(recent_events(8, 'rj')) <> 3
+     or jsonb_array_length(recent_events(8, 'sp')) <> 0 then
+    raise exception 'recent_events inesperado: %', recent_events();
+  end if;
+  if recent_events() -> 0 ->> 'tipo' <> 'nivel_normalizou' then raise exception 'feed deveria vir do mais novo'; end if;
+  raise notice 'acontecendo agora: ok';
+end $$;
+reset role;

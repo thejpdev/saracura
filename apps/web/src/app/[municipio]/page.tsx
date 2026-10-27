@@ -1,17 +1,19 @@
-import { GRADE_LABEL, LEVEL_HINT, RAIN_THRESHOLDS, compareLevels, type AlertLevel } from "@saracura/core";
+import { LEVEL_HINT, RAIN_THRESHOLDS, compareLevels, type AlertLevel } from "@saracura/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AreaExplorer } from "@/components/area-explorer";
 import { CopyLink } from "@/components/copy-link";
 import { Freshness } from "@/components/freshness";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { LevelLegend } from "@/components/level-legend";
 import { NotConfigured } from "@/components/not-configured";
+import { RiskTypeBars } from "@/components/risk-type-bars";
 import { SourceList } from "@/components/source-list";
-import { getMunicipality, getMunicipalityAreas, getMunicipalityStations, getSnapshot, isConfigured } from "@/lib/data";
+import { getAreaFeatures, getMunicipality, getMunicipalityStations, getSnapshot, isConfigured } from "@/lib/data";
 import { compact, dateTime, mm, num, pct, year } from "@/lib/format";
-import type { AreaRow, Snapshot, StationNow } from "@/lib/types";
+import type { Snapshot, StationNow } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/[municipio]">) {
   const { municipio } = await params;
@@ -26,20 +28,21 @@ export default function MunicipalityPage(props: PageProps<"/[municipio]">) {
   return (
     <main className="sr-page">
       <Suspense fallback={<p className="sr-muted">Carregando a situação do município…</p>}>
-        <MunicipalityStatus params={props.params} />
+        <MunicipalityStatus params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "params">) {
+async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[municipio]">, "params" | "searchParams">) {
   const { municipio } = await params;
+  const { setor } = await searchParams;
   if (!isConfigured()) return <NotConfigured />;
   const m = await getMunicipality(municipio);
   if (!m) notFound();
   const [s, areas, stations] = await Promise.all([
     getSnapshot(m.ibge_code),
-    getMunicipalityAreas(m.ibge_code),
+    getAreaFeatures(m.ibge_code),
     getMunicipalityStations(m.ibge_code),
   ]);
   if (!s) return <NotConfigured />;
@@ -47,9 +50,7 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
   const level: AlertLevel = s.nivel ?? "normal";
   const emNivel = s.em_nivel ?? s.sob_aviso;
   const populacao = s.municipio?.populacao ?? m.populacao_2022;
-  const sorted = [...areas].sort(
-    (a, b) => compareLevels(b.nivel, a.nivel) || (b.pessoas ?? 0) - (a.pessoas ?? 0),
-  );
+  const setores = areas?.features.length ?? 0;
   const oldest = year(s.areas.setorizacao_antiga);
   const newest = year(s.areas.setorizacao_recente);
 
@@ -58,7 +59,7 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
       <header className="sr-mun-header">
         <div>
           <p className="sr-eyebrow">
-            <Link href="/">Brasil agora</Link> › {m.uf}
+            <Link href="/">Brasil agora</Link> › <Link href={`/estado/${m.uf.toLowerCase()}`}>{m.uf}</Link>
           </p>
           <h1>
             {m.nome} <span className="sr-muted">{m.uf}</span>
@@ -68,9 +69,11 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
           </p>
         </div>
         <div className="sr-actions">
-          <Link href={`/sala?m=${m.slug}`} className="sr-button">
-            Ver no mapa
-          </Link>
+          {setores > 0 && (
+            <a href="#mapa" className="sr-button">
+              Ver no mapa
+            </a>
+          )}
           <CopyLink />
         </div>
       </header>
@@ -142,15 +145,16 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
         )
       )}
 
-      {sorted.length > 0 && (
-        <section className="sr-card" aria-labelledby="setores">
+      {areas && setores > 0 && (
+        <section className="sr-card sr-map-card" id="mapa" aria-labelledby="setores">
           <div className="sr-row">
-            <h2 id="setores">Setores que pedem mais atenção</h2>
-            <Link href={`/sala?m=${m.slug}`} className="sr-small">
-              Ver todos os {num(sorted.length)} no mapa →
-            </Link>
+            <h2 id="setores">Mapa dos setores de risco</h2>
+            <p className="sr-muted sr-small">
+              {num(setores)} setores · cor pelo nível de agora
+            </p>
           </div>
-          <AreasTable rows={sorted.slice(0, 10)} />
+          <AreaExplorer areas={areas} variant="pagina" initialFocus={typeof setor === "string" ? setor : null} />
+          <LevelLegend />
         </section>
       )}
 
@@ -159,7 +163,7 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
           <section className="sr-card" aria-labelledby="tipos">
             <h2 id="tipos">Tipos de risco</h2>
             <p className="sr-muted sr-small">Pessoas morando em setores de cada tipo.</p>
-            <Bars data={s.areas.por_tipologia} />
+            <RiskTypeBars data={s.areas.por_tipologia.map((t) => ({ tipologia: t.tipologia, setores: t.areas, pessoas: t.pessoas }))} />
             <p className="sr-muted sr-small">
               Setorização do SGB de {oldest ?? "data desconhecida"}
               {newest && newest !== oldest ? ` a ${newest}` : ""}.
@@ -201,7 +205,7 @@ async function MunicipalityStatus({ params }: Pick<PageProps<"/[municipio]">, "p
         <SourceList frescor={s.frescor} />
       </section>
 
-      <LevelLegend />
+      {setores === 0 && <LevelLegend />}
 
       <p className="sr-small sr-muted">
         Informação de apoio, não substitui os alertas oficiais. Em emergência, siga a Defesa Civil (199) e o Corpo de
@@ -235,47 +239,6 @@ function reasons(s: Snapshot, stations: StationNow[]): string[] {
     );
   }
   return out;
-}
-
-function AreasTable({ rows }: { rows: AreaRow[] }) {
-  return (
-    <div className="sr-table-wrap">
-      <table className="sr-table">
-        <thead>
-          <tr>
-            <th scope="col">Nível</th>
-            <th scope="col">Tipo</th>
-            <th scope="col">Grau</th>
-            <th scope="col" className="sr-num">
-              Pessoas
-            </th>
-            <th scope="col" className="sr-num">
-              Chuva 72 h
-            </th>
-            <th scope="col">
-              <span className="sr-visually-hidden">Abrir</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td>
-                <LevelBadge level={r.nivel} />
-              </td>
-              <td>{r.tipologia ?? "—"}</td>
-              <td>{GRADE_LABEL[r.grau]}</td>
-              <td className="sr-num">{num(r.pessoas)}</td>
-              <td className="sr-num">{r.chuva_72h == null ? <span className="sr-muted">sem estação</span> : mm(r.chuva_72h)}</td>
-              <td>
-                <Link href={`/setor/${r.id}`}>Ver setor</Link>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 function StationsTable({ rows }: { rows: StationNow[] }) {
@@ -332,24 +295,5 @@ function StationsTable({ rows }: { rows: StationNow[] }) {
         <p className="sr-muted sr-small">Mostrando as {shown.length} mais chuvosas de {rows.length} estações.</p>
       )}
     </>
-  );
-}
-
-function Bars({ data }: { data: { tipologia: string; areas: number; pessoas: number }[] }) {
-  const max = Math.max(1, ...data.map((d) => d.pessoas));
-  return (
-    <ul className="sr-bars">
-      {data.map((d) => (
-        <li key={d.tipologia}>
-          <span className="sr-bar-label">
-            {d.tipologia} <span className="sr-muted">· {num(d.areas)} {d.areas === 1 ? "setor" : "setores"}</span>
-          </span>
-          <span className="sr-bar-track" aria-hidden="true">
-            <span className="sr-bar-fill" style={{ width: `${Math.max(2, (100 * d.pessoas) / max)}%` }} />
-          </span>
-          <span className="sr-bar-value">{num(d.pessoas)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }

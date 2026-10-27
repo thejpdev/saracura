@@ -198,3 +198,109 @@ export type SourceStatus = {
   falhas_24h: number;
   latencia_ms: number | null;
 };
+
+export type MemberRole = "admin" | "coordenador" | "tecnico" | "leitura";
+
+/** Retorno de my_orgs (migration 14). */
+export type MyOrg = { id: string; nome: string; kind: string; slug: string; role: MemberRole; municipios: number };
+
+/** Retorno de org_overview (migration 14). */
+export type OrgOverview = {
+  org: { id: string; nome: string; kind: string; slug: string };
+  municipios: {
+    ibge: string;
+    nome: string;
+    uf: string;
+    slug: string;
+    populacao: number | null;
+    nivel: AlertLevel;
+    setores: number;
+    setores_em_nivel: number;
+    pessoas: number;
+    pessoas_em_nivel: number;
+    chuva_24h: number | null;
+    chuva_72h: number | null;
+    estacoes: number;
+    avisos: number;
+  }[];
+  membros: number;
+  gerado_em: string;
+};
+
+/** Retorno de org_members (migration 14). */
+export type OrgMember = {
+  user_id: string;
+  email: string;
+  role: MemberRole;
+  desde: string;
+  ultimo_acesso: string | null;
+  pendente: boolean;
+};
+
+/** Retorno de national_breakdown (migration 14). */
+export type NationalBreakdown = {
+  por_uf: {
+    uf: string;
+    nivel: AlertLevel;
+    municipios_com_setor: number;
+    municipios_em_nivel: number;
+    setores: number;
+    pessoas: number;
+    pessoas_em_nivel: number;
+    populacao: number | null;
+  }[];
+  por_tipologia: { tipologia: string; setores: number; pessoas: number; setores_em_nivel: number; pessoas_em_nivel: number }[];
+  cobertura: {
+    estacoes: number;
+    estacoes_com_dado_3h: number;
+    estacoes_em_verificacao: number;
+    setores: number;
+    setores_com_estacao: number;
+    populacao_brasil: number | null;
+  };
+  gerado_em: string;
+};
+
+/** Retorno de uf_overview (migration 14). */
+export type UfOverview = {
+  uf: string;
+  totais: {
+    municipios: number;
+    populacao: number | null;
+    municipios_com_setor: number;
+    municipios_em_nivel: number;
+    setores: number;
+    pessoas: number;
+    setores_em_nivel: number;
+    pessoas_em_nivel: number;
+    avisos: number;
+    severidade: AlertLevel;
+  };
+  municipios: {
+    ibge: string;
+    nome: string;
+    slug: string;
+    populacao: number | null;
+    nivel: AlertLevel;
+    setores: number;
+    setores_em_nivel: number;
+    pessoas: number;
+    pessoas_em_nivel: number;
+    chuva_24h: number | null;
+    chuva_72h: number | null;
+  }[];
+  gerado_em: string;
+};
+
+/** Item do "Acontecendo agora" (recent_events, migration 15). */
+export type PublicEvent = {
+  id: number;
+  tipo: "nivel_subiu" | "nivel_subiu_grupo" | "nivel_normalizou" | "aviso_novo" | "chuva_extrema";
+  nivel: AlertLevel;
+  titulo: string;
+  resumo: string | null;
+  uf: string | null;
+  slug: string | null;
+  detalhe: { municipios?: { slug: string; nome: string }[] | number; ufs?: string[] };
+  em: string;
+};

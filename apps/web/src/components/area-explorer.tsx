@@ -2,12 +2,14 @@
 
 import { ALERT_LEVELS, GRADE_LABEL, LEVEL_META, compareLevels, type AlertLevel, type RiskGrade } from "@saracura/core";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LevelBadge } from "@/components/level-badge";
 import { RiskMap } from "@/components/risk-map";
 import type { AreaCollection } from "@/lib/types";
 
 type Feature = AreaCollection["features"][number];
+
+const LIST_LIMIT = 60;
 
 const PESSOAS = [
   { v: 0, label: "Qualquer número" },
@@ -25,14 +27,30 @@ const CHUVA = [
 type Filters = { niveis: AlertLevel[]; graus: RiskGrade[]; tipologia: string; pessoas: number; chuva72: number };
 const EMPTY: Filters = { niveis: [], graus: [], tipologia: "", pessoas: 0, chuva72: 0 };
 
+type Focus = { id: string; from: "lista" | "mapa" } | null;
+
 /**
- * Mapa + filtros + lista de setores da sala de situação. Os filtros valem para o mapa e para a lista ao
- * mesmo tempo; clicar num setor da lista enquadra o mapa nele.
+ * Mapa + filtros + lista de setores. É o mesmo componente na página do município e na sala de situação
+ * do painel, para o mapa funcionar igual em todo lugar. Os filtros valem para o mapa e para a lista;
+ * clicar num setor da lista enquadra o mapa nele, e clicar no mapa destaca o setor na lista.
  */
-export function SalaExplorer({ areas, aside }: { areas: AreaCollection; aside: ReactNode }) {
+export function AreaExplorer({
+  areas,
+  aside,
+  variant = "sala",
+  initialFocus = null,
+}: {
+  areas: AreaCollection;
+  aside?: ReactNode;
+  /** "sala": tela cheia do painel. "pagina": cartão dentro da página do município. */
+  variant?: "sala" | "pagina";
+  /** Setor já destacado ao abrir (link "ver no mapa do município" da página do setor). */
+  initialFocus?: string | null;
+}) {
   const [f, setF] = useState<Filters>(EMPTY);
-  const [focus, setFocus] = useState<string | null>(null);
-  const [showFilters, setShowFilters] = useState(true);
+  const [focus, setFocus] = useState<Focus>(initialFocus ? { id: initialFocus, from: "lista" } : null);
+  const [showFilters, setShowFilters] = useState(variant === "sala");
+  const listRef = useRef<HTMLUListElement>(null);
 
   const counts = useMemo(() => {
     const nivel: Partial<Record<AlertLevel, number>> = {};
@@ -67,6 +85,21 @@ export function SalaExplorer({ areas, aside }: { areas: AreaCollection; aside: R
   const visibleIds = useMemo(() => (active ? filtered.map((x) => x.id) : null), [active, filtered]);
   const pessoas = filtered.reduce((s, x) => s + (x.properties.pessoas ?? 0), 0);
 
+  // A lista mostra os 60 mais urgentes, mais o setor em foco se ele estiver fora desse corte.
+  const shown = useMemo(() => {
+    const top = filtered.slice(0, LIST_LIMIT);
+    const extra = focus && !top.some((x) => x.id === focus.id) ? filtered.find((x) => x.id === focus.id) : undefined;
+    return extra ? [extra, ...top] : top;
+  }, [filtered, focus]);
+
+  // Clique no mapa: rola a lista até o setor destacado.
+  useEffect(() => {
+    if (focus?.from !== "mapa") return;
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-id="${focus.id}"]`)
+      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [focus, shown]);
+
   const toggle = <K extends "niveis" | "graus">(key: K, value: Filters[K][number]) =>
     setF((cur) => {
       const list = cur[key] as string[];
@@ -74,9 +107,15 @@ export function SalaExplorer({ areas, aside }: { areas: AreaCollection; aside: R
     });
 
   return (
-    <div className="sr-sala-body">
-      <RiskMap areas={areas} visibleIds={visibleIds} focusId={focus} />
-      <aside className="sr-sala-side" aria-label="Setores e situação">
+    <div className={variant === "sala" ? "sr-sala-body" : "sr-explorer"}>
+      <RiskMap
+        areas={areas}
+        visibleIds={visibleIds}
+        focusId={focus?.id ?? null}
+        zoomToFocus={focus?.from !== "mapa"}
+        onSelect={(id) => setFocus({ id, from: "mapa" })}
+      />
+      <aside className={variant === "sala" ? "sr-sala-side" : "sr-explorer-side"} aria-label="Setores">
         <section aria-labelledby="filtros-titulo">
           <div className="sr-row">
             <h2 id="filtros-titulo">Filtrar setores</h2>
@@ -154,19 +193,27 @@ export function SalaExplorer({ areas, aside }: { areas: AreaCollection; aside: R
             {active ? `${filtered.length} de ${areas.features.length} setores` : `${areas.features.length} setores`}
           </h2>
           <p className="sr-muted sr-small">
-            {pessoas.toLocaleString("pt-BR")} pessoas · do mais urgente para o menos urgente. Clique para ver no mapa.
+            {pessoas.toLocaleString("pt-BR")} pessoas · do mais urgente para o menos urgente. Clique num setor da lista
+            ou do mapa.
           </p>
           {filtered.length === 0 ? (
             <p className="sr-empty">Nenhum setor com esses filtros.</p>
           ) : (
-            <ul className="sr-area-list">
-              {filtered.slice(0, 60).map((x) => (
-                <AreaItem key={x.id} f={x} focused={focus === x.id} onFocus={() => setFocus(x.id)} />
+            <ul className="sr-area-list" ref={listRef}>
+              {shown.map((x) => (
+                <AreaItem
+                  key={x.id}
+                  f={x}
+                  focused={focus?.id === x.id}
+                  onFocus={() => setFocus({ id: x.id, from: "lista" })}
+                />
               ))}
             </ul>
           )}
-          {filtered.length > 60 && (
-            <p className="sr-muted sr-small">Mostrando os 60 primeiros. Use os filtros para afunilar.</p>
+          {filtered.length > LIST_LIMIT && (
+            <p className="sr-muted sr-small">
+              Mostrando os {LIST_LIMIT} mais urgentes. Use os filtros para afunilar.
+            </p>
           )}
         </section>
 
@@ -179,7 +226,7 @@ export function SalaExplorer({ areas, aside }: { areas: AreaCollection; aside: R
 function AreaItem({ f, focused, onFocus }: { f: Feature; focused: boolean; onFocus: () => void }) {
   const p = f.properties;
   return (
-    <li className={focused ? "is-focused" : undefined}>
+    <li className={focused ? "is-focused" : undefined} data-id={f.id}>
       <button type="button" onClick={onFocus} aria-pressed={focused}>
         <LevelBadge level={p.nivel} />
         <span className="sr-area-title">
@@ -189,8 +236,8 @@ function AreaItem({ f, focused, onFocus }: { f: Feature; focused: boolean; onFoc
           {(p.pessoas ?? 0).toLocaleString("pt-BR")} pessoas · chuva 72 h {p.chuva_72h == null ? "sem estação" : `${p.chuva_72h} mm`}
         </span>
       </button>
-      <Link href={`/setor/${f.id}`} className="sr-area-link" aria-label="Detalhes do setor">
-        Detalhes
+      <Link href={`/setor/${f.id}`} className="sr-area-link">
+        Ver setor
       </Link>
     </li>
   );

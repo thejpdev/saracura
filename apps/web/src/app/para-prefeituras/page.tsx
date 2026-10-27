@@ -37,8 +37,8 @@ export default function ParaPrefeiturasPage() {
           <a href="#contato" className="sr-button">
             Quero testar no meu município
           </a>
-          <Link href="/sala" className="sr-button sr-button-ghost">
-            Ver a sala de situação
+          <Link href="/" className="sr-button sr-button-ghost">
+            Ver a situação do Brasil agora
           </Link>
         </div>
       </header>

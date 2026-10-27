@@ -5,8 +5,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { MunicipalityHit } from "@/lib/types";
 
 type Props = {
-  /** Para onde a escolha leva: página pública do município ou mapa da sala de situação. */
-  destino?: "pagina" | "sala";
   tamanho?: "grande" | "normal";
   placeholder?: string;
   label?: string;
@@ -17,7 +15,6 @@ type Props = {
  * Teclado: setas escolhem, Enter abre, Esc fecha.
  */
 export function MunicipalitySearch({
-  destino = "pagina",
   tamanho = "normal",
   placeholder = "Digite o nome do município",
   label = "Buscar município",
@@ -65,7 +62,7 @@ export function MunicipalitySearch({
   const go = (h: MunicipalityHit) => {
     setOpen(false);
     setQ(`${h.nome} (${h.uf})`);
-    router.push(destino === "sala" ? `/sala?m=${h.slug}` : `/${h.slug}`);
+    router.push(`/${h.slug}`);
   };
 
   const visible = open && q.trim().length >= 2;
@@ -118,7 +115,7 @@ export function MunicipalitySearch({
           }}
         />
         <button type="submit" className="sr-button">
-          {destino === "sala" ? "Abrir mapa" : "Buscar"}
+          Buscar
         </button>
       </form>
       {visible && (

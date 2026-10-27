@@ -11,19 +11,35 @@ type Props = {
   areas: AreaCollection;
   /** Ids visíveis (filtros da sala). Nulo mostra todos. */
   visibleIds?: string[] | null;
-  /** Setor para enquadrar e destacar (clique na lista). */
+  /** Setor para destacar (clique na lista ou no mapa). */
   focusId?: string | null;
+  /** Enquadra o setor em foco. Falso quando o clique veio do próprio mapa. */
+  zoomToFocus?: boolean;
   /** Mostra o link "Ver detalhes do setor" no balão. */
   linkToArea?: boolean;
   label?: string;
+  /** Clique num setor do mapa (a lista ao lado destaca o mesmo setor). */
+  onSelect?: (id: string) => void;
 };
 
-export function RiskMap({ areas, visibleIds = null, focusId = null, linkToArea = true, label = "Mapa das áreas de risco" }: Props) {
+export function RiskMap({
+  areas,
+  visibleIds = null,
+  focusId = null,
+  zoomToFocus = true,
+  linkToArea = true,
+  label = "Mapa das áreas de risco",
+  onSelect,
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const ready = useRef(false);
   const visibleIdsRef = useRef(visibleIds);
   const focusIdRef = useRef(focusId);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
 
   useEffect(() => {
     let map: MlMap | undefined;
@@ -34,7 +50,9 @@ export function RiskMap({ areas, visibleIds = null, focusId = null, linkToArea =
       if (cancelled || !container.current) return;
       maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // copiado por scripts/copy-map-worker.mjs
       const c = levelColors();
-      const bbox = areas.bbox ?? [-74, -34, -34, 5.5]; // sem limite do município: Brasil inteiro
+      // Enquadra os setores (o limite do município costuma ser grande demais para vê-los); sem setor, o
+      // município; sem nenhum dos dois, o Brasil inteiro.
+      const bbox = bounds(areas.features.map((f) => f.geometry.coordinates)) ?? areas.bbox ?? [-74, -34, -34, 5.5];
       // O id do setor vai também para as propriedades: o filtro do mapa lê propriedades.
       const data = {
         ...areas,
@@ -45,12 +63,16 @@ export function RiskMap({ areas, visibleIds = null, focusId = null, linkToArea =
         container: container.current,
         style: mapStyle(),
         bounds: bbox,
-        fitBoundsOptions: { padding: 24 },
+        fitBoundsOptions: { padding: 40, maxZoom: 15 },
         attributionControl: { compact: true },
       });
       map = m;
       mapRef.current = m;
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      // O cartão muda de tamanho (celular, filtros abrindo): o mapa acompanha.
+      const ro = new ResizeObserver(() => m.resize());
+      ro.observe(container.current);
+      m.once("remove", () => ro.disconnect());
 
       m.on("load", () => {
         m.addSource("areas", { type: "geojson", data: data as unknown as GeoJSONSourceSpecification["data"] });
@@ -121,10 +143,11 @@ export function RiskMap({ areas, visibleIds = null, focusId = null, linkToArea =
             const a = document.createElement("a");
             a.href = `/setor/${p.id}`;
             a.className = "sr-popup-link";
-            a.textContent = "Ver detalhes do setor →";
+            a.textContent = "Ver setor →";
             el.append(a);
           }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+          onSelectRef.current?.(String(p.id));
         });
         m.on("mouseenter", "areas-fill", () => (m.getCanvas().style.cursor = "pointer"));
         m.on("mouseleave", "areas-fill", () => (m.getCanvas().style.cursor = ""));
@@ -146,8 +169,8 @@ export function RiskMap({ areas, visibleIds = null, focusId = null, linkToArea =
   }, [visibleIds]);
   useEffect(() => {
     focusIdRef.current = focusId;
-    if (mapRef.current && ready.current) applyFocus(mapRef.current, areas.features, focusId);
-  }, [focusId, areas]);
+    if (mapRef.current && ready.current) applyFocus(mapRef.current, areas.features, focusId, zoomToFocus);
+  }, [focusId, zoomToFocus, areas]);
 
   return <div ref={container} className="sr-map" role="region" aria-label={label} />;
 }
@@ -158,9 +181,9 @@ function applyFilter(m: MlMap, ids: string[] | null) {
   m.setFilter("areas-line", filter);
 }
 
-function applyFocus(m: MlMap, features: AreaCollection["features"], id: string | null) {
+function applyFocus(m: MlMap, features: AreaCollection["features"], id: string | null, zoom = true) {
   m.setFilter("areas-focus", ["==", ["get", "id"], id ?? ""]);
-  if (!id) return;
+  if (!id || !zoom) return;
   const f = features.find((x) => x.id === id);
   if (!f) return;
   const b = bounds(f.geometry.coordinates);

@@ -176,3 +176,7 @@ def refresh_state(conn: psycopg.Connection) -> None:
         cur.execute("select refresh_area_metrics()")
         # Histórico horário permanente (as leituras brutas expiram); refaz as últimas horas a cada rodada.
         cur.execute("select rollup_hourly(date_trunc('hour', now()) - interval '3 hours', now() + interval '1 hour')")
+        # "Acontecendo agora" (migration 15): só roda se a migration já foi aplicada no banco.
+        cur.execute("select to_regprocedure('record_public_events()') is not null")
+        if cur.fetchone()[0]:
+            cur.execute("select record_public_events()")
