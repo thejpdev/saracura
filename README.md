@@ -9,7 +9,7 @@ Planejamento completo em `../` (pasta `sistema/`: README e documentos 01 a 06).
 
 ```
 apps/
-  web/        Next.js: painel, PWA de campo, página pública por município   (próxima etapa)
+  web/        Next.js: página pública por município e sala de situação (PWA de campo na próxima etapa)
   worker/     Python: coleta das fontes, validação, estado atual, regras
 packages/
   core/       tipos e regras compartilhados (níveis de risco, frescor)
@@ -24,11 +24,25 @@ docs/
 
 ## O que já funciona (testado localmente, sem Supabase)
 
-- **Banco:** 9 migrations, aplicadas no Supabase `saracura-br` (São Paulo) e testadas num Postgres 16 + PostGIS local; teste de fumaça cobre estado atual,
+- **Banco:** 10 migrations, aplicadas no Supabase `saracura-br` (São Paulo) e testadas num Postgres 16 + PostGIS local; teste de fumaça cobre estado atual,
   exposição, cruzamento com avisos, resumo do município, RLS por cliente e auditoria.
 - **Worker:** conectores `rest_json`, `wfs` e `soap_xml`; catálogo com CEMADEN, INMET, ANA e SGB;
   validação (dado do futuro, velho, fisicamente impossível); deduplicação por hash; fonte reserva;
   motor de regras. 23 testes, incluindo coleta ponta a ponta no banco.
+
+- **Painel web:** página pública do município e sala de situação com mapa (ver `apps/web/README.md`).
+
+## Rodar o painel
+
+Requer Node 20.9 ou mais novo. O repositório usa **npm workspaces** (um único `package-lock.json` na raiz).
+
+```bash
+npm install          # na raiz; instala apps/web e packages/*
+cp .env.example .env # preencha SUPABASE_URL e SUPABASE_ANON_KEY
+npm run dev          # http://localhost:3000
+```
+
+Também na raiz: `npm run build`, `npm run typecheck`, `npm run lint`.
 
 ## Rodar os testes
 

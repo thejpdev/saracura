@@ -11,12 +11,14 @@ Next.js 16 com Cache Components. Lê o Supabase só com a **anon key**, no servi
 ## Rodar
 
 ```bash
-pnpm install                 # na raiz do monorepo
-cp ../../.env.example ../../.env   # preencha SUPABASE_URL e SUPABASE_ANON_KEY
-pnpm --filter web dev
+npm install                        # na raiz do repositório (npm workspaces)
+cp .env.example .env               # preencha SUPABASE_URL e SUPABASE_ANON_KEY
+npm run dev                        # abre em http://localhost:3000
 ```
 
 Sem `SUPABASE_URL`/`SUPABASE_ANON_KEY` as páginas mostram "Banco não configurado" em vez de quebrar.
+
+Outros comandos, também na raiz: `npm run build`, `npm run typecheck`, `npm run lint`.
 
 ## Decisões
 

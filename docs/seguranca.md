@@ -85,7 +85,7 @@ Toda inserção, alteração ou exclusão em `risk_areas`, `exposed_assets`, `ru
 - [ ] Funções `security definer` só quando inevitável, sempre com `set search_path`
 - [ ] `get_advisors` (segurança e performance) sem alertas novos
 - [ ] Nenhuma chave `service_role` em código de cliente (`grep -r SERVICE_ROLE apps/web`)
-- [ ] Dependências sem vulnerabilidade crítica (`pnpm audit`, `pip-audit`)
+- [ ] Dependências sem vulnerabilidade crítica (`npm audit`, `pip-audit`)
 
 ## 8. Estado atual no Supabase (27/10/2026, projeto `saracura-br`, São Paulo)
 

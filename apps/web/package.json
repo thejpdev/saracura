@@ -18,8 +18,8 @@
     "@supabase/supabase-js": "2.118.0",
     "@supabase/ssr": "0.12.7",
     "maplibre-gl": "6.16.0",
-    "@saracura/core": "workspace:*",
-    "@saracura/ui": "workspace:*"
+    "@saracura/core": "*",
+    "@saracura/ui": "*"
   },
   "devDependencies": {
     "@types/node": "^20",
