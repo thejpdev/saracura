@@ -1,4 +1,4 @@
-import { LEVEL_HINT } from "@saracura/core";
+import { type AlertLevel, LEVEL_HINT } from "@saracura/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,9 +7,9 @@ import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
 import { MunicipioSwitch } from "@/components/municipio-switch";
 import { SourceList } from "@/components/source-list";
-import { getMyOrgs, pickOrg, requireUser, userClient } from "@/lib/auth";
 import { getAreaFeatures, getRecentAlerts, getSnapshot } from "@/lib/data";
 import { compact, mm, num } from "@/lib/format";
+import { painelContext, rpc } from "@/lib/painel";
 import type { OrgOverview } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Sala de situação" };
@@ -25,12 +25,10 @@ export default function SalaPage(props: PageProps<"/painel/sala">) {
 }
 
 async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchParams">) {
-  await requireUser("/painel/sala");
   const { m } = await searchParams;
-  const db = await userClient();
-  const org = await pickOrg(await getMyOrgs(db));
-  const { data } = org ? await db.rpc("org_overview", { p_org: org.id }) : { data: null };
-  const muns = (data as OrgOverview | null)?.municipios ?? [];
+  const { db, org } = await painelContext("/painel/sala");
+  const data = org ? await rpc<OrgOverview>(db, "org_overview", { p_org: org.id }) : null;
+  const muns = data?.municipios ?? [];
 
   if (muns.length === 0) {
     return (
@@ -43,13 +41,46 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
     );
   }
   const current = muns.find((x) => x.slug === m) ?? muns[0];
-  const [areas, snap, recent] = await Promise.all([
+  const [areasPub, snap, recent, orgLevels] = await Promise.all([
     getAreaFeatures(current.ibge),
     getSnapshot(current.ibge),
     getRecentAlerts(current.ibge),
+    rpc<Record<string, AlertLevel>>(db, "org_area_levels", {
+      p_org: org!.id,
+      p_ibge: current.ibge,
+    }),
   ]);
-  const level = snap?.nivel ?? "normal";
-  const emNivel = snap ? (snap.em_nivel ?? snap.sob_aviso) : null;
+  // Mapa e números com o nível de cada setor pelos limiares do cliente (Alertas), quando já avaliado
+  const proprio = Boolean(orgLevels && Object.keys(orgLevels).length);
+  const areas =
+    areasPub && proprio
+      ? {
+          ...areasPub,
+          features: areasPub.features.map((f) =>
+            orgLevels![f.id]
+              ? {
+                  ...f,
+                  properties: { ...f.properties, nivel: orgLevels![f.id] },
+                }
+              : f,
+          ),
+        }
+      : areasPub;
+  const level: AlertLevel = proprio ? current.nivel : (snap?.nivel ?? "normal");
+  const emNivel = proprio
+    ? areas!.features.reduce(
+        (acc, f) =>
+          f.properties.nivel === "normal"
+            ? acc
+            : {
+                areas: acc.areas + 1,
+                pessoas: acc.pessoas + (f.properties.pessoas ?? 0),
+              },
+        { areas: 0, pessoas: 0 },
+      )
+    : snap
+      ? (snap.em_nivel ?? snap.sob_aviso)
+      : null;
 
   const aside = snap && (
     <>
@@ -59,6 +90,15 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
           <LevelBadge level={level} />
         </p>
         <p className="sr-small">{LEVEL_HINT[level]}</p>
+        <p className="sr-small sr-muted">
+          {proprio ? (
+            <>
+              Pelos limiares da sua equipe. <Link href="/painel/alertas">Ajustar</Link>
+            </>
+          ) : (
+            "Pela referência nacional, até a primeira avaliação com os limiares da sua equipe."
+          )}
+        </p>
         <dl className="sr-dl">
           <div>
             <dt>Setores em atenção ou acima</dt>
@@ -112,7 +152,10 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
           {muns.length > 1 ? (
             <MunicipioSwitch
               current={current.slug}
-              options={muns.map((x) => ({ slug: x.slug, label: `${x.nome} (${x.uf})` }))}
+              options={muns.map((x) => ({
+                slug: x.slug,
+                label: `${x.nome} (${x.uf})`,
+              }))}
             />
           ) : (
             <strong>

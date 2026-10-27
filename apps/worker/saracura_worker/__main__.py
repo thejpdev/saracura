@@ -6,8 +6,9 @@
   saracura-worker preview --source <slug> busca e interpreta, mostra amostra, NÃO grava
   saracura-worker loop                    run-due a cada 30 s (processo de produção)
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
+  saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
 
-Lê a conexão de DATABASE_URL.
+Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import catalog, sink
+from . import catalog, notify, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -33,6 +34,20 @@ def _connect() -> psycopg.Connection:
     if not url:
         sys.exit("defina DATABASE_URL")
     return psycopg.connect(url)
+
+
+def _load_env_file() -> None:
+    """Lê o .env da raiz do repositório (para o `npm run dev`); o que já está no ambiente vale mais."""
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "..", ".env")
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                name, sep, value = line.strip().partition("=")
+                name = name.strip()
+                if sep and name and not name.startswith("#"):
+                    os.environ.setdefault(name, value.strip().strip("'\""))
+    except OSError:
+        pass
 
 
 def _preview(slug: str, limit: int) -> None:
@@ -66,6 +81,7 @@ def main() -> None:
     sub.add_parser("run-due")
     sub.add_parser("loop")
     sub.add_parser("refresh")
+    sub.add_parser("notify")
     p_run = sub.add_parser("run")
     p_run.add_argument("--source", required=True)
     p_prev = sub.add_parser("preview")
@@ -74,6 +90,7 @@ def main() -> None:
     p_sync = sub.add_parser("sync-catalog")
     p_sync.add_argument("--force", action="store_true", help="sobrescreve edições feitas pela tela de admin")
     args = parser.parse_args()
+    _load_env_file()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -95,6 +112,9 @@ def main() -> None:
             sink.refresh_state(conn)
             conn.commit()
             print("estado atual recalculado")
+    elif args.cmd == "notify":
+        with _connect() as conn:
+            print("e-mails enviados:", notify.send_pending(conn))
     elif args.cmd == "sync-catalog":
         with _connect() as conn:
             print("fontes criadas/atualizadas:", catalog.sync(conn, force=args.force) or "nenhuma")
@@ -107,6 +127,7 @@ def main() -> None:
             try:
                 with _connect() as conn:
                     run_due(conn)
+                    notify.send_pending(conn)
             except psycopg.Error:
                 logging.exception("falha de banco; nova tentativa em 30 s")
             time.sleep(30)

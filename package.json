@@ -2,8 +2,9 @@
   "name": "saracura",
   "private": true,
   "scripts": {
-    "dev": "node scripts/dev.mjs",
+    "dev": "concurrently -k -n web,worker -c cyan,magenta \"npm:dev:web\" \"npm:worker\"",
     "dev:web": "npm run dev -w web",
+    "worker": "cd apps/worker && .venv\\Scripts\\python -m saracura_worker loop",
     "build": "npm run build -w web",
     "lint": "npm run lint -w web",
     "typecheck": "npm run typecheck --workspaces --if-present"
@@ -14,5 +15,8 @@
   ],
   "engines": {
     "node": ">=20.9"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
   }
 }

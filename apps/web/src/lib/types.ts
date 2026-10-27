@@ -206,7 +206,14 @@ export type MyOrg = { id: string; nome: string; kind: string; slug: string; role
 
 /** Retorno de org_overview (migration 14). */
 export type OrgOverview = {
-  org: { id: string; nome: string; kind: string; slug: string };
+  org: {
+    id: string;
+    nome: string;
+    kind: string;
+    slug: string;
+    usar_aviso_oficial?: boolean;
+    ocorrencia_auto?: AlertLevel | null;
+  };
   municipios: {
     ibge: string;
     nome: string;
@@ -223,8 +230,143 @@ export type OrgOverview = {
     estacoes: number;
     avisos: number;
   }[];
+  ocorrencias?: {
+    id: string;
+    titulo: string;
+    nivel: AlertLevel;
+    status: IncidentStatus;
+    aberta_em: string;
+    municipio: string;
+    pendentes: number;
+  }[];
+  eventos?: OrgEvent[];
+  contatos?: number;
+  plano?: number;
+  alertas_personalizados?: boolean;
   membros: number;
   gerado_em: string;
+};
+
+export type IncidentStatus = "aberta" | "monitorando" | "encerrada";
+
+/** Evento do cliente (org_events, migration 16). */
+export type OrgEvent = {
+  id: number;
+  tipo: "nivel_subiu" | "nivel_desceu" | "ocorrencia_aberta" | "ocorrencia_encerrada";
+  nivel: AlertLevel;
+  nivel_anterior: AlertLevel | null;
+  titulo: string;
+  resumo: string | null;
+  incident_id: string | null;
+  em: string;
+  slug: string | null;
+};
+
+export type ThresholdLevel = Exclude<AlertLevel, "normal">;
+export type Threshold = {
+  perfil: "padrao" | "muito_alto";
+  nivel: ThresholdLevel;
+  chuva_1h: number | null;
+  chuva_24h: number | null;
+  chuva_72h: number | null;
+};
+
+/** Retorno de org_alert_settings. */
+export type AlertSettings = {
+  pode_editar: boolean;
+  usar_aviso_oficial: boolean;
+  ocorrencia_auto: ThresholdLevel | null;
+  personalizado: boolean;
+  limiares: Threshold[];
+  referencia: Omit<Threshold, "perfil">[];
+  setores: { padrao: number; muito_alto: number };
+  agora: Partial<Record<AlertLevel, number>> | null;
+};
+
+/** Retorno de org_contacts. */
+export type OrgContacts = {
+  pode_editar: boolean;
+  contatos: {
+    id: string;
+    nome: string;
+    papel: string | null;
+    email: string | null;
+    niveis: ThresholdLevel[];
+    ativo: boolean;
+  }[];
+  equipe_sem_contato: string[];
+  enviados: {
+    id: string;
+    destino: string;
+    assunto: string | null;
+    status: "pendente" | "enviado" | "falhou";
+    erro: string | null;
+    criado_em: string;
+    enviado_em: string | null;
+  }[];
+};
+
+/** Retorno de org_plan. */
+export type OrgPlan = {
+  pode_editar: boolean;
+  niveis: {
+    nivel: ThresholdLevel;
+    itens: { id: string; texto: string }[];
+    atualizado_em: string | null;
+  }[];
+};
+
+/** Retorno de org_incidents. */
+export type OrgIncidents = {
+  pode_abrir: boolean;
+  municipios: { ibge: string; nome: string; uf: string }[];
+  ocorrencias: {
+    id: string;
+    titulo: string;
+    status: IncidentStatus;
+    nivel: AlertLevel;
+    municipio: string;
+    uf: string;
+    aberta_em: string;
+    encerrada_em: string | null;
+    automatica: boolean;
+    acoes: number;
+    pendentes: number;
+  }[];
+};
+
+/** Retorno de incident_detail. */
+export type IncidentDetail = {
+  id: string;
+  org_id: string;
+  titulo: string;
+  status: IncidentStatus;
+  nivel: AlertLevel;
+  resumo: string | null;
+  aberta_em: string;
+  encerrada_em: string | null;
+  automatica: boolean;
+  aberta_por: string | null;
+  municipio: { nome: string; uf: string; slug: string };
+  pode_editar: boolean;
+  pode_marcar: boolean;
+  setores: { total: number; pessoas: number };
+  acoes: {
+    id: string;
+    texto: string;
+    status: "pendente" | "feito" | "nao_aplica";
+    nivel: ThresholdLevel;
+    feito_em: string | null;
+    feito_por: string | null;
+    nota: string | null;
+  }[];
+  eventos: {
+    id: number;
+    tipo: string;
+    descricao: string;
+    em: string;
+    autor: string | null;
+  }[];
 };
 
 /** Retorno de org_members (migration 14). */

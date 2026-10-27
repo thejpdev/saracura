@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { supabaseEnv } from "./supabase";
 import type { MyOrg } from "./types";
@@ -41,6 +42,8 @@ export function adminClient(): SupabaseClient | null {
 }
 
 export async function getUser(): Promise<User | null> {
+  // Marca a renderização como dinâmica antes do supabase-js ler o relógio (Date.now) ao checar a sessão.
+  await connection();
   if (!supabaseEnv()) return null;
   const db = await userClient();
   const { data } = await db.auth.getUser();
