@@ -112,7 +112,7 @@ def run_source(conn: psycopg.Connection, source: Source, now: datetime | None = 
     sink.record_run(conn, source_id=source.id, started_at=started, status="ok",
                     http_status=responses[-1].status, records=len(checked.records),
                     rejected=len(checked.rejected), latency_ms=latency, content_hash=content_hash,
-                    newest_ts=checked.newest_ts(), error="; ".join(errors[:5]) or None)
+                    newest_ts=checked.newest_ts(now), error="; ".join(errors[:5]) or None)
     conn.commit()
     return RunReport(source.slug, "ok", records=len(checked.records), written=written,
                      rejected=len(checked.rejected), errors=errors or None,

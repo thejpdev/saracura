@@ -174,3 +174,5 @@ def refresh_state(conn: psycopg.Connection) -> None:
     with conn.cursor() as cur:
         cur.execute("select refresh_station_latest()")
         cur.execute("select refresh_area_metrics()")
+        # Histórico horário permanente (as leituras brutas expiram); refaz as últimas horas a cada rodada.
+        cur.execute("select rollup_hourly(date_trunc('hour', now()) - interval '3 hours', now() + interval '1 hour')")

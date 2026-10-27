@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from conftest import NOW, catalog_source
 
-from saracura_worker.models import Observation, ParseResult, StationRef
+from saracura_worker.models import ExternalAlert, Observation, ParseResult, StationRef
 from saracura_worker.rules import Rule, RuleError, evaluate, matches
 from saracura_worker.sources import SourceConfigError, build_requests
 from saracura_worker.validate import validate
@@ -112,3 +112,14 @@ def test_placeholder_sem_valor():
     src = catalog_source("inmet-avisos", endpoint="https://x/{cidade}")
     with pytest.raises(SourceConfigError, match="cidade"):
         build_requests(src, NOW)
+
+
+# --- frescor -----------------------------------------------------------------
+
+def test_newest_ts_nao_passa_da_hora_da_coleta():
+    # Aviso do INMET que começa amanhã não pode fazer a fonte parecer "com dado do futuro".
+    aviso = ExternalAlert("inmet", "urn:1", NOW + timedelta(days=1), None, "atencao")
+    result = ParseResult(records=[obs(ts=NOW - timedelta(minutes=10)), aviso])
+    assert result.newest_ts(NOW) == NOW
+    assert result.newest_ts() == NOW + timedelta(days=1)
+    assert ParseResult(records=[obs(ts=NOW - timedelta(minutes=10))]).newest_ts(NOW) == NOW - timedelta(minutes=10)
