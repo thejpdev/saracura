@@ -342,3 +342,115 @@ do $$ begin
   raise notice 'acontecendo agora: ok';
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Alertas por setor, ocorrências e plano (migration 16)
+-- ---------------------------------------------------------------------------
+do $$
+declare n int;
+begin
+  perform refresh_area_metrics();
+  n := evaluate_org_levels();
+  if n <> 0 or (select count(*) from org_area_level) <> 3 then
+    raise exception 'primeira avaliação deveria só gravar o nível dos 3 setores do cliente (%)', (select count(*) from org_area_level);
+  end if;
+end $$;
+
+-- Admin (c001) cadastra contato e plano
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$ begin
+  perform save_contact('00000000-0000-0000-0000-00000000d001', null, 'Coordenação', 'Coord@Exemplo.gov.br', null, '{alerta,alerta_maximo}');
+  perform save_plan('00000000-0000-0000-0000-00000000d001', 'atencao', '{"Avisar a equipe de plantão"}');
+  perform save_plan('00000000-0000-0000-0000-00000000d001', 'alerta', '{"Abrir o abrigo da escola","Acionar a sirene","abrir o abrigo da escola",""}');
+  if jsonb_array_length(org_plan('00000000-0000-0000-0000-00000000d001') -> 'niveis' -> 1 -> 'itens') <> 2 then
+    raise exception 'plano deveria ignorar linha vazia e item repetido';
+  end if;
+  begin
+    perform save_alert_settings('00000000-0000-0000-0000-00000000d001',
+      '[{"perfil":"padrao","nivel":"atencao","chuva_24h":50},{"perfil":"padrao","nivel":"alerta","chuva_24h":40}]', true, 'alerta');
+    raise exception 'limiar invertido deveria ser recusado';
+  exception when raise_exception then
+    if sqlerrm not like 'Em setores em geral%' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- Petrópolis estava normal para o cliente e o aviso a põe em alerta: evento, ocorrência com checklist e e-mail
+do $$
+declare n int; i incidents;
+begin
+  update org_area_level set nivel = 'normal';
+  n := evaluate_org_levels();
+  select * into i from incidents where aberta_por is null;
+  if n <> 2 or i.nivel <> 'alerta' or (select count(*) from incident_actions where incident_id = i.id) <> 3 then
+    raise exception 'deveria abrir ocorrência em alerta com 3 ações (eventos: %, ocorrência: %)', n, to_jsonb(i);
+  end if;
+  if (select count(*) from notifications where template = 'nivel_subiu' and destino = 'coord@exemplo.gov.br') <> 1 then
+    raise exception 'deveria pôr 1 e-mail na fila';
+  end if;
+  n := evaluate_org_levels();
+  if n <> 0 then raise exception 'sem mudança não gera evento'; end if;
+end $$;
+
+-- Desligar o aviso oficial: cai para atenção pela chuva, a ocorrência acompanha e não manda e-mail
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare s jsonb; o jsonb; d jsonb; inc uuid;
+begin
+  s := save_alert_settings('00000000-0000-0000-0000-00000000d001',
+         (select jsonb_agg(to_jsonb(r) || '{"perfil":"padrao"}') from reference_thresholds() r), false, 'alerta');
+  if (s ->> 'usar_aviso_oficial')::boolean or not (s ->> 'personalizado')::boolean then
+    raise exception 'configuração não salvou: %', s;
+  end if;
+  o := org_overview('00000000-0000-0000-0000-00000000d001');
+  if o -> 'municipios' -> 0 ->> 'nivel' <> 'atencao' or jsonb_array_length(o -> 'ocorrencias') <> 1
+     or o -> 'eventos' -> 0 ->> 'tipo' <> 'nivel_desceu' then
+    raise exception 'org_overview depois de desligar o aviso: %', o;
+  end if;
+  inc := (o -> 'ocorrencias' -> 0 ->> 'id')::uuid;
+  perform add_incident_note(inc, 'Equipe no local');
+  d := incident_detail(inc);
+  if d ->> 'nivel' <> 'atencao' or jsonb_array_length(d -> 'acoes') <> 3 or d -> 'eventos' -> 0 ->> 'tipo' <> 'nota' then
+    raise exception 'incident_detail inesperado: %', d;
+  end if;
+  if (select count(*) from notifications) <> 1 then raise exception 'descer para atenção não manda e-mail'; end if;
+end $$;
+
+-- Técnico (c003) marca ação; leitura de outra org não vê nada
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c003', false);
+do $$
+declare a uuid := (select a.id from incident_actions a order by a.texto limit 1);
+begin
+  perform set_incident_action(a, 'feito');
+  begin
+    perform update_incident((select incident_id from incident_actions where id = a), 'encerrada', null);
+    raise exception 'técnico não pode encerrar';
+  exception when raise_exception then
+    if sqlerrm not like 'Só admin%' then raise; end if;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+do $$ begin
+  if incident_detail((select id from incidents limit 1)) is not null
+     or org_contacts('00000000-0000-0000-0000-00000000d001') is not null then
+    raise exception 'outra org não pode ver ocorrência nem contatos';
+  end if;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare inc uuid := (select id from incidents limit 1);
+begin
+  perform update_incident(inc, 'encerrada', null, 'Chuva passou');
+  if (select status from incidents where id = inc) <> 'encerrada'
+     or (incident_detail(inc) -> 'acoes' -> 0 ->> 'status') is null
+     or not exists (select 1 from org_events where tipo = 'ocorrencia_encerrada') then
+    raise exception 'encerrar ocorrência falhou';
+  end if;
+  if open_incident('00000000-0000-0000-0000-00000000d001', '3303906', 'Deslizamento na rua X', 'alerta') is null then
+    raise exception 'abrir ocorrência à mão falhou';
+  end if;
+  raise notice 'alertas, ocorrências e plano: ok';
+end $$;
+reset role;

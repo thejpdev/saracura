@@ -1,23 +1,49 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { PainelNav } from "@/components/painel-nav";
+import { PainelNav, PainelNavLinks } from "@/components/painel-nav";
 import { getMyOrgs, pickOrg, requireUser, userClient } from "@/lib/auth";
 import { ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/roles";
-import { sair } from "../entrar/actions";
+import { sair } from "../(site)/entrar/actions";
 import { trocarCliente } from "./actions";
 
-export const metadata: Metadata = { title: { default: "Painel", template: "%s · Painel · Saracura" }, robots: { index: false } };
+export const metadata: Metadata = {
+  title: { default: "Painel", template: "%s · Painel · Saracura" },
+  robots: { index: false },
+};
 
+/** Área logada: barra própria (cliente e conta), navegação interna e nenhum menu do site público. */
 export default function PainelLayout({ children }: LayoutProps<"/painel">) {
   return (
-    <div className="sr-painel">
-      <aside className="sr-painel-side">
-        <Suspense fallback={<div className="sr-painel-account sr-muted sr-small">Carregando…</div>}>
+    <div className="sr-app">
+      <a href="#conteudo" className="sr-skip">
+        Pular para o conteúdo
+      </a>
+      <header className="sr-app-top">
+        <Link href="/painel" className="sr-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2c3 4.5 6 8 6 11.5A6 6 0 0 1 6 13.5C6 10 9 6.5 12 2z" fill="var(--sr-brand-500)" />
+          </svg>
+          Saracura
+          <span className="sr-app-tag">Painel</span>
+        </Link>
+        <Suspense fallback={<span className="sr-muted sr-small">Carregando…</span>}>
           <Account />
         </Suspense>
-        <PainelNav />
-      </aside>
-      <div className="sr-painel-main">{children}</div>
+      </header>
+      <div className="sr-app-body">
+        <aside className="sr-app-side">
+          <Suspense fallback={<PainelNavLinks path="" />}>
+            <PainelNav />
+          </Suspense>
+          <Link href="/" className="sr-app-public sr-small">
+            Ver o site público ↗
+          </Link>
+        </aside>
+        <main className="sr-app-main" id="conteudo">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }
@@ -27,11 +53,11 @@ async function Account() {
   const orgs = await getMyOrgs(await userClient());
   const org = await pickOrg(orgs);
   return (
-    <div className="sr-painel-account">
-      {org ? (
-        orgs.length > 1 ? (
+    <div className="sr-app-account">
+      {org &&
+        (orgs.length > 1 ? (
           <form action={trocarCliente} className="sr-org-switch">
-            <label className="sr-small sr-muted" htmlFor="org">
+            <label className="sr-visually-hidden" htmlFor="org">
               Cliente
             </label>
             <select id="org" name="org" defaultValue={org.id}>
@@ -46,21 +72,32 @@ async function Account() {
             </button>
           </form>
         ) : (
-          <p className="sr-org-name">
+          <p className="sr-app-org">
             <strong>{org.nome}</strong>
             <span className="sr-small sr-muted">{ORG_KIND_LABEL[org.kind] ?? org.kind}</span>
           </p>
-        )
-      ) : null}
-      <p className="sr-small sr-muted sr-account-email">
-        {user.email}
-        {org ? ` · ${ROLE_LABEL[org.role]}` : ""}
-      </p>
-      <form action={sair}>
-        <button type="submit" className="sr-link-button sr-small">
-          Sair
-        </button>
-      </form>
+        ))}
+      <details className="sr-menu">
+        <summary aria-label={`Conta de ${user.email}`}>
+          <span className="sr-avatar" aria-hidden="true">
+            {(user.email ?? "?").slice(0, 1).toUpperCase()}
+          </span>
+        </summary>
+        <div className="sr-menu-panel">
+          <p className="sr-small">
+            <strong className="sr-break">{user.email}</strong>
+            {org && <span className="sr-muted"> · {ROLE_LABEL[org.role]}</span>}
+          </p>
+          <Link href="/entrar/definir-senha" className="sr-small">
+            Trocar minha senha
+          </Link>
+          <form action={sair}>
+            <button type="submit" className="sr-link-button sr-small">
+              Sair
+            </button>
+          </form>
+        </div>
+      </details>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { definirSenha, entrar, esqueciSenha, type FormState } from "@/app/entrar/actions";
+import { definirSenha, entrar, esqueciSenha, type FormState } from "@/app/(site)/entrar/actions";
 
 function Message({ state }: { state: FormState }) {
   if (!state) return null;

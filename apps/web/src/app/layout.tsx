@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 import "./painel.css";
 
@@ -18,10 +17,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR">
-      <body>
-        <SiteHeader />
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -2,7 +2,9 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { ORG_COOKIE, adminClient, getMyOrgs, requireUser, siteUrl, userClient } from "@/lib/auth";
+import { friendlyError } from "@/lib/painel";
 import type { MemberRole } from "@/lib/types";
 
 export type ActionState = { erro?: string; aviso?: string } | null;
@@ -13,7 +15,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export async function trocarCliente(form: FormData) {
   await requireUser();
   const id = String(form.get("org") ?? "");
-  (await cookies()).set(ORG_COOKIE, id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
+  (await cookies()).set(ORG_COOKIE, id, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 365,
+  });
   revalidatePath("/painel", "layout");
 }
 
@@ -32,17 +39,24 @@ function dbError(message: string): string {
 
 export async function convidar(_: ActionState, form: FormData): Promise<ActionState> {
   const orgId = String(form.get("org") ?? "");
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase();
   const role = String(form.get("role") ?? "") as MemberRole;
   if (!EMAIL.test(email)) return { erro: "Digite um e-mail válido." };
   if (!ROLES.includes(role)) return { erro: "Escolha o papel da pessoa." };
   const db = await adminOf(orgId);
   if (!db) return { erro: "Só administradores podem convidar pessoas." };
   const admin = adminClient();
-  if (!admin) return { erro: "O servidor ainda não tem a chave de serviço do Supabase (SUPABASE_SERVICE_ROLE_KEY)." };
+  if (!admin)
+    return {
+      erro: "O servidor ainda não tem a chave de serviço do Supabase (SUPABASE_SERVICE_ROLE_KEY).",
+    };
 
   // Quem já tem conta (de outro cliente, por exemplo) só ganha o vínculo; quem não tem recebe o convite.
-  const { data: existing } = await admin.rpc("user_id_by_email", { p_email: email });
+  const { data: existing } = await admin.rpc("user_id_by_email", {
+    p_email: email,
+  });
   let userId = existing as string | null;
   let convidado = false;
   if (!userId) {
@@ -62,7 +76,10 @@ export async function convidar(_: ActionState, form: FormData): Promise<ActionSt
   }
 
   const { error } = await db.from("memberships").insert({ org_id: orgId, user_id: userId, role });
-  if (error) return { erro: error.code === "23505" ? "Essa pessoa já faz parte da equipe." : dbError(error.message) };
+  if (error)
+    return {
+      erro: error.code === "23505" ? "Essa pessoa já faz parte da equipe." : dbError(error.message),
+    };
   revalidatePath("/painel/equipe");
   return {
     aviso: convidado
@@ -93,4 +110,173 @@ export async function remover(_: ActionState, form: FormData): Promise<ActionSta
   if (error) return { erro: dbError(error.message) };
   revalidatePath("/painel", "layout");
   return { aviso: "Pessoa removida da equipe." };
+}
+
+// ---------------------------------------------------------------------------
+// Alertas, contatos, plano e ocorrências: as funções do banco conferem o papel de quem chama.
+// ---------------------------------------------------------------------------
+
+const NIVEIS = ["atencao", "alerta", "alerta_maximo"] as const;
+const JANELAS = ["chuva_1h", "chuva_24h", "chuva_72h"] as const;
+
+async function call(fn: string, args: Record<string, unknown>, next: string) {
+  await requireUser(next);
+  const db = await userClient();
+  return db.rpc(fn, args);
+}
+
+function numero(v: FormDataEntryValue | null): number | null {
+  const s = String(v ?? "")
+    .trim()
+    .replace(",", ".");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export async function salvarAlertas(_: ActionState, form: FormData): Promise<ActionState> {
+  const org = String(form.get("org") ?? "");
+  const referencia = form.get("acao") === "referencia";
+  const limiares = [];
+  if (!referencia) {
+    for (const perfil of ["padrao", "muito_alto"]) {
+      for (const nivel of NIVEIS) {
+        const row: Record<string, unknown> = { perfil, nivel };
+        for (const j of JANELAS) {
+          const v = numero(form.get(`${perfil}.${nivel}.${j}`));
+          if (Number.isNaN(v)) return { erro: "Use só números nos limiares (em mm)." };
+          row[j] = v;
+        }
+        limiares.push(row);
+      }
+    }
+  }
+  const auto = String(form.get("ocorrencia_auto") ?? "");
+  const { error } = await call(
+    "save_alert_settings",
+    {
+      p_org: org,
+      p_limiares: limiares,
+      p_usar_aviso: form.get("usar_aviso") === "on",
+      p_ocorrencia_auto: auto,
+    },
+    "/painel/alertas",
+  );
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel", "layout");
+  return {
+    aviso: referencia
+      ? "Limiares de referência restaurados."
+      : "Alertas salvos. O nível dos setores já foi recalculado.",
+  };
+}
+
+export async function salvarContato(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("id") ?? "");
+  const { error } = await call(
+    "save_contact",
+    {
+      p_org: String(form.get("org") ?? ""),
+      p_id: id || null,
+      p_nome: String(form.get("nome") ?? ""),
+      p_email: String(form.get("email") ?? ""),
+      p_papel: String(form.get("papel") ?? ""),
+      p_niveis: form.getAll("niveis").map(String),
+    },
+    "/painel/contatos",
+  );
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel/contatos");
+  return { aviso: id ? "Contato atualizado." : "Contato adicionado." };
+}
+
+export async function removerContato(form: FormData) {
+  await call(
+    "delete_contact",
+    {
+      p_org: String(form.get("org") ?? ""),
+      p_id: String(form.get("id") ?? ""),
+    },
+    "/painel/contatos",
+  );
+  revalidatePath("/painel/contatos");
+}
+
+export async function salvarPlano(_: ActionState, form: FormData): Promise<ActionState> {
+  const itens = String(form.get("itens") ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[-•*\d.)]+\s*/, "").trim())
+    .filter(Boolean);
+  const { error } = await call(
+    "save_plan",
+    {
+      p_org: String(form.get("org") ?? ""),
+      p_nivel: String(form.get("nivel") ?? ""),
+      p_itens: itens,
+    },
+    "/painel/plano",
+  );
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel/plano");
+  return {
+    aviso: itens.length
+      ? `${itens.length} ${itens.length === 1 ? "item salvo" : "itens salvos"}.`
+      : "Checklist esvaziado.",
+  };
+}
+
+export async function abrirOcorrencia(_: ActionState, form: FormData): Promise<ActionState> {
+  const { data, error } = await call(
+    "open_incident",
+    {
+      p_org: String(form.get("org") ?? ""),
+      p_ibge: String(form.get("ibge") ?? ""),
+      p_titulo: String(form.get("titulo") ?? ""),
+      p_nivel: String(form.get("nivel") ?? ""),
+    },
+    "/painel/ocorrencias",
+  );
+  if (error || !data) return { erro: friendlyError(error) };
+  revalidatePath("/painel", "layout");
+  redirect(`/painel/ocorrencias/${data}`);
+}
+
+export async function mudarOcorrencia(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("id") ?? "");
+  const { error } = await call(
+    "update_incident",
+    {
+      p_id: id,
+      p_status: String(form.get("status") ?? "") || null,
+      p_nivel: String(form.get("nivel") ?? "") || null,
+      p_resumo: String(form.get("resumo") ?? "") || null,
+    },
+    `/painel/ocorrencias/${id}`,
+  );
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel", "layout");
+  return { aviso: "Ocorrência atualizada." };
+}
+
+export async function anotar(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("id") ?? "");
+  const texto = String(form.get("texto") ?? "").trim();
+  if (!texto) return { erro: "Escreva a anotação." };
+  const { error } = await call("add_incident_note", { p_id: id, p_texto: texto }, `/painel/ocorrencias/${id}`);
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath(`/painel/ocorrencias/${id}`);
+  return { aviso: "Anotação registrada na linha do tempo." };
+}
+
+export async function marcarAcao(form: FormData) {
+  const incidente = String(form.get("incidente") ?? "");
+  await call(
+    "set_incident_action",
+    {
+      p_action: String(form.get("acao") ?? ""),
+      p_status: String(form.get("status") ?? ""),
+    },
+    `/painel/ocorrencias/${incidente}`,
+  );
+  revalidatePath(`/painel/ocorrencias/${incidente}`);
 }

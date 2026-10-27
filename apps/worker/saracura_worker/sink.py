@@ -180,3 +180,7 @@ def refresh_state(conn: psycopg.Connection) -> None:
         cur.execute("select to_regprocedure('record_public_events()') is not null")
         if cur.fetchone()[0]:
             cur.execute("select record_public_events()")
+        # Nível de cada setor para cada cliente, ocorrências e fila de e-mail (migration 16)
+        cur.execute("select to_regprocedure('evaluate_org_levels(uuid)') is not null")
+        if cur.fetchone()[0]:
+            cur.execute("select evaluate_org_levels()")

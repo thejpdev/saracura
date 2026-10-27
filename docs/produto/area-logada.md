@@ -2,6 +2,8 @@
 
 Atualizado em 27/10/2026. Complementa a [visão de produto](visao-de-produto.md) (itens 12 a 33 do backlog).
 
+**Fases 2 e 3 entregues (migration 16):** o painel tem layout próprio (sem o menu do site). Em **Alertas** a equipe ajusta os limiares de chuva (1 h, 24 h e 72 h) de cada nível, separados para setores de risco muito alto, e escolhe se usa o aviso do INMET e a partir de qual nível a ocorrência abre sozinha. A cada coleta o worker calcula o nível de cada setor para cada cliente (`evaluate_org_levels`), registra os acontecimentos, põe os e-mails na fila e abre ou atualiza a ocorrência com o checklist do **Plano de contingência**. Os e-mails saem pelo Resend (`RESEND_API_KEY` no `.env`) para quem está em **Quem recebe os avisos**. A ocorrência tem linha do tempo, checklist com quem fez o quê e anotações. Falta desta fase: fotos nas ocorrências (precisa do Storage) e o sino de notificações ao vivo.
+
 **Fase 1 entregue:** login (senha ou link por e-mail), convite e papéis da equipe, `/painel` com os municípios do cliente e a sala de situação em `/painel/sala`. Para ligar o login, siga [configurar-login.md](configurar-login.md).
 
 ## 1. Onde estamos
