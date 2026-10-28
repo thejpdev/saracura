@@ -1,12 +1,14 @@
 import { LEVEL_HINT } from "@saracura/core";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DataTable } from "@/components/data-table";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { RainSpark } from "@/components/rain-chart";
 import { getRainHistory } from "@/lib/data";
 import { compact, dateTime, mm, num, pct } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
+import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
 import { painelContext, rpc } from "@/lib/painel";
 import type { OrgEvent, OrgOverview } from "@/lib/types";
 
@@ -156,50 +158,45 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
           <div className="sr-painel-cols">
             <section className="sr-card" aria-labelledby="municipios">
               <h2 id="municipios">Seus municípios</h2>
-              <div className="sr-table-wrap">
-                <table className="sr-table">
-                  <thead>
-                    <tr>
-                      <th>Município</th>
-                      <th>Nível</th>
-                      <th className="sr-num">Setores em atenção</th>
-                      <th className="sr-num">Pessoas</th>
-                      <th className="sr-num">Chuva 24 h</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {muns.map((m) => (
-                      <tr key={m.ibge}>
-                        <td>
-                          <Link href={`/painel/sala?m=${m.slug}`}>{m.nome}</Link>{" "}
-                          <span className="sr-muted">{m.uf}</span>
-                        </td>
-                        <td>
-                          <LevelBadge level={m.nivel} />
-                        </td>
-                        <td className="sr-num">
-                          {num(m.setores_em_nivel)} <span className="sr-muted">de {num(m.setores)}</span>
-                        </td>
-                        <td className="sr-num">
-                          {num(m.pessoas_em_nivel)}
-                          {m.populacao && m.pessoas_em_nivel ? (
-                            <span className="sr-muted"> · {pct(m.pessoas_em_nivel, m.populacao)}</span>
-                          ) : null}
-                        </td>
-                        <td className="sr-num">
-                          {m.estacoes ? mm(m.chuva_24h) : <span className="sr-muted">sem estação</span>}
-                          {serie.get(m.ibge) && (
-                            <RainSpark
-                              pontos={serie.get(m.ibge)!}
-                              label={`Chuva por hora nas últimas 24 h em ${m.nome}`}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                rotulo="Seus municípios"
+                busca={muns.length > 6 ? "Buscar município" : undefined}
+                filtros={muns.length > 6 ? [FILTRO_NIVEL] : []}
+                colunas={[
+                  { label: "Município" },
+                  { label: "Nível", desc: true },
+                  { label: "Setores em atenção", num: true },
+                  { label: "Pessoas", num: true },
+                  { label: "Chuva 24 h", num: true },
+                ]}
+                linhas={muns.map((m) => ({
+                  id: m.ibge,
+                  texto: `${m.nome} ${m.uf}`,
+                  tags: { nivel: m.nivel },
+                  sort: [m.nome, NIVEL_ORDEM[m.nivel], m.setores_em_nivel, m.pessoas_em_nivel, m.estacoes ? m.chuva_24h : null],
+                  cells: celulas(
+                    <>
+                      <Link href={`/painel/sala?m=${m.slug}`}>{m.nome}</Link> <span className="sr-muted">{m.uf}</span>
+                    </>,
+                    <LevelBadge key="l" level={m.nivel} />,
+                    <>
+                      {num(m.setores_em_nivel)} <span className="sr-muted">de {num(m.setores)}</span>
+                    </>,
+                    <>
+                      {num(m.pessoas_em_nivel)}
+                      {m.populacao && m.pessoas_em_nivel ? (
+                        <span className="sr-muted"> · {pct(m.pessoas_em_nivel, m.populacao)}</span>
+                      ) : null}
+                    </>,
+                    <>
+                      {m.estacoes ? mm(m.chuva_24h) : <span className="sr-muted">sem estação</span>}
+                      {serie.get(m.ibge) && (
+                        <RainSpark pontos={serie.get(m.ibge)!} label={`Chuva por hora nas últimas 24 h em ${m.nome}`} />
+                      )}
+                    </>,
+                  ),
+                }))}
+              />
               {pior && <p className="sr-small sr-muted">{LEVEL_HINT[pior.nivel]}</p>}
             </section>
 

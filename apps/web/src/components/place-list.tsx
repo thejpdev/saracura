@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LevelBadge } from "@/components/level-badge";
-import type { AreaPlace, PlaceAtRisk, PlaceKind } from "@/lib/types";
+import type { AreaPlace, OrgPlaces, PlaceAtRisk, PlaceKind } from "@/lib/types";
 
 export const TIPO_LOCAL: Record<PlaceKind, string> = {
   abrigo: "Abrigo",
@@ -34,6 +34,12 @@ function Tipo({ p }: { p: { tipo: PlaceKind; subtipo: string | null } }) {
 
 export const ondeNoSetor = (p: AreaPlace) =>
   [p.endereco, p.dentro ? "dentro do setor" : "a menos de 100 m do setor"].filter(Boolean).join(" · ");
+
+/** "No setor de inundação" / "Perto do setor de deslizamento" / "Fora dos setores mapeados" */
+export const ondeEsta = (p: Pick<OrgPlaces["proprios"][number], "setor">) =>
+  p.setor
+    ? `${p.setor.dentro ? "No" : "Perto do"} setor de ${(p.setor.tipologia ?? "risco").toLowerCase()}`
+    : "Fora dos setores mapeados";
 
 /**
  * Locais de um setor (página do setor): tipo, nome, endereço e se fica dentro ou na borda. Com onSelect, o nome

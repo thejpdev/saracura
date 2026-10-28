@@ -2,9 +2,9 @@
 
 import { ALERT_LEVELS, GRADE_LABEL, LEVEL_META, compareLevels, type AlertLevel, type RiskGrade } from "@saracura/core";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LevelBadge } from "@/components/level-badge";
-import { RiskMap } from "@/components/risk-map";
+import { RiskMap, type MapPlace } from "@/components/risk-map";
 import type { AreaCollection } from "@/lib/types";
 
 type Feature = AreaCollection["features"][number];
@@ -27,7 +27,19 @@ const CHUVA = [
 type Filters = { niveis: AlertLevel[]; graus: RiskGrade[]; tipologia: string; pessoas: number; chuva72: number };
 const EMPTY: Filters = { niveis: [], graus: [], tipologia: "", pessoas: 0, chuva72: 0 };
 
-type Focus = { id: string; from: "lista" | "mapa" } | null;
+/** "lista" enquadra o setor; "mapa" rola a lista até ele; "local" só destaca (o mapa vai até o local). */
+type Focus = { id: string; from: "lista" | "mapa" | "local" } | null;
+
+type Explorer = {
+  /** Destaca o setor e enquadra o mapa nele. */
+  focusArea: (id: string) => void;
+  /** Leva o mapa até o local (pino) e destaca o setor em que ele está, sem tirar a lista do lugar. */
+  focusPlace: (id: string, areaId?: string | null) => void;
+  placeFocusId: string | null;
+};
+const ExplorerContext = createContext<Explorer | null>(null);
+/** Para os blocos da lateral (aside) conversarem com o mapa; nulo fora do AreaExplorer. */
+export const useExplorer = () => useContext(ExplorerContext);
 
 /**
  * Mapa + filtros + lista de setores. É o mesmo componente na página do município e na sala de situação
@@ -39,6 +51,7 @@ export function AreaExplorer({
   aside,
   variant = "sala",
   initialFocus = null,
+  places,
 }: {
   areas: AreaCollection;
   aside?: ReactNode;
@@ -46,11 +59,35 @@ export function AreaExplorer({
   variant?: "sala" | "pagina";
   /** Setor já destacado ao abrir (link "ver no mapa do município" da página do setor). */
   initialFocus?: string | null;
+  /** Locais como pinos no mapa; os blocos da lateral levam o mapa até eles com useExplorer(). */
+  places?: MapPlace[];
 }) {
   const [f, setF] = useState<Filters>(EMPTY);
   const [focus, setFocus] = useState<Focus>(initialFocus ? { id: initialFocus, from: "lista" } : null);
   const [showFilters, setShowFilters] = useState(variant === "sala");
+  const [placeFocus, setPlaceFocus] = useState<{ id: string; n: number } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const explorer = useMemo<Explorer>(() => {
+    // No celular o mapa fica acima da lateral: volta até ele para a pessoa ver o resultado do clique.
+    const showMap = () => {
+      const el = rootRef.current?.querySelector<HTMLElement>(".sr-map");
+      if (el && el.getBoundingClientRect().bottom < 80) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    return {
+      focusArea: (id) => {
+        setFocus({ id, from: "lista" });
+        showMap();
+      },
+      focusPlace: (id, areaId) => {
+        setPlaceFocus((cur) => ({ id, n: (cur?.n ?? 0) + 1 }));
+        setFocus(areaId ? { id: areaId, from: "local" } : null);
+        showMap();
+      },
+      placeFocusId: placeFocus?.id ?? null,
+    };
+  }, [placeFocus]);
 
   const counts = useMemo(() => {
     const nivel: Partial<Record<AlertLevel, number>> = {};
@@ -107,13 +144,17 @@ export function AreaExplorer({
     });
 
   return (
-    <div className={variant === "sala" ? "sr-sala-body" : "sr-explorer"}>
+    <div className={variant === "sala" ? "sr-sala-body" : "sr-explorer"} ref={rootRef}>
       <RiskMap
         areas={areas}
         visibleIds={visibleIds}
         focusId={focus?.id ?? null}
-        zoomToFocus={focus?.from !== "mapa"}
+        zoomToFocus={focus?.from === "lista"}
         onSelect={(id) => setFocus({ id, from: "mapa" })}
+        places={places}
+        placeFocusId={placeFocus?.id ?? null}
+        placeFocusTick={placeFocus?.n}
+        onSelectPlace={(id) => setPlaceFocus((cur) => (cur?.id === id ? cur : { id, n: (cur?.n ?? 0) + 1 }))}
       />
       <aside className={variant === "sala" ? "sr-sala-side" : "sr-explorer-side"} aria-label="Setores">
         <section aria-labelledby="filtros-titulo">
@@ -217,7 +258,7 @@ export function AreaExplorer({
           )}
         </section>
 
-        {aside}
+        <ExplorerContext.Provider value={explorer}>{aside}</ExplorerContext.Provider>
       </aside>
     </div>
   );

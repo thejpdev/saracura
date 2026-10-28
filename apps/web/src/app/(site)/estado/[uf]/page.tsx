@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Freshness } from "@/components/freshness";
+import { DataTable } from "@/components/data-table";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { LevelLegend } from "@/components/level-legend";
@@ -10,6 +11,7 @@ import { MunicipalitySearch } from "@/components/municipality-search";
 import { NotConfigured } from "@/components/not-configured";
 import { getUfOverview, isConfigured } from "@/lib/data";
 import { compact, mm, num, pct } from "@/lib/format";
+import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
 import { UF_NOME } from "@/lib/uf";
 
 export async function generateMetadata({ params }: PageProps<"/estado/[uf]">) {
@@ -100,43 +102,43 @@ async function Estado({ params }: Pick<PageProps<"/estado/[uf]">, "params">) {
       <section className="sr-card" aria-labelledby="municipios">
         <h2 id="municipios">Municípios com setores de risco</h2>
         <p className="sr-muted sr-small">
-          Do mais grave para o menos grave.
+          Do mais grave para o menos grave. Clique num título de coluna para ordenar.
           {semSetor > 0 &&
             ` Os outros ${num(semSetor)} municípios do estado não têm setores no mapeamento do SGB; busque qualquer um deles acima.`}
         </p>
-        <div className="sr-table-wrap">
-          <table className="sr-table">
-            <thead>
-              <tr>
-                <th>Município</th>
-                <th>Nível</th>
-                <th className="sr-num">Setores em atenção</th>
-                <th className="sr-num">Pessoas em setores</th>
-                <th className="sr-num">Chuva 72 h</th>
-              </tr>
-            </thead>
-            <tbody>
-              {o.municipios.map((m) => (
-                <tr key={m.ibge}>
-                  <td>
-                    <Link href={`/${m.slug}`}>{m.nome}</Link>
-                  </td>
-                  <td>
-                    <LevelBadge level={m.nivel} />
-                  </td>
-                  <td className="sr-num">
-                    {num(m.setores_em_nivel)} <span className="sr-muted">de {num(m.setores)}</span>
-                  </td>
-                  <td className="sr-num">
-                    {num(m.pessoas)}
-                    {pct(m.pessoas, m.populacao) && <span className="sr-muted"> · {pct(m.pessoas, m.populacao)}</span>}
-                  </td>
-                  <td className="sr-num">{m.chuva_72h == null ? <span className="sr-muted">sem estação</span> : mm(m.chuva_72h)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          rotulo={`Municípios de ${UF_NOME[uf]} com setores de risco`}
+          busca="Buscar município"
+          filtros={[FILTRO_NIVEL]}
+          pagina={25}
+          colunas={[
+            { label: "Município" },
+            { label: "Nível", desc: true },
+            { label: "Setores em atenção", num: true },
+            { label: "Pessoas em setores", num: true },
+            { label: "Chuva 72 h", num: true },
+          ]}
+          linhas={o.municipios.map((m) => ({
+            id: m.ibge,
+            texto: m.nome,
+            tags: { nivel: m.nivel },
+            sort: [m.nome, NIVEL_ORDEM[m.nivel], m.setores_em_nivel, m.pessoas, m.chuva_72h],
+            cells: celulas(
+              <Link key="n" href={`/${m.slug}`}>
+                {m.nome}
+              </Link>,
+              <LevelBadge key="l" level={m.nivel} />,
+              <>
+                {num(m.setores_em_nivel)} <span className="sr-muted">de {num(m.setores)}</span>
+              </>,
+              <>
+                {num(m.pessoas)}
+                {pct(m.pessoas, m.populacao) && <span className="sr-muted"> · {pct(m.pessoas, m.populacao)}</span>}
+              </>,
+              m.chuva_72h == null ? <span className="sr-muted">sem estação</span> : mm(m.chuva_72h),
+            ),
+          }))}
+        />
       </section>
 
       <LevelLegend />

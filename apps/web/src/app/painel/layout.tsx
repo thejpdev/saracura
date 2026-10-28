@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PainelNav, PainelNavLinks } from "@/components/painel-nav";
+import { NavIcon, NavToggle, PainelNav, PainelNavLinks } from "@/components/painel-nav";
 import { getMyOrgs, pickOrg, requireUser, userClient } from "@/lib/auth";
 import { ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/roles";
 import { sair } from "../(site)/entrar/actions";
@@ -12,10 +12,14 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+// Roda antes da pintura: aplica o menu recolhido salvo, para ele não "pular" ao carregar (chave do NavToggle).
+const NAV_SCRIPT = `try{if(localStorage.getItem("sr-nav")==="mini")document.currentScript.parentElement.setAttribute("data-nav-mini","")}catch(e){}`;
+
 /** Área logada: barra própria (cliente e conta), navegação interna e nenhum menu do site público. */
 export default function PainelLayout({ children }: LayoutProps<"/painel">) {
   return (
-    <div className="sr-app">
+    <div className="sr-app" suppressHydrationWarning>
+      <script dangerouslySetInnerHTML={{ __html: NAV_SCRIPT }} />
       <a href="#conteudo" className="sr-skip">
         Pular para o conteúdo
       </a>
@@ -36,9 +40,13 @@ export default function PainelLayout({ children }: LayoutProps<"/painel">) {
           <Suspense fallback={<PainelNavLinks path="" />}>
             <PainelNav />
           </Suspense>
-          <Link href="/" className="sr-app-public sr-small">
-            Ver o site público ↗
-          </Link>
+          <div className="sr-app-side-foot">
+            <Link href="/" className="sr-app-public sr-small" title="Ver o site público">
+              <NavIcon name="site" />
+              <span className="sr-nav-text">Ver o site público</span>
+            </Link>
+            <NavToggle />
+          </div>
         </aside>
         <main className="sr-app-main" id="conteudo">
           {children}
