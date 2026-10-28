@@ -609,3 +609,54 @@ begin
   raise notice 'rios e previsão: ok';
 end $$;
 reset role;
+
+-- Migration 21: locais monitorados
+insert into exposed_assets (ibge_code, tipo, subtipo, nome, origem, origem_id, geom) values
+  ('3303906', 'saude', 'UBS', 'UBS perto do setor', 'cnes', 'c1', st_setsrid(st_point(-43.1751, -22.51), 4326)),
+  ('3303906', 'saude', 'Hospital', 'Hospital longe', 'cnes', 'c2', st_setsrid(st_point(-43.10, -22.40), 4326));
+insert into org_area_level (org_id, risk_area_id, nivel, motivo, desde, atualizado_em)
+values ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-0000000000a1', 'alerta', '{}', now(), now())
+on conflict (org_id, risk_area_id) do update set nivel = 'alerta';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare r jsonb; v uuid;
+begin
+  -- escola dentro do setor e UBS a ~70 m da borda contam; o hospital longe não
+  r := area_places('00000000-0000-0000-0000-0000000000a1');
+  if jsonb_array_length(r) <> 2 or (r -> 0 ->> 'nome') <> 'UBS perto do setor' or (r -> 0 ->> 'dentro')::boolean
+     or not (r -> 1 ->> 'dentro')::boolean then
+    raise exception 'locais do setor: %', r;
+  end if;
+  begin
+    perform save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Fora', -15.2, -40.2);
+    raise exception 'aceitou local fora dos municípios do cliente';
+  exception when raise_exception then
+    if sqlerrm not like 'Município fora%' then raise; end if;
+  end;
+  v := save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Ginásio', -22.5102, -43.1802, 'Ginásio', null, 200);
+  if jsonb_array_length(area_places('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001')) <> 3
+     or jsonb_array_length(area_places('00000000-0000-0000-0000-0000000000a1')) <> 2
+     or not (org_places('00000000-0000-0000-0000-00000000d001') -> 'proprios' -> 0 ->> 'em_setor')::boolean then
+    raise exception 'local próprio: %', org_places('00000000-0000-0000-0000-00000000d001');
+  end if;
+  r := org_places_at_risk('00000000-0000-0000-0000-00000000d001', '3303906');
+  if jsonb_array_length(r) <> 3 or r -> 0 ->> 'tipo' <> 'abrigo' or r -> 0 ->> 'nivel' <> 'alerta' then
+    raise exception 'locais em risco: %', r;
+  end if;
+  -- outra org não vê o abrigo nem apaga
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+  if org_places_at_risk('00000000-0000-0000-0000-00000000d001', '3303906') is not null
+     or jsonb_array_length(area_places('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001')) <> 2 then
+    raise exception 'outra org viu os locais próprios';
+  end if;
+  begin
+    perform delete_place('00000000-0000-0000-0000-00000000d001', v);
+    raise exception 'outra org apagou';
+  exception when raise_exception then
+    if sqlerrm not like 'Só admin%' then raise; end if;
+  end;
+  raise notice 'locais: ok';
+end $$;
+reset role;

@@ -153,3 +153,49 @@ def test_previsao_inmet(conn):
         cur.execute("select count(*), min(dia), max(chuva) filter (where periodo = 'noite') "
                     "from forecasts where ibge_code = '2916401'")
         assert cur.fetchone() == (6, date(2026, 10, 29), "chuva")
+
+
+def test_locais_cnes_cnefe(conn):
+    from saracura_worker import locais
+
+    with conn.cursor() as cur:
+        cur.execute("insert into municipalities (ibge_code, nome, uf, slug) values "
+                    "('2916401', 'Itapetinga', 'BA', 'itapetinga-ba') on conflict do nothing")
+        cur.execute("insert into organizations (id, nome, kind, slug) values "
+                    "('00000000-0000-0000-0000-0000000000a2', 'DC Itapetinga', 'prefeitura', 'dc-itapetinga') "
+                    "on conflict do nothing")
+        cur.execute("insert into org_municipalities values ('00000000-0000-0000-0000-0000000000a2', '2916401') "
+                    "on conflict do nothing")
+        cur.execute("delete from exposed_assets")
+        # um local que saiu da base some na próxima carga; o cadastrado pela equipe fica
+        cur.execute("insert into exposed_assets (ibge_code, tipo, nome, origem, origem_id, geom, updated_at) values "
+                    "('2916401', 'saude', 'Fechou', 'cnes', '999', st_setsrid(st_makepoint(-40.25, -15.25), 4326), "
+                    "now() - interval '40 days')")
+        cur.execute("insert into exposed_assets (org_id, ibge_code, tipo, nome, origem, geom) values "
+                    "('00000000-0000-0000-0000-0000000000a2', '2916401', 'abrigo', 'Ginásio', 'propria', "
+                    "st_setsrid(st_makepoint(-40.25, -15.25), 4326))")
+    conn.commit()
+    locais._tentado_em.clear()
+    fetch = FakeFetcher({
+        "cnes_estabelecimentos.zip": fixture_bytes("cnes_estabelecimentos.zip"),
+        "2916401_ITAPETINGA.zip": fixture_bytes("cnefe_2916401.zip"),
+        "29_BA/": fixture_bytes("cnefe_ba.html"),
+        "Municipio/": fixture_bytes("cnefe_raiz.html"),
+    })
+    rep = locais.coletar(conn, fetcher=fetch, ibges=["2916401"])
+    assert rep["municipios"] == 1 and rep["erros"] == 0
+    assert rep["saude"] > 0 and rep["escolas"] > 0
+    with conn.cursor() as cur:
+        cur.execute("select tipo, origem, count(*) from exposed_assets group by 1, 2 order by 1, 2")
+        tem = {(t, o): n for t, o, n in cur.fetchall()}
+    assert tem[("saude", "cnes")] == rep["saude"]
+    assert tem[("escola", "cnefe")] == rep["escolas"]
+    assert tem[("abrigo", "propria")] == 1
+    with conn.cursor() as cur:
+        cur.execute("select count(*) from exposed_assets where origem_id = '999'")
+        assert cur.fetchone()[0] == 0
+    # carga recente: não baixa de novo (nem o CNES do país, nem o CNEFE)
+    calls = len(fetch.calls)
+    locais._tentado_em.clear()
+    assert locais.coletar(conn, fetcher=fetch, ibges=["2916401"])["municipios"] == 0
+    assert len(fetch.calls) == calls

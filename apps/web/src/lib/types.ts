@@ -525,3 +525,35 @@ export type ForecastPeriod = {
   umidade_max: number | null;
   vento: string | null;
 };
+
+/** Locais monitorados (migration 21): escolas e saúde públicas, abrigos e outros da equipe. */
+export type PlaceKind = "abrigo" | "saude" | "escola" | "ponte" | "ativo_empresa" | "outro";
+/** Retorno de area_places: locais dentro do setor ou a até 100 m dele. */
+export type AreaPlace = {
+  id: string;
+  tipo: PlaceKind;
+  subtipo: string | null;
+  nome: string;
+  endereco: string | null;
+  capacidade: number | null;
+  origem: string;
+  proprio: boolean;
+  dentro: boolean;
+};
+/** Retorno de org_places_at_risk: locais em setores em atenção ou acima para o cliente. */
+export type PlaceAtRisk = Pick<AreaPlace, "id" | "tipo" | "subtipo" | "nome" | "proprio" | "dentro"> & {
+  area_id: string;
+  nivel: AlertLevel;
+};
+/** Retorno de org_places: tela Locais do painel. */
+export type OrgPlaces = {
+  pode_editar: boolean;
+  proprios: (Omit<AreaPlace, "origem" | "proprio" | "dentro"> & {
+    municipio: string;
+    uf: string;
+    lat: number;
+    lon: number;
+    em_setor: boolean;
+  })[];
+  publicos: { municipio: string; uf: string; escolas: number; saude: number; atualizado_em: string | null }[];
+};

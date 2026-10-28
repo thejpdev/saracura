@@ -51,6 +51,26 @@ def build_email(assunto: str, corpo: str, link: str | None, destino: str) -> dic
     }
 
 
+TIPO_LOCAL = {"abrigo": "Abrigo", "saude": "Saúde", "escola": "Escola", "ponte": "Ponte", "outro": "Local"}
+NIVEL = {"atencao": "atenção", "alerta": "alerta", "alerta_maximo": "alerta máximo"}
+MAX_LOCAIS = 12
+
+
+def locais_texto(locais: list[dict] | None) -> str:
+    """Escolas, unidades de saúde e abrigos nos setores em atenção ou acima, para o fim do e-mail."""
+    if not locais:
+        return ""
+    linhas = [
+        f"· {TIPO_LOCAL.get(x['tipo'], 'Local')}: {x['nome']}"
+        + (f" ({x['subtipo']})" if x.get("subtipo") else "")
+        + f", {'dentro do setor' if x.get('dentro') else 'a menos de 100 m do setor'} em {NIVEL.get(x['nivel'], x['nivel'])}"
+        for x in locais[:MAX_LOCAIS]
+    ]
+    if len(locais) > MAX_LOCAIS:
+        linhas.append(f"· e mais {len(locais) - MAX_LOCAIS} locais (veja no painel)")
+    return "\n\nLocais nos setores em atenção ou acima:\n" + "\n".join(linhas)
+
+
 def send_pending(conn: psycopg.Connection, sender: Sender | None = None, limit: int = 50) -> int:
     """Envia os e-mails pendentes. Devolve quantos saíram."""
     with conn.cursor() as cur:
@@ -62,10 +82,16 @@ def send_pending(conn: psycopg.Connection, sender: Sender | None = None, limit: 
             "update notifications set status = 'falhou', erro = 'expirou sem envio' "
             "where status = 'pendente' and criado_em < now() - interval '2 hours'"
         )
+        # Na subida de nível, o e-mail lista os locais em risco (migration 21)
+        cur.execute("select to_regprocedure('private.places_at_risk(uuid,char)') is not null")
+        com_locais = cur.fetchone()[0]
         cur.execute(
-            "select id, destino, assunto, corpo, link from notifications "
-            "where status = 'pendente' and canal = 'email' order by criado_em limit %s for update skip locked",
-            (limit,),
+            "select n.id, n.destino, n.assunto, n.corpo, n.link, "
+            "       case when %s and n.template = 'nivel_subiu' and e.ibge_code is not null "
+            "            then private.places_at_risk(n.org_id, e.ibge_code) end "
+            "from notifications n left join org_events e on e.id = n.event_id "
+            "where n.status = 'pendente' and n.canal = 'email' order by n.criado_em limit %s for update of n skip locked",
+            (com_locais, limit),
         )
         rows = cur.fetchall()
         if not rows:
@@ -85,9 +111,9 @@ def send_pending(conn: psycopg.Connection, sender: Sender | None = None, limit: 
             sender = _resend
 
         sent = 0
-        for nid, destino, assunto, corpo, link in rows:
+        for nid, destino, assunto, corpo, link, locais in rows:
             try:
-                sender(build_email(assunto or "Saracura", corpo or "", link, destino))
+                sender(build_email(assunto or "Saracura", (corpo or "") + locais_texto(locais), link, destino))
             except Exception as exc:  # erro de rede ou do Resend: tenta de novo na próxima rodada
                 log.warning("e-mail para %s falhou: %s", destino, exc)
                 cur.execute(

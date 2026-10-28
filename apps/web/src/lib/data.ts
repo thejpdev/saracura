@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "./supabase";
 import type {
   AreaCollection,
+  AreaPlace,
   AreaRow,
   Forecast,
   Municipality,
@@ -295,4 +296,19 @@ export async function getForecast(ibge: string): Promise<Forecast | null> {
     return null;
   }
   return data as Forecast;
+}
+
+/** Escolas e unidades de saúde dentro do setor ou a até 100 m (os locais da equipe só aparecem no painel). */
+export async function getAreaPlaces(id: string): Promise<AreaPlace[]> {
+  "use cache";
+  cacheLife("hours");
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("area_places", { p_area: id });
+  if (error) {
+    // antes da migration 21 a função não existe: a página só não mostra os locais
+    if (error.code !== "PGRST202") console.error(`locais do setor ${id}: ${error.message}`);
+    return [];
+  }
+  return (data ?? []) as AreaPlace[];
 }

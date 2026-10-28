@@ -129,3 +129,16 @@ def test_newest_ts_nao_passa_da_hora_da_coleta():
     assert result.newest_ts(NOW) == NOW
     assert result.newest_ts() == NOW + timedelta(days=1)
     assert ParseResult(records=[obs(ts=NOW - timedelta(minutes=10))]).newest_ts(NOW) == NOW - timedelta(minutes=10)
+
+
+def test_locais_no_email():
+    from saracura_worker.notify import locais_texto
+
+    assert locais_texto(None) == ""
+    texto = locais_texto([
+        {"tipo": "abrigo", "nome": "Ginásio", "subtipo": None, "dentro": False, "nivel": "alerta"},
+        {"tipo": "saude", "nome": "USF Centro", "subtipo": "UBS", "dentro": True, "nivel": "atencao"},
+    ] + [{"tipo": "escola", "nome": f"Escola {i}", "dentro": True, "nivel": "atencao"} for i in range(12)])
+    assert "· Abrigo: Ginásio, a menos de 100 m do setor em alerta" in texto
+    assert "· Saúde: USF Centro (UBS), dentro do setor em atenção" in texto
+    assert texto.endswith("· e mais 2 locais (veja no painel)")
