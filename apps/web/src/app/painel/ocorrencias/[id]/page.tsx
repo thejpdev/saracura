@@ -85,24 +85,6 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
         </Link>
       </header>
 
-      {chuva && chuva.estacao && (
-        <section className="sr-card" aria-labelledby="chuva-ocorrencia">
-          <h2 id="chuva-ocorrencia">Chuva durante a ocorrência</h2>
-          <p className="sr-muted sr-small">
-            {chuva.resolucao === "dia" ? "Por dia" : "Hora a hora"}, desde 24 h antes da abertura
-            {o.encerrada_em ? " até o encerramento" : " até agora"}. Estação{" "}
-            {chuva.estacao.nome ?? chuva.estacao.codigo} ({chuva.estacao.provedor.toUpperCase()}), a mais chuvosa do
-            município no período. As linhas tracejadas são os momentos da linha do tempo.
-          </p>
-          <RainChart
-            pontos={chuva.pontos}
-            resolucao={chuva.resolucao}
-            marcos={marcos}
-            label={`Chuva em ${o.municipio.nome} durante a ocorrência`}
-          />
-        </section>
-      )}
-
       <div className="sr-incident-grid">
         <div className="sr-incident-col">
           <section className="sr-card" aria-labelledby="checklist">
@@ -205,6 +187,24 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
             )}
           </section>
 
+          {!encerrada && (
+            <section className="sr-card" aria-labelledby="anotar">
+              <h2 id="anotar">Anotar</h2>
+              <ActionForm action={anotar} submit="Registrar na linha do tempo" pending="Registrando…">
+                <input type="hidden" name="id" value={o.id} />
+                <label>
+                  <span className="sr-visually-hidden">Anotação</span>
+                  <textarea
+                    name="texto"
+                    rows={3}
+                    required
+                    placeholder="Ex.: Equipe chegou ao bairro; 3 famílias levadas ao abrigo"
+                  />
+                </label>
+              </ActionForm>
+            </section>
+          )}
+
           {o.fotos !== undefined && (o.pode_marcar || fotos.length > 0) && (
             <section className="sr-card" id="fotos" aria-labelledby="fotos-titulo">
               <div className="sr-row">
@@ -254,24 +254,9 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
             </section>
           )}
 
-          {!encerrada && (
-            <section className="sr-card" aria-labelledby="anotar">
-              <h2 id="anotar">Anotar</h2>
-              <ActionForm action={anotar} submit="Registrar na linha do tempo" pending="Registrando…">
-                <input type="hidden" name="id" value={o.id} />
-                <label>
-                  <span className="sr-visually-hidden">Anotação</span>
-                  <textarea
-                    name="texto"
-                    rows={3}
-                    required
-                    placeholder="Ex.: Equipe chegou ao bairro; 3 famílias levadas ao abrigo"
-                  />
-                </label>
-              </ActionForm>
-            </section>
-          )}
+        </div>
 
+        <div className="sr-incident-col">
           {o.pode_editar && (
             <section className="sr-card" aria-labelledby="situacao">
               <h2 id="situacao">{encerrada ? "Reabrir" : "Situação"}</h2>
@@ -309,31 +294,49 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
               )}
             </section>
           )}
-        </div>
 
-        <section className="sr-card sr-incident-col" aria-labelledby="linha">
-          <h2 id="linha">Linha do tempo</h2>
-          <ol className="sr-timeline-v">
-            {o.eventos.map((e) => (
-              <li key={e.id} className={`sr-tl sr-tl-${e.tipo}`}>
-                <time dateTime={e.em} className="sr-small sr-muted">
-                  {dateTime(e.em)}
-                </time>
-                <p>
-                  {e.descricao}
-                  {e.autor && <span className="sr-small sr-muted"> · {e.autor}</span>}
-                </p>
-                {e.tipo === "foto" && e.foto && url.get(e.foto) && (
-                  <a href="#fotos" className="sr-tl-photo">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage */}
-                    <img src={url.get(e.foto)!} alt="" loading="lazy" />
-                  </a>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
+          <section className="sr-card" aria-labelledby="linha">
+            <h2 id="linha">Linha do tempo</h2>
+            <ol className="sr-timeline-v">
+              {o.eventos.map((e) => (
+                <li key={e.id} className={`sr-tl sr-tl-${e.tipo}`}>
+                  <time dateTime={e.em} className="sr-small sr-muted">
+                    {dateTime(e.em)}
+                  </time>
+                  <p>
+                    {e.descricao}
+                    {e.autor && <span className="sr-small sr-muted"> · {e.autor}</span>}
+                  </p>
+                  {e.tipo === "foto" && e.foto && url.get(e.foto) && (
+                    <a href="#fotos" className="sr-tl-photo">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage */}
+                      <img src={url.get(e.foto)!} alt="" loading="lazy" />
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
       </div>
+
+      {chuva && chuva.estacao && (
+        <section className="sr-card" aria-labelledby="chuva-ocorrencia">
+          <h2 id="chuva-ocorrencia">Chuva durante a ocorrência</h2>
+          <p className="sr-muted sr-small">
+            {chuva.resolucao === "dia" ? "Por dia" : "Hora a hora"}, desde 24 h antes da abertura
+            {o.encerrada_em ? " até o encerramento" : " até agora"}. Estação{" "}
+            {chuva.estacao.nome ?? chuva.estacao.codigo} ({chuva.estacao.provedor.toUpperCase()}), a mais chuvosa do
+            município no período. As linhas tracejadas são os momentos da linha do tempo.
+          </p>
+          <RainChart
+            pontos={chuva.pontos}
+            resolucao={chuva.resolucao}
+            marcos={marcos}
+            label={`Chuva em ${o.municipio.nome} durante a ocorrência`}
+          />
+        </section>
+      )}
     </>
   );
 }

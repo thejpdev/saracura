@@ -26,6 +26,11 @@ export default function ContatosPage() {
   );
 }
 
+function iniciais(nome: string): string {
+  const p = nome.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+}
+
 function NiveisFields({ marcados }: { marcados: ThresholdLevel[] }) {
   return (
     <fieldset className="sr-plain">
@@ -75,98 +80,119 @@ async function Contatos() {
         </p>
       )}
 
-      <section className="sr-card" aria-labelledby="lista">
-        <h2 id="lista">
-          {c.contatos.length === 0
-            ? "Ninguém cadastrado ainda"
-            : `${c.contatos.length} ${c.contatos.length === 1 ? "pessoa" : "pessoas"}`}
-        </h2>
+      {c.pode_editar && (
+        <details className="sr-add" open={c.contatos.length === 0 || undefined}>
+          <summary className="sr-button">＋ Adicionar pessoa</summary>
+          <div className="sr-add-panel">
+            <h2>Nova pessoa</h2>
+            {c.equipe_sem_contato.length > 0 && (
+              <p className="sr-small sr-muted">Da sua equipe, ainda não recebem: {c.equipe_sem_contato.join(", ")}.</p>
+            )}
+            <ActionForm action={salvarContato} submit="Adicionar" className="sr-form sr-form-grid">
+              <input type="hidden" name="org" value={org.id} />
+              <label>
+                Nome
+                <input name="nome" required placeholder="Ex.: Coordenação de plantão" />
+              </label>
+              <label>
+                E-mail
+                <input name="email" type="email" required placeholder="nome@prefeitura.gov.br" list="equipe-emails" />
+                <datalist id="equipe-emails">
+                  {c.equipe_sem_contato.map((e) => (
+                    <option key={e} value={e} />
+                  ))}
+                </datalist>
+              </label>
+              <label>
+                <span>
+                  Função <span className="sr-muted">(opcional)</span>
+                </span>
+                <input name="papel" placeholder="Ex.: Coordenador da Defesa Civil" />
+              </label>
+              <NiveisFields marcados={["alerta", "alerta_maximo"]} />
+            </ActionForm>
+          </div>
+        </details>
+      )}
+
+      <section className="sr-card sr-list-card" aria-labelledby="lista">
+        <div className="sr-list-head">
+          <h2 id="lista">
+            Recebem os avisos <span className="sr-count">{c.contatos.length}</span>
+          </h2>
+        </div>
         {c.contatos.length === 0 ? (
-          <p className="sr-muted">
-            Sem contatos, ninguém recebe e-mail. Comece pela coordenação e por quem fica de plantão.
+          <p className="sr-list-empty">
+            Ninguém ainda: sem contatos, ninguém recebe e-mail. Comece pela coordenação e por quem fica de plantão.
           </p>
         ) : (
-          <ul className="sr-contact-list">
-            {c.contatos.map((p) => (
-              <li key={p.id}>
-                <div>
-                  <strong>{p.nome}</strong>
-                  {p.papel && <span className="sr-muted"> · {p.papel}</span>}
-                  <p className="sr-small sr-muted sr-break">{p.email}</p>
-                </div>
-                <div className="sr-contact-levels">
-                  {NIVEIS.filter((n) => p.niveis.includes(n)).map((n) => (
-                    <LevelBadge key={n} level={n} />
-                  ))}
-                </div>
-                {c.pode_editar && (
-                  <details className="sr-contact-edit">
-                    <summary className="sr-small">Editar</summary>
-                    <ActionForm action={salvarContato} submit="Salvar">
-                      <input type="hidden" name="org" value={org.id} />
-                      <input type="hidden" name="id" value={p.id} />
-                      <label>
-                        Nome
-                        <input name="nome" required defaultValue={p.nome} />
-                      </label>
-                      <label>
-                        E-mail
-                        <input name="email" type="email" required defaultValue={p.email ?? ""} />
-                      </label>
-                      <label>
-                        <span>
-                          Função <span className="sr-muted">(opcional)</span>
-                        </span>
-                        <input name="papel" defaultValue={p.papel ?? ""} />
-                      </label>
-                      <NiveisFields marcados={p.niveis} />
-                    </ActionForm>
-                    <form action={removerContato}>
-                      <input type="hidden" name="org" value={org.id} />
-                      <input type="hidden" name="id" value={p.id} />
-                      <button type="submit" className="sr-link-button sr-small sr-danger">
-                        Remover {p.nome}
-                      </button>
-                    </form>
-                  </details>
-                )}
-              </li>
-            ))}
+          <ul className="sr-rows">
+            {c.contatos.map((p) => {
+              const linha = (
+                <>
+                  <span className="sr-avatar" aria-hidden="true">
+                    {iniciais(p.nome)}
+                  </span>
+                  <span className="sr-row-main">
+                    <span className="sr-row-title">
+                      {p.nome}
+                      {p.papel && <span className="sr-muted"> · {p.papel}</span>}
+                    </span>
+                    <span className="sr-row-sub">{p.email}</span>
+                  </span>
+                  <span className="sr-row-meta" aria-label="Recebe a partir de">
+                    {NIVEIS.filter((n) => p.niveis.includes(n)).map((n) => (
+                      <LevelBadge key={n} level={n} />
+                    ))}
+                  </span>
+                </>
+              );
+              return (
+                <li key={p.id}>
+                  {c.pode_editar ? (
+                    <details className="sr-item">
+                      <summary>
+                        {linha}
+                        <span className="sr-row-edit">Editar</span>
+                      </summary>
+                      <div className="sr-row-panel">
+                        <ActionForm action={salvarContato} submit="Salvar alterações" className="sr-form sr-form-grid">
+                          <input type="hidden" name="org" value={org.id} />
+                          <input type="hidden" name="id" value={p.id} />
+                          <label>
+                            Nome
+                            <input name="nome" required defaultValue={p.nome} />
+                          </label>
+                          <label>
+                            E-mail
+                            <input name="email" type="email" required defaultValue={p.email ?? ""} />
+                          </label>
+                          <label>
+                            <span>
+                              Função <span className="sr-muted">(opcional)</span>
+                            </span>
+                            <input name="papel" defaultValue={p.papel ?? ""} />
+                          </label>
+                          <NiveisFields marcados={p.niveis} />
+                        </ActionForm>
+                        <form action={removerContato} className="sr-row-danger">
+                          <input type="hidden" name="org" value={org.id} />
+                          <input type="hidden" name="id" value={p.id} />
+                          <button type="submit" className="sr-link-button sr-small sr-danger">
+                            Parar de enviar para {p.nome}
+                          </button>
+                        </form>
+                      </div>
+                    </details>
+                  ) : (
+                    <div className="sr-row-line">{linha}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
-
-      {c.pode_editar && (
-        <section className="sr-card" aria-labelledby="novo">
-          <h2 id="novo">Adicionar pessoa</h2>
-          {c.equipe_sem_contato.length > 0 && (
-            <p className="sr-small sr-muted">Da sua equipe, ainda não recebem: {c.equipe_sem_contato.join(", ")}.</p>
-          )}
-          <ActionForm action={salvarContato} submit="Adicionar" className="sr-form sr-form-grid">
-            <input type="hidden" name="org" value={org.id} />
-            <label>
-              Nome
-              <input name="nome" required placeholder="Ex.: Coordenação de plantão" />
-            </label>
-            <label>
-              E-mail
-              <input name="email" type="email" required placeholder="nome@prefeitura.gov.br" list="equipe-emails" />
-              <datalist id="equipe-emails">
-                {c.equipe_sem_contato.map((e) => (
-                  <option key={e} value={e} />
-                ))}
-              </datalist>
-            </label>
-            <label>
-              <span>
-                Função <span className="sr-muted">(opcional)</span>
-              </span>
-              <input name="papel" placeholder="Ex.: Coordenador da Defesa Civil" />
-            </label>
-            <NiveisFields marcados={["alerta", "alerta_maximo"]} />
-          </ActionForm>
-        </section>
-      )}
 
       <section className="sr-card" aria-labelledby="enviados">
         <h2 id="enviados">Últimos e-mails</h2>
