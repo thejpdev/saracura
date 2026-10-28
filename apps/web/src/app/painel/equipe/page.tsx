@@ -36,7 +36,7 @@ async function Equipe() {
           <p className="sr-muted">
             {isAdmin
               ? "Convide pessoas por e-mail e escolha o que cada uma pode fazer. Toda mudança fica registrada."
-              : "Só administradores podem convidar ou remover pessoas."}
+              : "Só administradores convidam, removem pessoas ou mudam papéis. Para sair da equipe, peça a um administrador."}
           </p>
         </div>
       </header>
@@ -95,6 +95,9 @@ async function Equipe() {
 
       <section className="sr-card" aria-labelledby="papeis">
         <h2 id="papeis">O que cada papel pode fazer</h2>
+        <p className="sr-small sr-muted">
+          Para evitar acidentes, ninguém muda o próprio papel, e o cliente sempre fica com pelo menos um administrador.
+        </p>
         <dl className="sr-dl sr-dl-roles">
           {(Object.keys(ROLE_LABEL) as MemberRole[]).map((r) => (
             <div key={r}>

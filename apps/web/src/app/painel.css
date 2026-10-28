@@ -1169,7 +1169,7 @@
 /* Largura de leitura das telas do painel. A sala de situação ocupa a área toda: ela anula a margem com
    margem negativa em vez de :has(), porque o Next mantém a tela anterior escondida dentro do <main>. */
 .sr-app-main > :not(.sr-sala) {
-  max-width: 1120px;
+  max-width: 1600px;
 }
 .sr-app-main > .sr-sala {
   margin: calc(-1 * var(--sr-main-py)) calc(-1 * var(--sr-main-px));
@@ -1266,6 +1266,16 @@
 }
 .sr-member-controls form {
   margin: 0;
+}
+.sr-member-self {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--sr-space-3);
+  border: 1.5px dashed var(--sr-border);
+  border-radius: var(--sr-radius);
+  color: var(--sr-text-muted);
+  cursor: help;
 }
 .sr-member-controls .sr-form-msg {
   flex-basis: 100%;
@@ -3458,4 +3468,126 @@
 }
 .sr-dt-table th.sr-num .sr-dt-sort {
   justify-content: flex-start;
+}
+
+/* Início do painel: situação agora em destaque e atalhos */
+.sr-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: var(--sr-space-6);
+  align-items: center;
+  padding: var(--sr-space-6);
+  border: 1px solid var(--sr-border);
+  border-left: 6px solid var(--sr-level-normal-bg);
+  border-radius: 12px;
+  background: var(--sr-surface);
+}
+.sr-now.is-atencao {
+  border-left-color: var(--sr-level-atencao-bg);
+}
+.sr-now.is-alerta {
+  border-left-color: var(--sr-level-alerta-bg);
+}
+.sr-now.is-alerta_maximo {
+  border-left-color: var(--sr-level-maximo-bg);
+}
+.sr-now p {
+  margin: 0;
+}
+.sr-now-main {
+  display: grid;
+  gap: var(--sr-space-2);
+}
+.sr-now-label {
+  font-size: var(--sr-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sr-text-muted);
+}
+.sr-now-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sr-space-3);
+  margin: 0;
+  font-size: var(--sr-text-xl);
+}
+.sr-now-facts {
+  display: grid;
+  gap: var(--sr-space-3);
+  margin: 0;
+  padding-left: var(--sr-space-6);
+  border-left: 1px solid var(--sr-border);
+}
+.sr-now-facts div {
+  display: grid;
+  gap: 2px;
+}
+.sr-now-facts dt {
+  font-size: var(--sr-text-xs);
+  color: var(--sr-text-muted);
+}
+.sr-now-facts dd {
+  margin: 0;
+  font-size: var(--sr-text-lg);
+  font-weight: 700;
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-now-facts dd.sr-now-forecast {
+  font-size: var(--sr-text-md);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .sr-now {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sr-space-4);
+  }
+  .sr-now-facts {
+    padding: var(--sr-space-4) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--sr-border);
+  }
+}
+.sr-quick {
+  display: grid;
+  gap: var(--sr-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.sr-quick a {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sr-space-3);
+  padding: var(--sr-space-4);
+  border: 1px solid var(--sr-border);
+  border-radius: 10px;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.sr-quick a:hover {
+  border-color: var(--sr-brand-500);
+  transform: translateY(-1px);
+}
+.sr-quick .sr-nav-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--sr-brand-100);
+  color: var(--sr-brand-ink);
+}
+.sr-quick a > span {
+  display: grid;
+  gap: 2px;
+}
+.sr-steps .sr-progress {
+  margin: var(--sr-space-2) 0 var(--sr-space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-quick a {
+    transition: none;
+  }
 }
