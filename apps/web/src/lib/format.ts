@@ -25,3 +25,19 @@ const dateFmt = new Intl.DateTimeFormat("pt-BR", {
 });
 export const dateTime = (ts: string | null | undefined) => (ts ? dateFmt.format(new Date(ts)) : "—");
 export const year = (d: string | null | undefined) => (d ? d.slice(0, 4) : null);
+
+/**
+ * O INMET às vezes emite um aviso novo igual a um que ainda está valendo (mesmo evento, nível e fim, outro
+ * código). Para a pessoa é o mesmo aviso: mostra só um.
+ */
+export function avisosUnicos<
+  T extends { provedor: string; evento: string | null; severidade: string; fim: string | null },
+>(avisos: T[]): T[] {
+  const vistos = new Set<string>();
+  return avisos.filter((a) => {
+    const k = [a.provedor, a.evento, a.severidade, a.fim].join("|");
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+}
