@@ -26,7 +26,11 @@ export function RiskTypeBars({
   return (
     <ul className="sr-bars">
       {rows.map((d) => (
-        <li key={d.tipologia}>
+        <li
+          key={d.tipologia}
+          className="sr-tip"
+          data-tip={`${d.tipologia}: ${num(d.pessoas)} ${d.pessoas === 1 ? "pessoa" : "pessoas"} em ${num(d.setores)} ${d.setores === 1 ? "setor" : "setores"}`}
+        >
           <span className="sr-bar-label">
             {d.tipologia} <span className="sr-muted">· {num(d.setores)} {d.setores === 1 ? "setor" : "setores"}</span>
           </span>
