@@ -124,3 +124,32 @@ def test_inventario_ana(conn):
         cur.execute("select codigo, ibge_code, ativa, geom_precisao from stations where provedor = 'ana' order by codigo")
         assert cur.fetchall() == [("83700000", "3513801", False, "exata"), ("87399000", "4321600", True, "exata")]
     assert by_slug(conn, "ana-telemetria").params["iterate"]["codEstacao"] == ["87399000"]
+
+
+def test_previsao_inmet(conn):
+    from datetime import date
+
+    from saracura_worker import previsao
+
+    with conn.cursor() as cur:
+        cur.execute("insert into municipalities (ibge_code, nome, uf, slug) values "
+                    "('2916401', 'Itapetinga', 'BA', 'itapetinga-ba') on conflict do nothing")
+        cur.execute("insert into organizations (id, nome, kind, slug) values "
+                    "('00000000-0000-0000-0000-0000000000a2', 'DC Itapetinga', 'prefeitura', 'dc-itapetinga') "
+                    "on conflict do nothing")
+        cur.execute("insert into org_municipalities values ('00000000-0000-0000-0000-0000000000a2', '2916401') "
+                    "on conflict do nothing")
+        cur.execute("delete from forecasts")
+    conn.commit()
+    fetch = FakeFetcher({"previsao/2916401": fixture_bytes("inmet_previsao.json"), "previsao/": b"{}"})
+    rep = previsao.coletar(conn, fetcher=fetch, forcar=True, hoje=date(2026, 10, 29))
+    assert rep["municipios"] == 1
+    # dentro de 3 h não busca de novo
+    calls = len(fetch.calls)
+    previsao.coletar(conn, fetcher=fetch)
+    assert len([c for c in fetch.calls[calls:] if "2916401" in c]) == 0
+    with conn.cursor() as cur:
+        # só de "hoje" (29/10) em diante: 3 períodos de 29/10 + 3 dias inteiros
+        cur.execute("select count(*), min(dia), max(chuva) filter (where periodo = 'noite') "
+                    "from forecasts where ibge_code = '2916401'")
+        assert cur.fetchone() == (6, date(2026, 10, 29), "chuva")

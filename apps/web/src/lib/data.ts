@@ -3,6 +3,7 @@ import { publicClient } from "./supabase";
 import type {
   AreaCollection,
   AreaRow,
+  Forecast,
   Municipality,
   MunicipalityHit,
   NationalBreakdown,
@@ -11,6 +12,7 @@ import type {
   RainHistory,
   RecentAlert,
   RiskAreaDetail,
+  RiverStation,
   Snapshot,
   SourceRuns24h,
   SourceStatus,
@@ -264,4 +266,33 @@ export async function getSourceRuns24h(): Promise<SourceRuns24h | null> {
     return null;
   }
   return data as SourceRuns24h;
+}
+
+/** Nível dos rios do município (estações da ANA), sem as cotas de cliente. */
+export async function getRiverLevels(ibge: string): Promise<RiverStation[]> {
+  "use cache";
+  cacheLife("minutes");
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("river_levels", { p_ibge: ibge });
+  if (error) {
+    // Antes da migration 19 a função não existe: a página segue sem o cartão dos rios.
+    console.error(`rios ${ibge}: ${error.message}`);
+    return [];
+  }
+  return (data ?? []) as RiverStation[];
+}
+
+/** Previsão do INMET de hoje em diante (só para municípios acompanhados por algum cliente). */
+export async function getForecast(ibge: string): Promise<Forecast | null> {
+  "use cache";
+  cacheLife("minutes");
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("municipality_forecast", { p_ibge: ibge });
+  if (error) {
+    console.error(`previsão ${ibge}: ${error.message}`);
+    return null;
+  }
+  return data as Forecast;
 }
