@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/modal";
 import { LEVEL_META } from "@saracura/core";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -237,9 +238,17 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
                         <form action={apagarFoto}>
                           <input type="hidden" name="foto" value={f.id} />
                           <input type="hidden" name="incidente" value={o.id} />
-                          <button type="submit" className="sr-link-button sr-small">
+                          <ConfirmButton
+                            className="sr-link-button sr-small"
+                            confirma={{
+                              titulo: "Apagar esta foto?",
+                              mensagem: "A foto sai da ocorrência. Não dá para desfazer.",
+                              botao: "Apagar a foto",
+                              perigo: true,
+                            }}
+                          >
                             Apagar
-                          </button>
+                          </ConfirmButton>
                         </form>
                       )}
                     </li>
@@ -280,7 +289,17 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
                       </select>
                     </label>
                   </ActionForm>
-                  <ActionForm action={mudarOcorrencia} submit="Encerrar ocorrência" pending="Encerrando…" ghost>
+                  <ActionForm
+                    action={mudarOcorrencia}
+                    submit="Encerrar ocorrência"
+                    pending="Encerrando…"
+                    ghost
+                    confirma={{
+                      titulo: "Encerrar esta ocorrência?",
+                      mensagem: "Ela sai da lista de ocorrências em andamento. Dá para reabrir depois, se precisar.",
+                      botao: "Encerrar",
+                    }}
+                  >
                     <input type="hidden" name="id" value={o.id} />
                     <input type="hidden" name="status" value="encerrada" />
                     <label>

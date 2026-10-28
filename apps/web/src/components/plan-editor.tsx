@@ -13,6 +13,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { useActionState, useId, useState } from "react";
 import { salvarPlano, type ActionState } from "@/app/painel/actions";
+import { useActionToast } from "@/components/toast";
 
 type Item = { id: string; texto: string };
 // ids só para o arrastar saber quem é quem (não vão para o HTML nem para o banco)
@@ -56,6 +57,8 @@ export function PlanEditor({
     }
     return r;
   }, null);
+  // O "salvo" aparece no rodapé; erro vira aviso
+  useActionToast(state?.erro ? state : null);
   const textos = itens.map((i) => i.texto);
   const mudou = textos.join("\n") !== salvo.join("\n") || novo.trim() !== "";
 
@@ -144,11 +147,6 @@ export function PlanEditor({
           Salvar
         </button>
       </div>
-      {state?.erro && (
-        <p className="sr-form-msg sr-form-erro" role="alert">
-          {state.erro}
-        </p>
-      )}
     </form>
   );
 }
