@@ -559,11 +559,13 @@ export type PlaceAtRisk = Pick<AreaPlace, "id" | "tipo" | "subtipo" | "nome" | "
 export type OrgPlaces = {
   pode_editar: boolean;
   proprios: (Omit<AreaPlace, "origem" | "proprio" | "dentro"> & {
+    ibge: string;
     municipio: string;
     uf: string;
     lat: number;
     lon: number;
-    em_setor: boolean;
+    /** Setor em que o local está (dentro ou a até 100 m), com o nível de agora para o cliente */
+    setor: { id: string; tipologia: string | null; grau: RiskGrade; dentro: boolean; nivel: AlertLevel } | null;
   })[];
   publicos: { municipio: string; uf: string; escolas: number; saude: number; atualizado_em: string | null }[];
 };

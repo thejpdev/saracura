@@ -638,7 +638,7 @@ begin
   v := save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Ginásio', -22.5102, -43.1802, 'Ginásio', null, 200);
   if jsonb_array_length(area_places('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001')) <> 3
      or jsonb_array_length(area_places('00000000-0000-0000-0000-0000000000a1')) <> 2
-     or not (org_places('00000000-0000-0000-0000-00000000d001') -> 'proprios' -> 0 ->> 'em_setor')::boolean then
+     or (org_places('00000000-0000-0000-0000-00000000d001') -> 'proprios' -> 0 -> 'setor' ->> 'nivel') is null then
     raise exception 'local próprio: %', org_places('00000000-0000-0000-0000-00000000d001');
   end if;
   r := org_places_at_risk('00000000-0000-0000-0000-00000000d001', '3303906');
@@ -679,4 +679,16 @@ begin
     raise exception 'search_places vazou para não membro';
   end if;
   raise notice 'locais no mapa: ok';
+end $$;
+
+-- Migration 23: local da equipe com setor e nível
+do $$
+declare v jsonb;
+begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', true);
+  v := org_places('00000000-0000-0000-0000-00000000d001') -> 'proprios' -> 0;
+  if v ->> 'ibge' <> '3303906' or v -> 'setor' ->> 'id' is null or v -> 'setor' ->> 'nivel' is null then
+    raise exception 'org_places sem setor: %', v;
+  end if;
+  raise notice 'locais com setor: ok';
 end $$;
