@@ -633,7 +633,7 @@ begin
     perform save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Fora', -15.2, -40.2);
     raise exception 'aceitou local fora dos municípios do cliente';
   exception when raise_exception then
-    if sqlerrm not like 'Município fora%' then raise; end if;
+    if sqlerrm not like 'Esse ponto fica em%' and sqlerrm not like 'A localização não cai%' then raise; end if;
   end;
   v := save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Ginásio', -22.5102, -43.1802, 'Ginásio', null, 200);
   if jsonb_array_length(area_places('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001')) <> 3
@@ -741,7 +741,8 @@ begin
     perform save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Fora', -29.98, -50.18);
     raise exception 'prefeitura cadastrou fora dos municípios';
   exception when sqlstate 'P0001' then
-    if sqlerrm not like 'Município fora%' then raise; end if;
+    -- o erro diz onde o ponto cai (migration 29)
+    if sqlerrm not like 'Esse ponto fica em Tramandaí (RS)%' then raise; end if;
   end;
   -- importação: uma nova em outro município, uma repetida, uma sem número, uma fora do Brasil
   r := import_places('00000000-0000-0000-0000-00000000d003', jsonb_build_array(
