@@ -2528,3 +2528,52 @@
   font-size: var(--sr-text-md);
   font-weight: 600;
 }
+
+/* Locais monitorados: escolas, saúde e abrigos nos setores */
+.sr-places {
+  list-style: none;
+  margin: var(--sr-space-3) 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 var(--sr-space-6);
+}
+.sr-places > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: var(--sr-space-2) 0;
+  border-top: 1px solid var(--sr-border);
+}
+.sr-places p {
+  margin: 0;
+}
+.sr-place-name {
+  font-weight: 600;
+}
+.sr-places.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sr-places.is-compact > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--sr-space-3);
+  align-items: center;
+}
+.sr-places.is-compact .sr-place-kind {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.sr-place-kind {
+  font-size: var(--sr-text-xs);
+  font-weight: 600;
+  color: var(--sr-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sr-place-kind.is-abrigo,
+.sr-place-kind.is-risco {
+  color: var(--sr-brand-ink);
+}

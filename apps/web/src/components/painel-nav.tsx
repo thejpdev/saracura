@@ -17,6 +17,7 @@ const GROUPS = [
     items: [
       { href: "/painel/alertas", label: "Alertas" },
       { href: "/painel/plano", label: "Plano de contingência" },
+      { href: "/painel/locais", label: "Locais e abrigos" },
       { href: "/painel/contatos", label: "Quem recebe os avisos" },
       { href: "/painel/equipe", label: "Equipe" },
     ],

@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { LevelBadge } from "@/components/level-badge";
+import type { AreaPlace, PlaceAtRisk, PlaceKind } from "@/lib/types";
+
+export const TIPO_LOCAL: Record<PlaceKind, string> = {
+  abrigo: "Abrigo",
+  saude: "Saúde",
+  escola: "Escola",
+  ponte: "Ponte",
+  ativo_empresa: "Ativo",
+  outro: "Outro",
+};
+const PLURAL: Partial<Record<PlaceKind, [string, string]>> = {
+  abrigo: ["abrigo", "abrigos"],
+  saude: ["unidade de saúde", "unidades de saúde"],
+  escola: ["escola", "escolas"],
+};
+
+/** "3 escolas e 1 unidade de saúde" */
+export function contagemLocais(locais: { tipo: PlaceKind }[]): string {
+  const n = new Map<PlaceKind, number>();
+  for (const l of locais) n.set(l.tipo, (n.get(l.tipo) ?? 0) + 1);
+  const partes = [...n].map(([t, k]) => `${k} ${PLURAL[t]?.[k === 1 ? 0 : 1] ?? (k === 1 ? "outro local" : "outros locais")}`);
+  return partes.length > 1 ? `${partes.slice(0, -1).join(", ")} e ${partes.at(-1)}` : (partes[0] ?? "");
+}
+
+function Tipo({ p }: { p: { tipo: PlaceKind; subtipo: string | null } }) {
+  return (
+    <span className={`sr-place-kind is-${p.tipo}`}>
+      {p.tipo === "saude" ? (p.subtipo ?? "Saúde") : [TIPO_LOCAL[p.tipo], p.subtipo].filter(Boolean).join(" · ")}
+    </span>
+  );
+}
+
+/** Locais de um setor (página do setor): tipo, nome, endereço e se fica dentro ou na borda. */
+export function PlaceList({ locais }: { locais: AreaPlace[] }) {
+  return (
+    <ul className="sr-places">
+      {locais.map((p) => (
+        <li key={p.id}>
+          <Tipo p={p} />
+          <div>
+            <p className="sr-place-name">{p.nome}</p>
+            <p className="sr-small sr-muted">
+              {[p.endereco, p.dentro ? "dentro do setor" : "a menos de 100 m do setor"].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Locais em setores em atenção ou acima (sala de situação), do nível mais alto para o mais baixo. */
+export function PlacesAtRisk({ locais, max = 8 }: { locais: PlaceAtRisk[]; max?: number }) {
+  return (
+    <>
+      <ul className="sr-places is-compact">
+        {locais.slice(0, max).map((p) => (
+          <li key={p.id}>
+            <Tipo p={p} />
+            <div>
+              <p className="sr-place-name">
+                <Link href={`/setor/${p.area_id}`}>{p.nome}</Link>
+              </p>
+              <p className="sr-small sr-muted">
+                {p.proprio ? "cadastrado pela equipe · " : ""}
+                {p.dentro ? "dentro do setor" : "na borda do setor"}
+              </p>
+            </div>
+            <LevelBadge level={p.nivel} />
+          </li>
+        ))}
+      </ul>
+      {locais.length > max && <p className="sr-small sr-muted">E mais {locais.length - max} locais.</p>}
+    </>
+  );
+}

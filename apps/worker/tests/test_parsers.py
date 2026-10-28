@@ -92,3 +92,27 @@ def test_previsao_inmet():
     assert p[0]["dia"] == date(2026, 10, 28) and p[0]["temp_max"] == 24 and p[0]["vento"] == "Fracos S-SE"
     assert p[5]["chuva"] == "chuva" and p[3]["chuva"] == "possivel"
     assert previsao.parse(fixture_bytes("inmet_previsao.json"), "0000000") == []
+
+
+def test_locais_cnes_e_cnefe():
+    from saracura_worker import locais
+
+    assert locais.nome_bonito("USF DR AGNALDO AGUIAR DE SOUZA") == "USF Dr Agnaldo Aguiar de Souza"
+    assert locais.nome_bonito("UNIDADE DE SAUDE DA FAMILIA 15 ARNALDO") == "Unidade de Saude da Familia 15 Arnaldo"
+
+    saude = list(locais.parse_cnes(fixture_bytes("cnes_estabelecimentos.zip"), {"291640": "2916401"}))
+    nomes = {x.nome for x in saude}
+    assert "Hospital Cristo Redentor" in nomes
+    assert all(x.ibge_code == "2916401" and x.tipo == "saude" for x in saude)
+    # desabilitada (motivo de desativação) e coordenada de 3 casas (centro da cidade) ficam de fora
+    assert "Unidade de Saude da Familia 15 Arnaldo Teixeira II" not in nomes
+    assert not any(x.lat == -15.249 for x in saude)
+    hospital = next(x for x in saude if x.nome == "Hospital Cristo Redentor")
+    assert hospital.subtipo == "Hospital" and hospital.origem == "cnes"
+
+    escolas = list(locais.parse_cnefe(fixture_bytes("cnefe_2916401.zip"), "2916401"))
+    # layout real do CNEFE 2022 (conferido no arquivo de Itapetinga): só a espécie 4, estabelecimento de ensino
+    assert len(escolas) == 5 and escolas[0].nome == "Escola Municipal Clero Pedreira"
+    assert escolas[0].endereco == "Rua 15 de Novembro, Clerolandia"
+    assert escolas[1].endereco == "Travessa Porto Alegre, 40, Nova Itapetinga"
+    assert (escolas[0].lat, escolas[0].lon) == (-15.243514, -40.225996)

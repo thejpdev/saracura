@@ -7,12 +7,13 @@ import { ForecastStrip, resumoPrevisao } from "@/components/forecast-strip";
 import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
 import { MunicipioSwitch } from "@/components/municipio-switch";
+import { PlacesAtRisk, contagemLocais } from "@/components/place-list";
 import { RiverHeadline } from "@/components/river-chart";
 import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getForecast, getRecentAlerts, getSnapshot } from "@/lib/data";
 import { compact, mm, num } from "@/lib/format";
 import { painelContext, rpc } from "@/lib/painel";
-import type { OrgOverview, RiverStation } from "@/lib/types";
+import type { OrgOverview, PlaceAtRisk, RiverStation } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Sala de situação" };
 
@@ -43,7 +44,7 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
     );
   }
   const current = muns.find((x) => x.slug === m) ?? muns[0];
-  const [areasPub, snap, recent, orgLevels, rios, previsao] = await Promise.all([
+  const [areasPub, snap, recent, orgLevels, rios, previsao, locais] = await Promise.all([
     getAreaFeatures(current.ibge),
     getSnapshot(current.ibge),
     getRecentAlerts(current.ibge),
@@ -54,6 +55,7 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
     // com o cliente: vêm as cotas que a equipe definiu em Alertas
     rpc<RiverStation[]>(db, "river_levels", { p_ibge: current.ibge, p_org: org!.id }),
     getForecast(current.ibge),
+    rpc<PlaceAtRisk[]>(db, "org_places_at_risk", { p_org: org!.id, p_ibge: current.ibge }),
   ]);
   const proxima = resumoPrevisao(previsao);
   // Mapa e números com o nível de cada setor pelos limiares do cliente (Alertas), quando já avaliado
@@ -129,6 +131,17 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
           </p>
         )}
       </section>
+
+      {locais && locais.length > 0 && (
+        <section aria-labelledby="locais">
+          <h2 id="locais">Locais em risco</h2>
+          <p className="sr-small">{contagemLocais(locais)} em setores em atenção ou acima.</p>
+          <PlacesAtRisk locais={locais} />
+          <p className="sr-small sr-muted">
+            <Link href="/painel/locais">Abrigos e outros locais da equipe</Link>
+          </p>
+        </section>
+      )}
 
       {rios && rios.length > 0 && (
         <section aria-labelledby="rios">

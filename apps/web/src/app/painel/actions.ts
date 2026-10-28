@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ORG_COOKIE, adminClient, getMyOrgs, requireUser, siteUrl, userClient } from "@/lib/auth";
+import { parseLatLon } from "@/lib/format";
 import { friendlyError } from "@/lib/painel";
 import type { MemberRole } from "@/lib/types";
 
@@ -206,6 +207,44 @@ export async function salvarContato(_: ActionState, form: FormData): Promise<Act
   if (error) return { erro: friendlyError(error) };
   revalidatePath("/painel/contatos");
   return { aviso: id ? "Contato atualizado." : "Contato adicionado." };
+}
+
+export async function salvarLocal(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("id") ?? "");
+  const pos = parseLatLon(String(form.get("posicao") ?? ""));
+  if (!pos) return { erro: "Cole a localização do Google Maps (ex.: -15.2471, -40.2570)." };
+  const capacidade = numero(form.get("capacidade"));
+  if (Number.isNaN(capacidade)) return { erro: "Use só números na capacidade (pessoas)." };
+  const { error } = await call(
+    "save_place",
+    {
+      p_org: String(form.get("org") ?? ""),
+      p_id: id || null,
+      p_tipo: String(form.get("tipo") ?? ""),
+      p_nome: String(form.get("nome") ?? ""),
+      p_lat: pos.lat,
+      p_lon: pos.lon,
+      p_subtipo: String(form.get("subtipo") ?? ""),
+      p_endereco: String(form.get("endereco") ?? ""),
+      p_capacidade: capacidade == null ? null : Math.round(capacidade),
+    },
+    "/painel/locais",
+  );
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel", "layout");
+  return { aviso: id ? "Local atualizado." : "Local cadastrado." };
+}
+
+export async function apagarLocal(form: FormData) {
+  await call(
+    "delete_place",
+    {
+      p_org: String(form.get("org") ?? ""),
+      p_id: String(form.get("id") ?? ""),
+    },
+    "/painel/locais",
+  );
+  revalidatePath("/painel", "layout");
 }
 
 export async function removerContato(form: FormData) {
