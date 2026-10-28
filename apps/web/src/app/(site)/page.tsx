@@ -12,6 +12,7 @@ import { SourceList } from "@/components/source-list";
 import { RiskTypeBars } from "@/components/risk-type-bars";
 import { getNationalBreakdown, getNationalOverview, getRecentEvents, isConfigured } from "@/lib/data";
 import { compact, dateTime, mm, num, pct } from "@/lib/format";
+import { UF_NOME } from "@/lib/uf";
 import type { NationalBreakdown, PublicEvent } from "@/lib/types";
 
 export default function Home() {
@@ -127,20 +128,36 @@ async function Overview() {
         <section className="sr-card" aria-labelledby="estados">
           <div className="sr-row">
             <h2 id="estados">Por estado</h2>
-            <p className="sr-muted sr-small">Toque num estado para ver os municípios dele.</p>
+            <p className="sr-muted sr-small">
+              Municípios em atenção ou acima, entre os que têm setor de risco. Toque para ver.
+            </p>
           </div>
           <ul className="sr-uf-grid">
             {d.por_uf.map((u) => (
               <li key={u.uf}>
                 <Link href={`/estado/${u.uf.toLowerCase()}`} className={`sr-uf sr-uf-${u.nivel}`}>
-                  <span className="sr-uf-code">{u.uf}</span>
-                  <span className="sr-uf-main">
-                    {u.municipios_em_nivel
-                      ? `${num(u.municipios_em_nivel)} ${u.municipios_em_nivel === 1 ? "município" : "municípios"} em atenção`
-                      : "nenhum em atenção"}
+                  <span className="sr-uf-top">
+                    <span className="sr-uf-code">{u.uf}</span>
+                    <span className="sr-uf-name">{UF_NOME[u.uf] ?? u.uf}</span>
+                  </span>
+                  <span className="sr-uf-count">
+                    <strong>{num(u.municipios_em_nivel)}</strong> de {num(u.municipios_com_setor)}
+                  </span>
+                  <span
+                    className="sr-uf-bar"
+                    role="img"
+                    aria-label={`${num(u.municipios_em_nivel)} de ${num(u.municipios_com_setor)} municípios com setor de risco estão em atenção ou acima`}
+                  >
+                    <span
+                      style={{
+                        width: `${u.municipios_em_nivel ? Math.max(3, (100 * u.municipios_em_nivel) / Math.max(1, u.municipios_com_setor)) : 0}%`,
+                      }}
+                    />
                   </span>
                   <span className="sr-uf-meta">
-                    {u.pessoas_em_nivel ? `${compact(u.pessoas_em_nivel)} pessoas` : `${compact(u.pessoas)} em setores de risco`}
+                    {u.municipios_em_nivel
+                      ? `${compact(u.pessoas_em_nivel)} pessoas expostas`
+                      : `${compact(u.pessoas)} em área de risco`}
                   </span>
                 </Link>
               </li>

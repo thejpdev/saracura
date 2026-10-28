@@ -203,8 +203,10 @@ export async function removerContato(form: FormData) {
 }
 
 export async function salvarPlano(_: ActionState, form: FormData): Promise<ActionState> {
-  const itens = String(form.get("itens") ?? "")
-    .split(/\r?\n/)
+  // A tela manda uma ação por campo "item"; o texto colado com várias linhas também é aceito.
+  const itens = form
+    .getAll("item")
+    .flatMap((v) => String(v).split(/\r?\n/))
     .map((l) => l.replace(/^\s*[-•*\d.)]+\s*/, "").trim())
     .filter(Boolean);
   const { error } = await call(

@@ -10,6 +10,7 @@
   --sr-brand-600: #0f6b63;
   --sr-brand-500: #13877d;
   --sr-brand-100: #d7efec;
+  --sr-brand-ink: #0b4f4a; /* texto na cor da marca: links, rótulos, item ativo */
 
   /* Neutros (claro) */
   --sr-bg: #f6f7f8;
@@ -70,6 +71,7 @@
     --sr-level-normal-bg: #2a333c;
     --sr-level-normal-fg: #c9d2db;
     --sr-brand-100: #12302d;
+    --sr-brand-ink: #6fd0c5;
   }
 }
 :root[data-theme="dark"] {
@@ -82,4 +84,5 @@
   --sr-level-normal-bg: #2a333c;
   --sr-level-normal-fg: #c9d2db;
   --sr-brand-100: #12302d;
+  --sr-brand-ink: #6fd0c5;
 }

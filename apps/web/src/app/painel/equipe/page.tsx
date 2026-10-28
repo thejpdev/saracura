@@ -95,7 +95,7 @@ async function Equipe() {
 
       <section className="sr-card" aria-labelledby="papeis">
         <h2 id="papeis">O que cada papel pode fazer</h2>
-        <dl className="sr-dl">
+        <dl className="sr-dl sr-dl-roles">
           {(Object.keys(ROLE_LABEL) as MemberRole[]).map((r) => (
             <div key={r}>
               <dt>{ROLE_LABEL[r]}</dt>

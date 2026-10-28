@@ -24,12 +24,7 @@ body {
 }
 
 a {
-  color: var(--sr-brand-600);
-}
-@media (prefers-color-scheme: dark) {
-  a {
-    color: #5cc4b9;
-  }
+  color: var(--sr-brand-ink);
 }
 :focus-visible {
   outline: 2px solid var(--sr-focus);
@@ -93,7 +88,7 @@ code {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
 .sr-eyebrow {
-  color: var(--sr-brand-600);
+  color: var(--sr-brand-ink);
   font-weight: 600;
   margin: 0 0 var(--sr-space-2);
 }
@@ -238,6 +233,20 @@ code {
   border: 1px solid var(--sr-border);
   border-radius: var(--sr-radius);
   background: var(--sr-surface);
+}
+/* Rótulo, número e nota alinhados entre os cartões da mesma linha, mesmo com rótulo de duas linhas */
+@supports (grid-template-rows: subgrid) {
+  .sr-kpi {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: end;
+  }
+  .sr-kpi-label {
+    align-self: start;
+  }
+  .sr-kpi-note {
+    align-self: start;
+  }
 }
 .sr-kpi-label {
   font-size: var(--sr-text-sm);
