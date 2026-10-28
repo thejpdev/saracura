@@ -15,6 +15,7 @@ export function SiteHeader() {
         <Link href="/">Brasil agora</Link>
         <Link href="/fontes">Fontes</Link>
         <Link href="/metodologia">Como calculamos</Link>
+        <Link href="/novidades">Novidades</Link>
         <Suspense fallback={<Link href="/entrar">Entrar</Link>}>
           <AccountLink />
         </Suspense>
