@@ -44,7 +44,10 @@ export default function Home() {
         </div>
         <div className="sr-cta-actions">
           <Link href="/para-prefeituras" className="sr-button">
-            Conhecer o painel completo
+            Para prefeituras
+          </Link>
+          <Link href="/para-empresas" className="sr-button sr-button-ghost">
+            Para empresas
           </Link>
           <Link href="/entrar" className="sr-button sr-button-ghost">
             Já sou cliente: entrar
