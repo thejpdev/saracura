@@ -252,7 +252,7 @@ export type IncidentStatus = "aberta" | "monitorando" | "encerrada";
 /** Evento do cliente (org_events, migration 16). */
 export type OrgEvent = {
   id: number;
-  tipo: "nivel_subiu" | "nivel_desceu" | "ocorrencia_aberta" | "ocorrencia_encerrada";
+  tipo: "nivel_subiu" | "nivel_desceu" | "ocorrencia_aberta" | "ocorrencia_encerrada" | "rio_subiu" | "rio_desceu";
   nivel: AlertLevel;
   nivel_anterior: AlertLevel | null;
   titulo: string;

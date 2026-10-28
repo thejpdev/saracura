@@ -142,3 +142,5 @@ def test_locais_no_email():
     assert "· Abrigo: Ginásio, a menos de 100 m do setor em alerta" in texto
     assert "· Saúde: USF Centro (UBS), dentro do setor em atenção" in texto
     assert texto.endswith("· e mais 2 locais (veja no painel)")
+    ativo = locais_texto([{"tipo": "ativo_empresa", "nome": "CD Serra", "dentro": False, "nivel": "alerta"}])
+    assert "· Ativo: CD Serra, a menos de 500 m do setor em alerta" in ativo

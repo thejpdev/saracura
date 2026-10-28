@@ -766,3 +766,46 @@ begin
   end;
   raise notice 'ativos de empresa: ok';
 end $$;
+
+-- Migration 27: aviso por e-mail quando o rio passa de uma cota
+do $$
+declare n int; e org_events;
+begin
+  delete from station_stages where org_id = '00000000-0000-0000-0000-00000000d001';
+  insert into contacts (org_id, nome, email, niveis) values
+    ('00000000-0000-0000-0000-00000000d001', 'Plantão rio', 'rio@exemplo.gov.br', '{alerta,alerta_maximo}');
+  -- última leitura ~600 cm: com cotas acima disso, o rio está normal; primeira avaliação não avisa
+  insert into station_stages (org_id, station_id, atencao_cm, alerta_cm, alerta_maximo_cm)
+  values ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-0000000000b2', 700, 800, 900);
+  if evaluate_river_alerts() <> 0 then raise exception 'rio: primeira avaliação gerou evento'; end if;
+  if (select nivel from station_stages where station_id = '00000000-0000-0000-0000-0000000000b2'
+        and org_id = '00000000-0000-0000-0000-00000000d001') <> 'normal' then
+    raise exception 'rio: estado não gravado';
+  end if;
+  -- sobe para 850 cm: alerta, evento e e-mail
+  insert into observations (station_id, variavel, ts, valor)
+  values ('00000000-0000-0000-0000-0000000000b2', 'nivel_cm', now() + interval '1 minute', 850);
+  if evaluate_river_alerts() <> 1 then raise exception 'rio: subida sem evento'; end if;
+  select * into e from org_events where tipo = 'rio_subiu' order by id desc limit 1;
+  if e.nivel <> 'alerta' or e.titulo not like 'Rio em Rio Exemplo (Petrópolis) subiu para alerta%' then
+    raise exception 'rio: evento errado: %', e.titulo;
+  end if;
+  if not exists (select 1 from notifications where event_id = e.id and destino = 'rio@exemplo.gov.br'
+                 and template = 'rio_subiu' and corpo like '%cota de alerta da sua equipe é 800 cm%') then
+    raise exception 'rio: e-mail não entrou na fila';
+  end if;
+  -- mesma faixa: nada novo
+  if evaluate_river_alerts() <> 0 then raise exception 'rio: repetiu evento'; end if;
+  -- volta a 500 cm: normal, e-mail de normalização para quem recebia alerta
+  insert into observations (station_id, variavel, ts, valor)
+  values ('00000000-0000-0000-0000-0000000000b2', 'nivel_cm', now() + interval '2 minutes', 500);
+  perform evaluate_river_alerts();
+  if not exists (select 1 from notifications where template = 'rio_normalizou' and destino = 'rio@exemplo.gov.br') then
+    raise exception 'rio: sem e-mail de normalização';
+  end if;
+  -- mudar a cota zera o estado (sem e-mail na próxima avaliação)
+  update station_stages set alerta_cm = 450 where station_id = '00000000-0000-0000-0000-0000000000b2'
+     and org_id = '00000000-0000-0000-0000-00000000d001';
+  if evaluate_river_alerts() <> 0 then raise exception 'rio: cota nova gerou evento'; end if;
+  raise notice 'rios por e-mail: ok';
+end $$;
