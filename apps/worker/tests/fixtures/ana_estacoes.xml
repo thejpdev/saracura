@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DataSet xmlns="http://MRCS/">
+  <diffgr:diffgram xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:diffgr="urn:schemas-microsoft-com:xml-diffgram-v1">
+    <Estacoes xmlns="">
+      <Table diffgr:id="Table1" msdata:rowOrder="0">
+        <NomeEstacao>TRAMANDAÍ</NomeEstacao>
+        <CodEstacao>87399000</CodEstacao>
+        <Municipio-UF>TRAMANDAÍ-RS</Municipio-UF>
+        <Latitude>-29.95500</Latitude>
+        <Longitude>-50.11500</Longitude>
+        <Origem>RHN</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table2" msdata:rowOrder="1">
+        <NomeEstacao>DIADEMA</NomeEstacao>
+        <CodEstacao>83700000</CodEstacao>
+        <Municipio-UF>DIADEMA-SP</Municipio-UF>
+        <Latitude>-23.70000</Latitude>
+        <Longitude>-46.62000</Longitude>
+        <Origem>Setor Elétrico</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+      <Table diffgr:id="Table3" msdata:rowOrder="2">
+        <NomeEstacao>SEM COORDENADA</NomeEstacao>
+        <CodEstacao>00000001</CodEstacao>
+        <Municipio-UF>-</Municipio-UF>
+        <Latitude></Latitude>
+        <Longitude></Longitude>
+        <Origem>RHN</Origem>
+        <StatusEstacao>Ativo</StatusEstacao>
+      </Table>
+    </Estacoes>
+  </diffgr:diffgram>
+</DataSet>

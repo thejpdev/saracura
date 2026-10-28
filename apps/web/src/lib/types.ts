@@ -366,7 +366,22 @@ export type IncidentDetail = {
     descricao: string;
     em: string;
     autor: string | null;
+    /** Id da foto, nos eventos "foto" e "foto_removida" (migration 18). */
+    foto?: string | null;
   }[];
+  /** Fotos da ocorrência (migration 18; ausente antes dela). */
+  fotos?: IncidentPhoto[];
+};
+
+export type IncidentPhoto = {
+  id: string;
+  path: string;
+  legenda: string | null;
+  /** Ação do checklist a que a foto pertence. */
+  acao: string | null;
+  em: string;
+  autor: string | null;
+  pode_apagar: boolean;
 };
 
 /** Retorno de org_members (migration 14). */

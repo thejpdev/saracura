@@ -31,6 +31,14 @@ class Observation:
 
 
 @dataclass(frozen=True)
+class Reading:
+    """A estação mandou uma leitura nesta hora, com ou sem valor. Sem valor no CEMADEN quer dizer sem chuva."""
+
+    station: StationRef
+    ts: datetime
+
+
+@dataclass(frozen=True)
 class ExternalAlert:
     provedor: str
     codigo_externo: str
@@ -74,10 +82,12 @@ class Rejected:
 class ParseResult:
     records: list[Record] = field(default_factory=list)
     rejected: list[Rejected] = field(default_factory=list)
+    readings: list[Reading] = field(default_factory=list)
 
     def extend(self, other: ParseResult) -> None:
         self.records.extend(other.records)
         self.rejected.extend(other.rejected)
+        self.readings.extend(other.readings)
 
     def newest_ts(self, now: datetime | None = None) -> datetime | None:
         """Hora do dado mais novo. Aviso pode começar no futuro: com `now`, o resultado nunca passa dele."""

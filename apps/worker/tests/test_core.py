@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from conftest import NOW, catalog_source
 
-from saracura_worker.models import ExternalAlert, Observation, ParseResult, StationRef
+from saracura_worker.models import ExternalAlert, Observation, ParseResult, Reading, StationRef
 from saracura_worker.rules import Rule, RuleError, evaluate, matches
 from saracura_worker.sources import SourceConfigError, build_requests
 from saracura_worker.validate import validate
@@ -35,6 +35,12 @@ def test_validate_rejeita(record, motivo):
 def test_validate_aceita_dado_bom():
     out = validate(ParseResult([obs(), obs("nivel_cm", 900)]), NOW, max_age=timedelta(hours=6))
     assert len(out.records) == 2 and not out.rejected
+
+
+def test_validate_filtra_leituras_pela_data():
+    lidas = [Reading(ST, NOW), Reading(ST, NOW - timedelta(hours=7)), Reading(ST, NOW + timedelta(hours=3))]
+    out = validate(ParseResult(readings=lidas), NOW, max_age=timedelta(hours=6))
+    assert out.readings == [Reading(ST, NOW)]
 
 
 # --- regras ------------------------------------------------------------------

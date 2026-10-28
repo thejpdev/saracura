@@ -101,6 +101,8 @@ def run_source(conn: psycopg.Connection, source: Source, now: datetime | None = 
     areas = [r for r in checked.records if isinstance(r, RiskAreaRecord)]
     if obs:
         written += sink.insert_observations(conn, obs, source.id)
+    if checked.readings:
+        sink.mark_readings(conn, checked.readings)
     if alerts:
         written += sink.upsert_alerts(conn, alerts, source.id)
     if areas:

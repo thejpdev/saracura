@@ -5,13 +5,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { LevelBadge } from "@/components/level-badge";
+import { PhotoUpload } from "@/components/photo-upload";
 import { RainChart } from "@/components/rain-chart";
 import { getMunicipality, getRainBetween } from "@/lib/data";
 import { compact, dateTime, num } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
 import { painelContext, rpc } from "@/lib/painel";
 import type { IncidentDetail, ThresholdLevel } from "@/lib/types";
-import { anotar, marcarAcao, mudarOcorrencia } from "../../actions";
+import { anotar, apagarFoto, marcarAcao, mudarOcorrencia } from "../../actions";
 
 export const metadata: Metadata = { title: "Ocorrência" };
 
@@ -38,6 +39,17 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
   const marcos = o.eventos
     .filter((e) => MARCO[e.tipo])
     .map((e) => ({ t: e.em, label: e.tipo === "status" ? e.descricao.split(":")[0] : MARCO[e.tipo] }));
+
+  // fotos abrem por link assinado que expira em 1 hora (o bucket é privado)
+  const fotos = o.fotos ?? [];
+  const { data: assinadas } = fotos.length
+    ? await db.storage.from("ocorrencias").createSignedUrls(
+        fotos.map((f) => f.path),
+        3600,
+      )
+    : { data: [] };
+  const url = new Map(fotos.map((f, i) => [f.id, assinadas?.[i]?.signedUrl ?? null]));
+  const fotosDaAcao = (acao: string) => fotos.filter((f) => f.acao === acao).length;
 
   const feitas = o.acoes.filter((a) => a.status !== "pendente").length;
   const encerrada = o.status === "encerrada";
@@ -133,7 +145,7 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
                           <span className="sr-check-mark" aria-hidden="true">
                             {a.status === "feito" ? "✓" : a.status === "nao_aplica" ? "–" : ""}
                           </span>
-                          <span className="sr-check-text">
+                          <div className="sr-check-text">
                             {a.texto}
                             {a.status !== "pendente" && (
                               <span className="sr-small sr-muted">
@@ -142,7 +154,19 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
                                 {a.feito_por ? ` por ${a.feito_por}` : ""} em {dateTime(a.feito_em)}
                               </span>
                             )}
-                          </span>
+                            {(fotosDaAcao(a.id) > 0 || (o.fotos !== undefined && o.pode_marcar)) && (
+                              <div className="sr-check-photos">
+                                {fotosDaAcao(a.id) > 0 && (
+                                  <a href="#fotos" className="sr-small">
+                                    {fotosDaAcao(a.id)} {fotosDaAcao(a.id) === 1 ? "foto" : "fotos"}
+                                  </a>
+                                )}
+                                {o.fotos !== undefined && o.pode_marcar && (
+                                  <PhotoUpload org={o.org_id} incidente={o.id} acao={a.id} compacto />
+                                )}
+                              </div>
+                            )}
+                          </div>
                           {o.pode_marcar && !encerrada && (
                             <form action={marcarAcao} className="sr-check-actions">
                               <input type="hidden" name="acao" value={a.id} />
@@ -180,6 +204,55 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
               ))
             )}
           </section>
+
+          {o.fotos !== undefined && (o.pode_marcar || fotos.length > 0) && (
+            <section className="sr-card" id="fotos" aria-labelledby="fotos-titulo">
+              <div className="sr-row">
+                <h2 id="fotos-titulo">Fotos</h2>
+                {fotos.length > 0 && <span className="sr-small sr-muted">{fotos.length}</span>}
+              </div>
+              {fotos.length > 0 ? (
+                <ul className="sr-photos">
+                  {fotos.map((f) => (
+                    <li key={f.id}>
+                      {url.get(f.id) ? (
+                        <a href={url.get(f.id)!} target="_blank" rel="noreferrer" title="Abrir a foto">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage */}
+                          <img src={url.get(f.id)!} alt={f.legenda ?? "Foto da ocorrência"} loading="lazy" />
+                        </a>
+                      ) : (
+                        <span className="sr-photo-missing sr-small sr-muted">Foto indisponível</span>
+                      )}
+                      <p className="sr-small">
+                        {f.legenda && <>{f.legenda} · </>}
+                        {f.acao && o.acoes.find((a) => a.id === f.acao) && (
+                          <>ação: {o.acoes.find((a) => a.id === f.acao)!.texto} · </>
+                        )}
+                        <span className="sr-muted">
+                          {dateTime(f.em)}
+                          {f.autor ? ` · ${f.autor}` : ""}
+                        </span>
+                      </p>
+                      {f.pode_apagar && (
+                        <form action={apagarFoto}>
+                          <input type="hidden" name="foto" value={f.id} />
+                          <input type="hidden" name="incidente" value={o.id} />
+                          <button type="submit" className="sr-link-button sr-small">
+                            Apagar
+                          </button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="sr-small sr-muted">
+                  Nenhuma foto ainda. No celular, o botão abre a câmera ou a galeria. Só a sua equipe vê as fotos.
+                </p>
+              )}
+              {o.pode_marcar && <PhotoUpload org={o.org_id} incidente={o.id} />}
+            </section>
+          )}
 
           {!encerrada && (
             <section className="sr-card" aria-labelledby="anotar">
@@ -250,6 +323,12 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
                   {e.descricao}
                   {e.autor && <span className="sr-small sr-muted"> · {e.autor}</span>}
                 </p>
+                {e.tipo === "foto" && e.foto && url.get(e.foto) && (
+                  <a href="#fotos" className="sr-tl-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- link assinado do Storage */}
+                    <img src={url.get(e.foto)!} alt="" loading="lazy" />
+                  </a>
+                )}
               </li>
             ))}
           </ol>

@@ -71,10 +71,11 @@
       "null_tokens": [
         "-",
         ""
-      ]
+      ],
+      "vazio_e_zero": true
     },
     "interval_seconds": 600,
-    "notes": "Endpoint que alimenta o mapa interativo: sem token, mas não documentado. Vira reserva quando a API PED (oficial) for liberada. Fuso de datahoraUltimovalor é UTC (conferido em 27/10/2026 15:55 UTC: a maioria das estações de SP marcava 15:10–16:00; em horário de Brasília estariam 3 h no futuro). Algumas estações adiantam até 1 h e caem na regra de dado do futuro. Sem coordenadas: estação fica no centróide do município até termos o cadastro do PED. A lista traz estações paradas há meses; max_age_hours=6 descarta essas leituras."
+    "notes": "Endpoint que alimenta o mapa interativo: sem token, mas não documentado. Vira reserva quando a API PED (oficial) for liberada. Fuso de datahoraUltimovalor é UTC (conferido em 27/10/2026 15:55 UTC: a maioria das estações de SP marcava 15:10–16:00; em horário de Brasília estariam 3 h no futuro). Algumas estações adiantam até 1 h e caem na regra de dado do futuro. Sem coordenadas: estação fica no centróide do município até termos o cadastro do PED. A lista traz estações paradas há meses; max_age_hours=6 descarta essas leituras. Janela sem chuva vem como \"-\" (nunca 0): vazio_e_zero grava só a hora da leitura em stations.ultima_leitura, e o banco lê a janela ausente como 0 mm."
   },
   {
     "slug": "inmet-avisos",

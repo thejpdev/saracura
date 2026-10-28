@@ -8,7 +8,7 @@ from datetime import datetime
 
 import psycopg
 
-from .models import ExternalAlert, Observation, RiskAreaRecord, StationRef
+from .models import ExternalAlert, Observation, Reading, RiskAreaRecord, StationRef
 
 
 def upsert_stations(conn: psycopg.Connection, stations: Sequence[StationRef]) -> dict[tuple[str, str], str]:
@@ -75,6 +75,27 @@ def insert_observations(conn: psycopg.Connection, obs: Sequence[Observation], so
         return cur.rowcount
 
 
+def mark_readings(conn: psycopg.Connection, readings: Sequence[Reading]) -> int:
+    """Hora da última leitura de cada estação, mesmo quando ela veio sem valor (sem chuva no CEMADEN)."""
+    if not readings:
+        return 0
+    ids = upsert_stations(conn, [r.station for r in readings])
+    last: dict[str, datetime] = {}
+    for r in readings:
+        sid = ids[(r.station.provedor, r.station.codigo)]
+        last[sid] = max(last.get(sid, r.ts), r.ts)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            update stations s set ultima_leitura = t.ts
+            from unnest(%s::uuid[], %s::timestamptz[]) as t(id, ts)
+            where s.id = t.id and (s.ultima_leitura is null or s.ultima_leitura < t.ts)
+            """,
+            (list(last), list(last.values())),
+        )
+        return cur.rowcount
+
+
 def upsert_alerts(conn: psycopg.Connection, alerts: Sequence[ExternalAlert], source_id: str) -> int:
     n = 0
     with conn.cursor() as cur:
@@ -105,25 +126,35 @@ def upsert_alerts(conn: psycopg.Connection, alerts: Sequence[ExternalAlert], sou
 
 
 def upsert_risk_areas(conn: psycopg.Connection, areas: Sequence[RiskAreaRecord], source_id: str) -> tuple[int, int]:
-    """Retorna (gravadas, sem_municipio). Resolve o IBGE por nome + UF quando a fonte não traz o código."""
+    """Retorna (gravadas, sem_municipio). Resolve o IBGE por nome + UF quando a fonte não traz o código e,
+    se o nome não bate com o IBGE, pelo município que contém o setor."""
     written = unresolved = 0
     with conn.cursor() as cur:
         for a in areas:
             cur.execute(
                 """
-                with mun as (
-                  select ibge_code from municipalities
-                  where ibge_code = %(ibge)s
-                     or (%(ibge)s is null and uf = upper(%(uf)s) and norm_name(nome) = norm_name(%(municipio)s))
+                with g as (
+                  select st_multi(st_collectionextract(st_makevalid(st_setsrid(st_geomfromgeojson(%(geom)s), 4326)), 3))
+                         as geom
+                ), mun as (
+                  -- pelo código ou pelo nome; sem acerto, pelo município onde o setor está no mapa
+                  select x.ibge_code from (
+                    select ibge_code, 1 as ordem from municipalities
+                    where ibge_code = %(ibge)s
+                       or (%(ibge)s is null and uf = upper(%(uf)s) and norm_name(nome) = norm_name(%(municipio)s))
+                    union all
+                    select m.ibge_code, 2 from municipalities m, g
+                    where m.geom is not null and st_intersects(m.geom, st_pointonsurface(g.geom))
+                  ) x
+                  order by x.ordem
                   limit 1
                 )
                 insert into risk_areas as r (origem, origem_id, source_id, ibge_code, grau, pessoas, domicilios,
                                              edificacoes, data_referencia, tipologia, cobrade, descricao, geom)
                 select 'sgb', %(origem_id)s, %(source_id)s, mun.ibge_code, %(grau)s::risk_grade, %(pessoas)s,
                        %(domicilios)s, %(edificacoes)s, %(data_referencia)s, %(tipologia)s, %(cobrade)s,
-                       %(descricao)s,
-                       st_multi(st_collectionextract(st_makevalid(st_setsrid(st_geomfromgeojson(%(geom)s), 4326)), 3))
-                from mun
+                       %(descricao)s, g.geom
+                from mun, g
                 on conflict (origem, origem_id) do update set
                   grau = excluded.grau, pessoas = excluded.pessoas, domicilios = excluded.domicilios,
                   edificacoes = excluded.edificacoes, data_referencia = excluded.data_referencia,

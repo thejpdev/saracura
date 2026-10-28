@@ -481,3 +481,68 @@ begin
   raise notice 'gráficos: ok';
 end $$;
 reset role;
+
+-- Migration 18: chuva zero do CEMADEN e fotos nas ocorrências
+insert into stations (id, provedor, codigo, nome, ibge_code, geom, ultima_leitura) values
+  ('00000000-0000-0000-0000-00000000e002', 'cemaden', 'zero-1', 'Parou de chover', '4321600',
+   st_setsrid(st_makepoint(-50.14, -29.97), 4326), now() - interval '10 minutes'),
+  ('00000000-0000-0000-0000-00000000e003', 'cemaden', 'zero-2', 'Seca', '4321600',
+   st_setsrid(st_makepoint(-50.15, -29.96), 4326), now() - interval '5 minutes');
+insert into station_latest (station_id, variavel, ts, valor) values
+  ('00000000-0000-0000-0000-00000000e002', 'chuva_acum_1h',  now() - interval '2 hours', 5),
+  ('00000000-0000-0000-0000-00000000e002', 'chuva_acum_96h', now() - interval '10 minutes', 20);
+do $$
+declare a station_rain_now; b station_rain_now;
+begin
+  select * into a from station_rain_now where station_id = '00000000-0000-0000-0000-00000000e002';
+  select * into b from station_rain_now where station_id = '00000000-0000-0000-0000-00000000e003';
+  -- o 1 h de 2 h atrás não vale mais: a leitura mais nova não trouxe a janela de 1 h
+  if a.chuva_1h <> 0 or a.chuva_24h <> 0 or a.chuva_96h <> 20 then raise exception 'estação que parou: %', to_jsonb(a); end if;
+  if b.station_id is null or b.chuva_1h <> 0 or b.chuva_96h <> 0 then raise exception 'estação seca: %', to_jsonb(b); end if;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c003', false);
+do $$
+declare inc incidents; f uuid; pasta text;
+begin
+  select * into inc from incidents where status <> 'encerrada' limit 1;
+  pasta := inc.org_id || '/' || inc.id || '/';
+  -- técnico envia para a pasta da própria org; o Storage recusa a pasta de outra
+  insert into storage.objects (bucket_id, name) values ('ocorrencias', pasta || 'a.jpg');
+  begin
+    insert into storage.objects (bucket_id, name) values ('ocorrencias', '00000000-0000-0000-0000-00000000d999/x/b.jpg');
+    raise exception 'storage aceitou pasta de outra org';
+  exception when insufficient_privilege then null;
+  end;
+  f := add_incident_photo(inc.id, pasta || 'a.jpg', 'Barranco cedeu', (select id from incident_actions where incident_id = inc.id limit 1));
+  begin
+    perform add_incident_photo(inc.id, '00000000-0000-0000-0000-00000000d999/x/b.jpg');
+    raise exception 'aceitou caminho de outra org';
+  exception when raise_exception then
+    if sqlerrm not like 'Caminho%' then raise; end if;
+  end;
+  if jsonb_array_length(incident_detail(inc.id) -> 'fotos') <> 1
+     or incident_detail(inc.id) -> 'eventos' -> 0 ->> 'foto' <> f::text
+     or not (incident_detail(inc.id) -> 'fotos' -> 0 ->> 'pode_apagar')::boolean then
+    raise exception 'foto não apareceu no detalhe: %', incident_detail(inc.id) -> 'fotos';
+  end if;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+  begin
+    perform delete_incident_photo(f);
+    raise exception 'outra org apagou a foto';
+  exception when raise_exception then
+    if sqlerrm not like 'Sem permissão%' then raise; end if;
+  end;
+  if exists (select 1 from storage.objects where name = pasta || 'a.jpg') then
+    raise exception 'outra org vê o arquivo no storage';
+  end if;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c003', false);
+  pasta := pasta || 'a.jpg';
+  if delete_incident_photo(f) is distinct from pasta then raise exception 'apagar devolveu outro caminho'; end if;
+  if exists (select 1 from incident_photos where id = f) then raise exception 'técnico não apagou a própria foto'; end if;
+  delete from storage.objects where name = pasta;
+  if not found then raise exception 'técnico não apagou o arquivo'; end if;
+  raise notice 'fotos e chuva zero: ok';
+end $$;
+reset role;

@@ -12,7 +12,7 @@ import psycopg
 import pytest
 from conftest import NOW, FakeFetcher, fixture_bytes
 
-from saracura_worker import catalog, sink
+from saracura_worker import ana, catalog, sink
 from saracura_worker.runner import load_sources, run_source
 
 DB_URL = os.environ.get("SARACURA_TEST_DATABASE_URL")
@@ -68,7 +68,7 @@ def test_coleta_ponta_a_ponta(conn):
     rep = run_source(conn, by_slug(conn, "cemaden-mapa-pluviometros"), NOW, fetcher=fetch)
     assert rep.status == "ok"
     assert rep.written == 16          # 2 estações com 8 acumulados cada
-    assert rep.rejected == 1          # a estação só com "-"
+    assert rep.rejected == 0          # a estação só com "-" é leitura sem chuva, não erro
     assert len(fetch.calls) == 27     # uma requisição por UF
 
     # mesma resposta de novo: não reprocessa
@@ -79,16 +79,19 @@ def test_coleta_ponta_a_ponta(conn):
     assert run_source(conn, by_slug(conn, "ana-telemetria"), NOW, fetcher=fetch).written == 5
 
     sgb = run_source(conn, by_slug(conn, "sgb-setorizacao-risco"), NOW, fetcher=fetch)
-    assert sgb.written == 1  # a segunda área cita um município que não existe na base
-    assert "sem município" in sgb.errors[0]
+    assert sgb.written == 2  # a segunda cita um município que não existe: entra pelo mapa
+    assert not sgb.errors
 
     with conn.cursor() as cur:
         cur.execute("select geom_precisao, ibge_code from stations where provedor = 'cemaden' and codigo = '4059'")
         assert cur.fetchone() == ("centroide_municipio", "3513801")
         cur.execute("select severidade, array_length(ibge_codes, 1), st_geometrytype(geom) from external_alerts")
         assert cur.fetchone() == ("alerta", 2, "ST_MultiPolygon")
-        cur.execute("select ibge_code, grau, pessoas from risk_areas")
-        assert cur.fetchone() == ("4321600", "muito_alto", 152)
+        cur.execute("select ibge_code, grau, pessoas from risk_areas order by pessoas desc")
+        assert cur.fetchall() == [("4321600", "muito_alto", 152), ("4321600", "alto", 20)]
+        # hora da última leitura, também da estação que veio só com "-" (a parada desde 2025 nem entra)
+        cur.execute("select codigo, ultima_leitura is not null from stations where provedor = 'cemaden' order by codigo")
+        assert cur.fetchall() == [("4059", True), ("8686", True)]
         cur.execute("select slug, saude from source_health order by slug")
         health = dict(cur.fetchall())
     assert health["inmet-avisos"] == "ok"
@@ -104,3 +107,20 @@ def test_fonte_fora_do_ar_registra_erro(conn):
     with conn.cursor() as cur:
         cur.execute("select status, http_status from source_runs")
         assert cur.fetchone() == ("erro", 404)
+
+
+def test_inventario_ana(conn):
+    catalog.sync(conn)
+    with conn.cursor() as cur:
+        cur.execute("insert into organizations (id, nome, kind, slug) values "
+                    "('00000000-0000-0000-0000-0000000000a1', 'DC Tramandaí', 'prefeitura', 'dc-tramandai') "
+                    "on conflict do nothing")
+        cur.execute("insert into org_municipalities values ('00000000-0000-0000-0000-0000000000a1', '4321600') "
+                    "on conflict do nothing")
+    conn.commit()
+    # estação sem coordenada fica de fora; a de Tramandaí (município de cliente) passa a ser coletada
+    assert ana.sync_estacoes(conn, fixture_bytes("ana_estacoes.xml")) == {"inventario": 2, "coletadas": 1}
+    with conn.cursor() as cur:
+        cur.execute("select codigo, ibge_code, ativa, geom_precisao from stations where provedor = 'ana' order by codigo")
+        assert cur.fetchall() == [("83700000", "3513801", False, "exata"), ("87399000", "4321600", True, "exata")]
+    assert by_slug(conn, "ana-telemetria").params["iterate"]["codEstacao"] == ["87399000"]

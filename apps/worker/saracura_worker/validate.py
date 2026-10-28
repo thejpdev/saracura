@@ -24,6 +24,8 @@ MAX_VALUE = {
 
 def validate(result: ParseResult, now: datetime, *, max_age: timedelta) -> ParseResult:
     out = ParseResult(rejected=list(result.rejected))
+    # leitura sem valor só conta se a hora dela passa nas mesmas regras de data
+    out.readings = [r for r in result.readings if now - max_age <= r.ts <= now + FUTURE_TOLERANCE]
     for rec in result.records:
         if isinstance(rec, Observation):
             reason = _check_observation(rec, now, max_age)
