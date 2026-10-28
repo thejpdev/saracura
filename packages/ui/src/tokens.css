@@ -14,13 +14,13 @@
   --sr-brand-ink: #0b4f4a; /* texto na cor da marca: links, rótulos, item ativo */
   --sr-on-brand: #ffffff; /* texto e ícone sobre fundo da marca ou de cor cheia */
 
-  /* Neutros (claro), levemente azulados para combinar com o escuro azul-noite */
-  --sr-bg: #f4f6f9;
+  /* Neutros (claro), levemente esverdeados para combinar com o escuro musgo */
+  --sr-bg: #f5f6f2;
   --sr-surface: #ffffff;
-  --sr-surface-2: #edf0f4;
-  --sr-border: #d3d9e1;
-  --sr-text: #131a24;
-  --sr-text-muted: #576375;
+  --sr-surface-2: #eef0ea;
+  --sr-border: #d6dacf;
+  --sr-text: #171a14;
+  --sr-text-muted: #5b6354;
   --sr-focus: #1f6feb;
 
   /* Ação destrutiva (excluir, sair) e erro de formulário: vermelho escuro, distinto do alerta máximo */
@@ -32,10 +32,10 @@
   --sr-info: #1f6feb;
 
   /* Sombra e fundo de modal */
-  --sr-shadow-sm: 0 6px 16px -6px rgb(10 17 32 / 0.35);
-  --sr-shadow-md: 0 8px 24px rgb(10 17 32 / 0.16);
-  --sr-shadow-lg: 0 24px 48px -12px rgb(10 17 32 / 0.35);
-  --sr-overlay: rgb(10 17 32 / 0.5);
+  --sr-shadow-sm: 0 6px 16px -6px rgb(20 24 16 / 0.35);
+  --sr-shadow-md: 0 8px 24px rgb(20 24 16 / 0.16);
+  --sr-shadow-lg: 0 24px 48px -12px rgb(20 24 16 / 0.35);
+  --sr-overlay: rgb(20 24 16 / 0.5);
 
   /* Níveis de risco: cor de fundo, cor de texto sobre ela e forma do ícone */
   --sr-level-normal-bg: #e3e8ee;
@@ -75,40 +75,40 @@
   --sr-target-min: 44px; /* alvo de toque mínimo (uso em campo, com luva/chuva) */
 }
 
-/* Tema escuro (azul-noite): sala de situação. Os dois blocos abaixo têm de ser iguais. */
+/* Tema escuro (musgo: verde-oliva bem escuro, texto marfim): sala de situação. Os dois blocos abaixo têm de ser iguais. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --sr-bg: #0a1120;
-    --sr-surface: #0f192b;
-    --sr-surface-2: #16223a;
-    --sr-border: #24334d;
-    --sr-text: #e5ebf4;
-    --sr-text-muted: #95a4bc;
-    --sr-level-normal-bg: #1d2b42;
-    --sr-level-normal-fg: #c6d2e4;
-    --sr-brand-100: #0f2f36;
-    --sr-brand-ink: #6fd0c5;
+    --sr-bg: #11150f;
+    --sr-surface: #181e15;
+    --sr-surface-2: #20281b;
+    --sr-border: #323d29;
+    --sr-text: #ebeee3;
+    --sr-text-muted: #a2ab93;
+    --sr-level-normal-bg: #28311f;
+    --sr-level-normal-fg: #d0d8c2;
+    --sr-brand-100: #163126;
+    --sr-brand-ink: #7fd6b8;
     --sr-danger-ink: #f97066;
     --sr-shadow-sm: 0 6px 16px -6px rgb(0 0 0 / 0.5);
     --sr-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
     --sr-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
-    --sr-overlay: rgb(3 7 16 / 0.65);
+    --sr-overlay: rgb(6 8 5 / 0.65);
   }
 }
 :root[data-theme="dark"] {
-  --sr-bg: #0a1120;
-  --sr-surface: #0f192b;
-  --sr-surface-2: #16223a;
-  --sr-border: #24334d;
-  --sr-text: #e5ebf4;
-  --sr-text-muted: #95a4bc;
-  --sr-level-normal-bg: #1d2b42;
-  --sr-level-normal-fg: #c6d2e4;
-  --sr-brand-100: #0f2f36;
-  --sr-brand-ink: #6fd0c5;
+  --sr-bg: #11150f;
+  --sr-surface: #181e15;
+  --sr-surface-2: #20281b;
+  --sr-border: #323d29;
+  --sr-text: #ebeee3;
+  --sr-text-muted: #a2ab93;
+  --sr-level-normal-bg: #28311f;
+  --sr-level-normal-fg: #d0d8c2;
+  --sr-brand-100: #163126;
+  --sr-brand-ink: #7fd6b8;
   --sr-danger-ink: #f97066;
   --sr-shadow-sm: 0 6px 16px -6px rgb(0 0 0 / 0.5);
   --sr-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
   --sr-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
-  --sr-overlay: rgb(3 7 16 / 0.65);
+  --sr-overlay: rgb(6 8 5 / 0.65);
 }
