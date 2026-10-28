@@ -2,6 +2,7 @@
  * Saracura · tokens de design
  * Regra de ouro: vermelho, laranja e âmbar existem SÓ para nível de risco. A marca é verde-petróleo.
  * Tema escuro é o padrão da sala de situação; claro para relatório, impressão e escritório.
+ * Componentes e páginas só usam estas variáveis: nenhuma cor solta fora deste arquivo.
  */
 
 :root {
@@ -11,15 +12,30 @@
   --sr-brand-500: #13877d;
   --sr-brand-100: #d7efec;
   --sr-brand-ink: #0b4f4a; /* texto na cor da marca: links, rótulos, item ativo */
+  --sr-on-brand: #ffffff; /* texto e ícone sobre fundo da marca ou de cor cheia */
 
-  /* Neutros (claro) */
-  --sr-bg: #f6f7f8;
+  /* Neutros (claro), levemente azulados para combinar com o escuro azul-noite */
+  --sr-bg: #f4f6f9;
   --sr-surface: #ffffff;
-  --sr-surface-2: #eef0f2;
-  --sr-border: #d5d9de;
-  --sr-text: #15191e;
-  --sr-text-muted: #5a636e;
+  --sr-surface-2: #edf0f4;
+  --sr-border: #d3d9e1;
+  --sr-text: #131a24;
+  --sr-text-muted: #576375;
   --sr-focus: #1f6feb;
+
+  /* Ação destrutiva (excluir, sair) e erro de formulário: vermelho escuro, distinto do alerta máximo */
+  --sr-danger: #b42318;
+  --sr-danger-hover: #912018;
+  --sr-danger-ink: #b42318; /* texto de erro */
+
+  /* Informação que não é risco: estações de rio no mapa e na sala */
+  --sr-info: #1f6feb;
+
+  /* Sombra e fundo de modal */
+  --sr-shadow-sm: 0 6px 16px -6px rgb(10 17 32 / 0.35);
+  --sr-shadow-md: 0 8px 24px rgb(10 17 32 / 0.16);
+  --sr-shadow-lg: 0 24px 48px -12px rgb(10 17 32 / 0.35);
+  --sr-overlay: rgb(10 17 32 / 0.5);
 
   /* Níveis de risco: cor de fundo, cor de texto sobre ela e forma do ícone */
   --sr-level-normal-bg: #e3e8ee;
@@ -59,30 +75,40 @@
   --sr-target-min: 44px; /* alvo de toque mínimo (uso em campo, com luva/chuva) */
 }
 
-/* Tema escuro: sala de situação */
+/* Tema escuro (azul-noite): sala de situação. Os dois blocos abaixo têm de ser iguais. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --sr-bg: #0e1215;
-    --sr-surface: #161b20;
-    --sr-surface-2: #1e252c;
-    --sr-border: #2c353e;
-    --sr-text: #e7ebef;
-    --sr-text-muted: #9aa5b1;
-    --sr-level-normal-bg: #2a333c;
-    --sr-level-normal-fg: #c9d2db;
-    --sr-brand-100: #12302d;
+    --sr-bg: #0a1120;
+    --sr-surface: #0f192b;
+    --sr-surface-2: #16223a;
+    --sr-border: #24334d;
+    --sr-text: #e5ebf4;
+    --sr-text-muted: #95a4bc;
+    --sr-level-normal-bg: #1d2b42;
+    --sr-level-normal-fg: #c6d2e4;
+    --sr-brand-100: #0f2f36;
     --sr-brand-ink: #6fd0c5;
+    --sr-danger-ink: #f97066;
+    --sr-shadow-sm: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+    --sr-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
+    --sr-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+    --sr-overlay: rgb(3 7 16 / 0.65);
   }
 }
 :root[data-theme="dark"] {
-  --sr-bg: #0e1215;
-  --sr-surface: #161b20;
-  --sr-surface-2: #1e252c;
-  --sr-border: #2c353e;
-  --sr-text: #e7ebef;
-  --sr-text-muted: #9aa5b1;
-  --sr-level-normal-bg: #2a333c;
-  --sr-level-normal-fg: #c9d2db;
-  --sr-brand-100: #12302d;
+  --sr-bg: #0a1120;
+  --sr-surface: #0f192b;
+  --sr-surface-2: #16223a;
+  --sr-border: #24334d;
+  --sr-text: #e5ebf4;
+  --sr-text-muted: #95a4bc;
+  --sr-level-normal-bg: #1d2b42;
+  --sr-level-normal-fg: #c6d2e4;
+  --sr-brand-100: #0f2f36;
   --sr-brand-ink: #6fd0c5;
+  --sr-danger-ink: #f97066;
+  --sr-shadow-sm: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  --sr-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
+  --sr-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+  --sr-overlay: rgb(3 7 16 / 0.65);
 }

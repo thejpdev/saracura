@@ -9,9 +9,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // a cor da barra do navegador acompanha --sr-bg (tokens.css); aqui precisa ser o valor literal
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1215" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f6f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1120" },
   ],
 };
 

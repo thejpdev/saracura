@@ -110,7 +110,7 @@ code {
   border: 0;
   border-radius: var(--sr-radius);
   background: var(--sr-brand-600);
-  color: #fff;
+  color: var(--sr-on-brand);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -406,7 +406,25 @@ code {
   font-size: var(--sr-text-sm);
 }
 .maplibregl-popup-content {
-  color: #15191e;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  box-shadow: var(--sr-shadow-md);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--sr-surface);
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--sr-surface);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--sr-surface);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--sr-surface);
 }
 @media (max-width: 800px) {
   .sr-sala {
