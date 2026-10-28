@@ -1,11 +1,13 @@
-import { LEVEL_HINT } from "@saracura/core";
+import { LEVEL_HINT, LEVEL_META } from "@saracura/core";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
+import { resumoPrevisao } from "@/components/forecast-strip";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
+import { NavIcon } from "@/components/painel-nav";
 import { RainSpark } from "@/components/rain-chart";
-import { getRainHistory } from "@/lib/data";
+import { getForecast, getRainHistory } from "@/lib/data";
 import { compact, dateTime, mm, num, pct } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
 import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
@@ -64,6 +66,12 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
   const setoresEmNivel = muns.reduce((s, m) => s + m.setores_em_nivel, 0);
   const pessoas = muns.reduce((s, m) => s + m.pessoas, 0);
   const pior = emNivel[0];
+  const foco = pior ?? muns[0];
+  const previsao = foco ? resumoPrevisao(await getForecast(foco.ibge)) : null;
+  // maior chuva medida em 24 h entre os municípios com leitura
+  const maisChuva = muns
+    .filter((m) => m.estacoes && !semLeitura(m.ibge) && m.chuva_24h != null)
+    .toSorted((a, b) => (b.chuva_24h ?? 0) - (a.chuva_24h ?? 0))[0];
   const passos = [
     {
       feito: Boolean(o.alertas_personalizados),
@@ -110,6 +118,85 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
           </Link>
         )}
       </header>
+
+      {foco && (
+        <section className={`sr-now is-${pior?.nivel ?? "normal"}`} aria-labelledby="situacao">
+          <div className="sr-now-main">
+            <p className="sr-now-label">Situação agora</p>
+            <h2 id="situacao" className="sr-now-title">
+              <LevelBadge level={pior?.nivel ?? "normal"} />
+              {pior
+                ? emNivel.length === 1
+                  ? `${pior.nome} em ${LEVEL_META[pior.nivel].label.toLowerCase()}`
+                  : `${num(emNivel.length)} municípios em atenção ou acima`
+                : muns.length === 1
+                  ? `${foco.nome} em nível normal`
+                  : "Todos os municípios em nível normal"}
+            </h2>
+            <p className="sr-small">{LEVEL_HINT[pior?.nivel ?? "normal"]}</p>
+          </div>
+          <dl className="sr-now-facts">
+            <div>
+              <dt>Maior chuva em 24 h</dt>
+              <dd>
+                {maisChuva ? (
+                  <>
+                    {mm(maisChuva.chuva_24h)}
+                    {muns.length > 1 && <span className="sr-muted sr-small"> · {maisChuva.nome}</span>}
+                  </>
+                ) : (
+                  <span className="sr-muted">sem leitura</span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Pessoas em setores em atenção</dt>
+              <dd>{num(pessoasEmNivel)}</dd>
+            </div>
+            <div>
+              <dt>Previsão</dt>
+              <dd className="sr-now-forecast">{previsao ?? <span className="sr-muted">sem previsão</span>}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
+      {muns.length > 0 && (
+        <nav className="sr-quick" aria-label="Atalhos">
+          <Link href={`/painel/sala?m=${foco.slug}`}>
+            <NavIcon name="sala" />
+            <span>
+              <strong>Sala de situação</strong>
+              <span className="sr-small sr-muted">Mapa dos setores, chuva e rios agora</span>
+            </span>
+          </Link>
+          <Link href="/painel/ocorrencias">
+            <NavIcon name="ocorrencias" />
+            <span>
+              <strong>Ocorrências</strong>
+              <span className="sr-small sr-muted">
+                {ocorrencias.length
+                  ? `${num(ocorrencias.length)} em andamento`
+                  : "Abrir e acompanhar o atendimento"}
+              </span>
+            </span>
+          </Link>
+          <Link href="/painel/plano">
+            <NavIcon name="plano" />
+            <span>
+              <strong>Plano de contingência</strong>
+              <span className="sr-small sr-muted">O que fazer em cada nível</span>
+            </span>
+          </Link>
+          <Link href="/painel/locais">
+            <NavIcon name="locais" />
+            <span>
+              <strong>Locais e abrigos</strong>
+              <span className="sr-small sr-muted">Abrigos e locais da equipe</span>
+            </span>
+          </Link>
+        </nav>
+      )}
 
       {ocorrencias.length > 0 && (
         <section aria-labelledby="em-andamento" className="sr-block">
@@ -252,9 +339,11 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
         <section className="sr-card sr-steps" aria-labelledby="passos">
           <h2 id="passos">Deixe o painel pronto para a próxima chuva</h2>
           <p className="sr-small sr-muted">
-            {faltam === 1 ? "Falta 1 passo." : `Faltam ${faltam} passos.`} Leva poucos minutos e não precisa ser feito
-            de uma vez.
+            {passos.length - faltam} de {passos.length} feitos. Leva poucos minutos e não precisa ser feito de uma vez.
           </p>
+          <div className="sr-progress" aria-hidden="true">
+            <span style={{ width: `${(100 * (passos.length - faltam)) / passos.length}%` }} />
+          </div>
           <ol>
             {passos.map((p) => (
               <li key={p.href} className={p.feito ? "is-done" : undefined}>

@@ -60,36 +60,53 @@ export function MemberControls({
   const [delState, delAction, delPending] = useActionState(remover, null);
   return (
     <div className="sr-member-controls">
-      <form action={roleAction}>
-        <input type="hidden" name="org" value={orgId} />
-        <input type="hidden" name="user" value={userId} />
-        <label className="sr-visually-hidden" htmlFor={`role-${userId}`}>
-          Papel de {email}
-        </label>
-        <select
-          id={`role-${userId}`}
-          name="role"
-          defaultValue={role}
-          disabled={rolePending}
-          onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        >
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABEL[r]}
-            </option>
-          ))}
-        </select>
-      </form>
+      {self ? (
+        // O próprio papel não muda por aqui: evita se rebaixar sem querer e ficar sem acesso de volta
+        <span className="sr-member-self" title="Só outro administrador pode mudar o seu papel">
+          {ROLE_LABEL[role]}
+        </span>
+      ) : (
+        <form action={roleAction}>
+          <input type="hidden" name="org" value={orgId} />
+          <input type="hidden" name="user" value={userId} />
+          <label className="sr-visually-hidden" htmlFor={`role-${userId}`}>
+            Papel de {email}
+          </label>
+          <select
+            id={`role-${userId}`}
+            name="role"
+            defaultValue={role}
+            disabled={rolePending}
+            onChange={(e) => {
+              const sel = e.currentTarget;
+              const novo = ROLE_LABEL[sel.value as MemberRole];
+              if (window.confirm(`Mudar o papel de ${email} de ${ROLE_LABEL[role]} para ${novo}?`)) {
+                sel.form?.requestSubmit();
+              } else {
+                sel.value = role;
+              }
+            }}
+          >
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_LABEL[r]}
+              </option>
+            ))}
+          </select>
+        </form>
+      )}
       <form
         action={delAction}
         onSubmit={(e) => {
-          const msg = self ? "Sair desta equipe? Você perde o acesso ao painel deste cliente." : `Remover ${email} da equipe?`;
+          const msg = self
+            ? "Sair desta equipe?\n\nVocê perde o acesso ao painel deste cliente na hora e só volta se outro administrador te convidar de novo."
+            : `Remover ${email} da equipe?\n\nA pessoa perde o acesso ao painel na hora. Para voltar, é preciso convidar de novo.`;
           if (!window.confirm(msg)) e.preventDefault();
         }}
       >
         <input type="hidden" name="org" value={orgId} />
         <input type="hidden" name="user" value={userId} />
-        <button type="submit" className="sr-link-button sr-small" disabled={delPending}>
+        <button type="submit" className="sr-link-button sr-small sr-danger" disabled={delPending}>
           {self ? "Sair da equipe" : "Remover"}
         </button>
       </form>

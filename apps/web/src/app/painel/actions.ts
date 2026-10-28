@@ -93,6 +93,9 @@ export async function mudarPapel(_: ActionState, form: FormData): Promise<Action
   const userId = String(form.get("user") ?? "");
   const role = String(form.get("role") ?? "") as MemberRole;
   if (!ROLES.includes(role)) return { erro: "Papel inválido." };
+  // Ninguém muda o próprio papel: quem se rebaixa sem querer não consegue voltar sozinho.
+  if (userId === (await requireUser("/painel/equipe")).id)
+    return { erro: "Você não pode mudar o seu próprio papel. Peça a outro administrador." };
   const db = await adminOf(orgId);
   if (!db) return { erro: "Só administradores podem mudar papéis." };
   const { error } = await db.from("memberships").update({ role }).eq("org_id", orgId).eq("user_id", userId);
