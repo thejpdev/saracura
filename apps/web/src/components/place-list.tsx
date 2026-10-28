@@ -32,18 +32,38 @@ function Tipo({ p }: { p: { tipo: PlaceKind; subtipo: string | null } }) {
   );
 }
 
-/** Locais de um setor (página do setor): tipo, nome, endereço e se fica dentro ou na borda. */
-export function PlaceList({ locais }: { locais: AreaPlace[] }) {
+export const ondeNoSetor = (p: AreaPlace) =>
+  [p.endereco, p.dentro ? "dentro do setor" : "a menos de 100 m do setor"].filter(Boolean).join(" · ");
+
+/**
+ * Locais de um setor (página do setor): tipo, nome, endereço e se fica dentro ou na borda. Com onSelect, o nome
+ * vira botão que leva ao pino no mapa.
+ */
+export function PlaceList({
+  locais,
+  selectedId,
+  onSelect,
+}: {
+  locais: AreaPlace[];
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}) {
   return (
     <ul className="sr-places">
       {locais.map((p) => (
-        <li key={p.id}>
+        <li key={p.id} aria-current={selectedId === p.id ? "true" : undefined}>
           <Tipo p={p} />
           <div>
-            <p className="sr-place-name">{p.nome}</p>
-            <p className="sr-small sr-muted">
-              {[p.endereco, p.dentro ? "dentro do setor" : "a menos de 100 m do setor"].filter(Boolean).join(" · ")}
+            <p className="sr-place-name">
+              {onSelect && p.lat != null ? (
+                <button type="button" className="sr-link-button" onClick={() => onSelect(p.id)}>
+                  {p.nome}
+                </button>
+              ) : (
+                p.nome
+              )}
             </p>
+            <p className="sr-small sr-muted">{ondeNoSetor(p)}</p>
           </div>
         </li>
       ))}

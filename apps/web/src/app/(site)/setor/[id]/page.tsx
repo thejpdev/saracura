@@ -7,11 +7,10 @@ import { Freshness } from "@/components/freshness";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { NotConfigured } from "@/components/not-configured";
-import { PlaceList, contagemLocais } from "@/components/place-list";
-import { RiskMap } from "@/components/risk-map";
 import { RainSpark } from "@/components/rain-chart";
 import { RainGauges } from "@/components/rain-gauges";
 import { RainSection } from "@/components/rain-section";
+import { SetorMapa } from "@/components/setor-mapa";
 import { getAreaPlaces, getRainHistory, getRiskArea, isConfigured } from "@/lib/data";
 import { avisosUnicos, dateTime, mm, num, year } from "@/lib/format";
 import type { AreaCollection, RiskAreaDetail } from "@/lib/types";
@@ -123,25 +122,7 @@ async function Setor({ params, searchParams }: Pick<PageProps<"/setor/[id]">, "p
         ) : null}
       </div>
 
-      <section className="sr-card sr-map-card" aria-label="Mapa do setor">
-        <div className="sr-map-sm">
-          <RiskMap areas={asCollection} linkToArea={false} label="Mapa do setor de risco" />
-        </div>
-      </section>
-
-      {locais.length > 0 && (
-        <section className="sr-card" aria-labelledby="locais">
-          <h2 id="locais">Locais no setor</h2>
-          <p className="sr-muted sr-small">
-            {contagemLocais(locais)} dentro do setor ou a até 100 m dele.
-          </p>
-          <PlaceList locais={locais} />
-          <p className="sr-small sr-muted">
-            Unidades de saúde do CNES (Ministério da Saúde) e escolas do cadastro de endereços do Censo 2022 (IBGE).
-            A posição vem dessas bases e pode ter erro de alguns metros.
-          </p>
-        </section>
-      )}
+      <SetorMapa areas={asCollection} locais={locais} />
 
       <section className="sr-card" aria-labelledby="estacoes">
         <h2 id="estacoes">Estações a até 10 km</h2>

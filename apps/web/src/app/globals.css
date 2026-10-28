@@ -380,6 +380,10 @@ code {
   margin: 0;
   font-weight: 600;
 }
+.sr-popup p {
+  margin: 2px 0 0;
+  font-size: var(--sr-text-sm);
+}
 .maplibregl-popup-content {
   color: #15191e;
 }

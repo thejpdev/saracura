@@ -7,6 +7,9 @@ import { useEffect, useRef } from "react";
 import { levelColors, mapStyle } from "@/components/map-style";
 import type { AreaCollection } from "@/lib/types";
 
+/** Ponto no mapa (escola, unidade de saúde, abrigo) sobre os setores. */
+export type MapPlace = { id: string; nome: string; detalhe: string; lat: number; lon: number };
+
 type Props = {
   areas: AreaCollection;
   /** Ids visíveis (filtros da sala). Nulo mostra todos. */
@@ -20,6 +23,10 @@ type Props = {
   label?: string;
   /** Clique num setor do mapa (a lista ao lado destaca o mesmo setor). */
   onSelect?: (id: string) => void;
+  /** Locais como pinos; o em foco ganha destaque e o mapa vai até ele. */
+  places?: MapPlace[];
+  placeFocusId?: string | null;
+  onSelectPlace?: (id: string) => void;
 };
 
 export function RiskMap({
@@ -30,6 +37,9 @@ export function RiskMap({
   linkToArea = true,
   label = "Mapa das áreas de risco",
   onSelect,
+  places,
+  placeFocusId = null,
+  onSelectPlace,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -37,9 +47,13 @@ export function RiskMap({
   const visibleIdsRef = useRef(visibleIds);
   const focusIdRef = useRef(focusId);
   const onSelectRef = useRef(onSelect);
+  const onSelectPlaceRef = useRef(onSelectPlace);
+  const placeFocusRef = useRef(placeFocusId);
+  const placePopup = useRef<{ show: (p: MapPlace) => void } | null>(null);
   useEffect(() => {
     onSelectRef.current = onSelect;
-  }, [onSelect]);
+    onSelectPlaceRef.current = onSelectPlace;
+  }, [onSelect, onSelectPlace]);
 
   useEffect(() => {
     let map: MlMap | undefined;
@@ -108,12 +122,73 @@ export function RiskMap({
           filter: ["==", ["get", "id"], ""],
           paint: { "line-color": c.brand, "line-width": 4 },
         });
+        if (places?.length) {
+          m.addSource("places", {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: places.map((p) => ({
+                type: "Feature",
+                geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+                properties: { id: p.id },
+              })),
+            },
+          });
+          m.addLayer({
+            id: "places-dot",
+            type: "circle",
+            source: "places",
+            paint: {
+              "circle-radius": 6,
+              "circle-color": c.ink,
+              "circle-stroke-color": c.stroke,
+              "circle-stroke-width": 2,
+            },
+          });
+          m.addLayer({
+            id: "places-focus",
+            type: "circle",
+            source: "places",
+            filter: ["==", ["get", "id"], ""],
+            paint: {
+              "circle-radius": 9,
+              "circle-color": c.brand,
+              "circle-stroke-color": c.stroke,
+              "circle-stroke-width": 3,
+            },
+          });
+          const pinPopup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px", offset: 10 });
+          placePopup.current = {
+            show: (p) => {
+              const el = document.createElement("div");
+              el.className = "sr-popup";
+              const t = document.createElement("strong");
+              t.textContent = p.nome;
+              const d = document.createElement("p");
+              d.textContent = p.detalhe;
+              el.append(t, d);
+              pinPopup.setLngLat([p.lon, p.lat]).setDOMContent(el).addTo(m);
+            },
+          };
+          m.on("click", "places-dot", (e) => {
+            const id = String(e.features?.[0]?.properties?.id ?? "");
+            const p = places.find((x) => x.id === id);
+            if (!p) return;
+            e.preventDefault(); // o clique no pino não abre o balão do setor embaixo
+            placePopup.current?.show(p);
+            m.setFilter("places-focus", ["==", ["get", "id"], id]);
+            onSelectPlaceRef.current?.(id);
+          });
+          m.on("mouseenter", "places-dot", () => (m.getCanvas().style.cursor = "pointer"));
+          m.on("mouseleave", "places-dot", () => (m.getCanvas().style.cursor = ""));
+        }
         ready.current = true;
         applyFilter(m, visibleIdsRef.current);
         applyFocus(m, data.features, focusIdRef.current);
 
         const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" });
         m.on("click", "areas-fill", (e) => {
+          if (e.defaultPrevented) return;
           const f = e.features?.[0];
           if (!f) return;
           const p = f.properties as Record<string, string | number | null>;
@@ -160,7 +235,7 @@ export function RiskMap({
       mapRef.current = null;
       map?.remove();
     };
-  }, [areas, linkToArea]);
+  }, [areas, linkToArea, places]);
 
   // Filtros e foco mudam sem recriar o mapa.
   useEffect(() => {
@@ -171,6 +246,17 @@ export function RiskMap({
     focusIdRef.current = focusId;
     if (mapRef.current && ready.current) applyFocus(mapRef.current, areas.features, focusId, zoomToFocus);
   }, [focusId, zoomToFocus, areas]);
+
+  useEffect(() => {
+    if (placeFocusId === placeFocusRef.current) return;
+    placeFocusRef.current = placeFocusId;
+    const m = mapRef.current;
+    const p = places?.find((x) => x.id === placeFocusId);
+    if (!m || !ready.current || !p) return;
+    m.setFilter("places-focus", ["==", ["get", "id"], p.id]);
+    m.flyTo({ center: [p.lon, p.lat], zoom: Math.max(m.getZoom(), 16), duration: 600 });
+    placePopup.current?.show(p);
+  }, [placeFocusId, places]);
 
   return <div ref={container} className="sr-map" role="region" aria-label={label} />;
 }

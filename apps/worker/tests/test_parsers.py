@@ -112,7 +112,9 @@ def test_locais_cnes_e_cnefe():
 
     escolas = list(locais.parse_cnefe(fixture_bytes("cnefe_2916401.zip"), "2916401"))
     # layout real do CNEFE 2022 (conferido no arquivo de Itapetinga): só a espécie 4, estabelecimento de ensino
-    assert len(escolas) == 5 and escolas[0].nome == "Escola Municipal Clero Pedreira"
+    # "AUTO SAO JOSE" é autoescola: fica de fora
+    assert len(escolas) == 4 and escolas[0].nome == "Escola Municipal Clero Pedreira"
+    assert "Auto Sao Jose" not in {x.nome for x in escolas}
     assert escolas[0].endereco == "Rua 15 de Novembro, Clerolandia"
     assert escolas[1].endereco == "Travessa Porto Alegre, 40, Nova Itapetinga"
     assert (escolas[0].lat, escolas[0].lon) == (-15.243514, -40.225996)

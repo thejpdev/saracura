@@ -43,7 +43,15 @@ TIPOS_CNES = {
     "62": "Hospital-dia",
     "73": "Pronto atendimento (UPA)",
 }
+# Postos, UBS, policlínicas e hospitais-dia só do SUS: os particulares desses tipos são, quase sempre, clínicas.
+# Hospitais e pronto-socorros entram todos (numa emergência o particular também atende).
+SO_SUS = {"1", "2", "4", "62"}
 CNEFE_ENSINO = "4"  # COD_ESPECIE: estabelecimento de ensino
+# O CNEFE marca como "ensino" também curso livre, reforço e autoescola: não servem de referência numa emergência
+NAO_ESCOLA = re.compile(
+    r"\b(CURSOS?|REFORCO|AUTO|AUTOESCOLA|CFC|IDIOMAS?|INGLES|ESPANHOL|INFORMATICA|MUSICA|DANCA|BALLET|BALE|"
+    r"NATACAO|ACADEMIA|PREPARATORIO|CONCURSOS?|TREINAMENTOS?|CONDUTORES|EXPLICADORA|BANCA|BELEZA|ESTETICA)\b"
+)
 
 _SIGLAS = {"UBS", "USF", "UPA", "CAPS", "PSF", "ESF", "SAMU", "CEO", "APAE", "EMEF", "EMEI", "CMEI", "CEI", "II", "III"}
 _MINUSC = {"de", "da", "do", "das", "dos", "e", "a", "o", "em", "na", "no"}
@@ -102,6 +110,9 @@ def parse_cnes(zip_bytes: bytes, municipios: dict[str, str]) -> Iterator[Local]:
                 subtipo = TIPOS_CNES.get((r.get("TP_UNIDADE") or "").lstrip("0"))
                 if not ibge or not subtipo or (r.get("CO_MOTIVO_DESAB") or "").strip():
                     continue
+                tipo = (r.get("TP_UNIDADE") or "").lstrip("0")
+                if tipo in SO_SUS and (r.get("CO_AMBULATORIAL_SUS") or "").strip().upper() != "SIM":
+                    continue
                 lat_s, lon_s = r.get("NU_LATITUDE") or "", r.get("NU_LONGITUDE") or ""
                 lat, lon = _coord(lat_s), _coord(lon_s)
                 if lat is None or lon is None or not _exata(lat_s, lon_s):
@@ -131,6 +142,8 @@ def parse_cnefe(zip_bytes: bytes, ibge: str) -> Iterator[Local]:
         # sem número: NUM_ENDERECO = 0 e DSC_MODIFICADOR = SN; DSC_LOCALIDADE é o bairro
         endereco = ", ".join(x for x in (rua, r.get("NUM_ENDERECO"), r.get("DSC_LOCALIDADE")) if x and x != "0") or None
         nome_escola = r.get("DSC_ESTABELECIMENTO") or "Escola"
+        if NAO_ESCOLA.search(nome_escola.upper()):
+            continue
         yield Local("escola", None, nome_bonito(nome_escola), nome_bonito(endereco) if endereco else None, "cnefe",
                     f"{r.get('COD_UNICO_ENDERECO')}:{nome_escola}", ibge, lat, lon)
 

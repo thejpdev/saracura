@@ -4,9 +4,8 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ORG_COOKIE, adminClient, getMyOrgs, requireUser, siteUrl, userClient } from "@/lib/auth";
-import { parseLatLon } from "@/lib/format";
 import { friendlyError } from "@/lib/painel";
-import type { MemberRole } from "@/lib/types";
+import type { MemberRole, PlaceHit } from "@/lib/types";
 
 export type ActionState = { erro?: string; aviso?: string } | null;
 
@@ -211,8 +210,10 @@ export async function salvarContato(_: ActionState, form: FormData): Promise<Act
 
 export async function salvarLocal(_: ActionState, form: FormData): Promise<ActionState> {
   const id = String(form.get("id") ?? "");
-  const pos = parseLatLon(String(form.get("posicao") ?? ""));
-  if (!pos) return { erro: "Cole a localização do Google Maps (ex.: -15.2471, -40.2570)." };
+  const lat = numero(form.get("lat"));
+  const lon = numero(form.get("lon"));
+  if (lat == null || lon == null || Number.isNaN(lat) || Number.isNaN(lon))
+    return { erro: "Escolha onde fica o local: busque pelo nome ou endereço, ou use “Estou no local”." };
   const capacidade = numero(form.get("capacidade"));
   if (Number.isNaN(capacidade)) return { erro: "Use só números na capacidade (pessoas)." };
   const { error } = await call(
@@ -222,8 +223,8 @@ export async function salvarLocal(_: ActionState, form: FormData): Promise<Actio
       p_id: id || null,
       p_tipo: String(form.get("tipo") ?? ""),
       p_nome: String(form.get("nome") ?? ""),
-      p_lat: pos.lat,
-      p_lon: pos.lon,
+      p_lat: lat,
+      p_lon: lon,
       p_subtipo: String(form.get("subtipo") ?? ""),
       p_endereco: String(form.get("endereco") ?? ""),
       p_capacidade: capacidade == null ? null : Math.round(capacidade),
@@ -233,6 +234,16 @@ export async function salvarLocal(_: ActionState, form: FormData): Promise<Actio
   if (error) return { erro: friendlyError(error) };
   revalidatePath("/painel", "layout");
   return { aviso: id ? "Local atualizado." : "Local cadastrado." };
+}
+
+/** Escolas e unidades de saúde dos municípios do cliente, pelo nome (cadastro de local a partir de um que já existe). */
+export async function buscarLocais(org: string, q: string): Promise<PlaceHit[]> {
+  const { data, error } = await call("search_places", { p_org: org, p_q: q.slice(0, 120) }, "/painel/locais");
+  if (error) {
+    console.error("search_places:", error.message);
+    return [];
+  }
+  return (data ?? []) as PlaceHit[];
 }
 
 export async function apagarLocal(form: FormData) {

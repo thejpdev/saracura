@@ -16,6 +16,7 @@ export function levelColors() {
     alerta: v("--sr-level-alerta-bg"),
     alerta_maximo: v("--sr-level-maximo-bg"),
     brand: v("--sr-brand-500"),
+    ink: v("--sr-text"),
     stroke: v("--sr-surface"),
   };
 }
