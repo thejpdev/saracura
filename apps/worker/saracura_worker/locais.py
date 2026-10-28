@@ -178,6 +178,11 @@ def gravar(conn: psycopg.Connection, origem: str, ibges: Iterable[str], locais: 
             on conflict (origem, origem_id) do update
               set ibge_code = excluded.ibge_code, tipo = excluded.tipo, subtipo = excluded.subtipo,
                   nome = excluded.nome, endereco = excluded.endereco, geom = excluded.geom
+              -- recarga mensal: só regrava o que mudou (cada regravação ocupa espaço até o vacuum)
+              where (exposed_assets.ibge_code, exposed_assets.tipo, exposed_assets.subtipo, exposed_assets.nome,
+                     exposed_assets.endereco, st_astext(exposed_assets.geom))
+                    is distinct from (excluded.ibge_code, excluded.tipo, excluded.subtipo, excluded.nome,
+                                      excluded.endereco, st_astext(excluded.geom))
         """, (origem,))
         n = cur.rowcount
         cur.execute("""

@@ -836,3 +836,58 @@ begin
   if tarde <> 6 then raise exception 'chuva prevista: tarde de amanhã com % mm', tarde; end if;
   raise notice 'chuva prevista: ok';
 end $$;
+
+-- Espaço do banco (migration 30): histórico por hora só com a janela de 1 h, total por dia, retenção e
+-- auditoria sem as cargas automáticas
+do $$
+declare
+  h timestamptz := date_trunc('hour', now()) - interval '3 hours';
+  n int;
+  j jsonb;
+begin
+  insert into stations (id, provedor, codigo, nome) values ('00000000-0000-0000-0000-0000000000b3', 'cemaden', 'espaco', 'Teste espaço');
+  insert into observations (station_id, variavel, ts, valor) values
+    ('00000000-0000-0000-0000-0000000000b3', 'chuva_acum_24h', h + interval '10 minutes', 8),
+    ('00000000-0000-0000-0000-0000000000b3', 'chuva_acum_1h',  h + interval '70 minutes', 2.5),
+    ('00000000-0000-0000-0000-0000000000b3', 'chuva_acum_24h', h + interval '70 minutes', 10.5),
+    ('00000000-0000-0000-0000-0000000000b3', 'chuva_acum_96h', now() - interval '30 hours', 1);
+  perform rollup_hourly(h, now() + interval '1 hour');
+  if exists (select 1 from obs_hourly where station_id = '00000000-0000-0000-0000-0000000000b3'
+                                        and variavel <> 'chuva_acum_1h') then
+    raise exception 'espaço: histórico por hora guardou janela que não é a de 1 h';
+  end if;
+  if (select ultimo from obs_hourly where station_id = '00000000-0000-0000-0000-0000000000b3' and hora = h) <> 0
+     or (select ultimo from obs_hourly where station_id = '00000000-0000-0000-0000-0000000000b3'
+                                         and hora = h + interval '1 hour') <> 2.5 then
+    raise exception 'espaço: hora sem a janela de 1 h deveria ser 0 e a outra 2,5 mm';
+  end if;
+
+  perform rollup_daily((now() at time zone 'America/Sao_Paulo')::date - 1, (now() at time zone 'America/Sao_Paulo')::date);
+  select sum(horas) into n from obs_daily where station_id = '00000000-0000-0000-0000-0000000000b3';
+  if n <> 2 or (select sum(mm) from obs_daily where station_id = '00000000-0000-0000-0000-0000000000b3') <> 2.5 then
+    raise exception 'espaço: total por dia errado (horas %)', n;
+  end if;
+
+  set local role anon;
+  j := rain_history(p_ibge => '3303906', p_de => now() - interval '20 days', p_resolucao => 'hora');
+  reset role;
+  if j ->> 'resolucao' <> 'dia' or jsonb_array_length(j -> 'pontos') < 20 then
+    raise exception 'espaço: período de 20 dias deveria sair por dia: %', j ->> 'resolucao';
+  end if;
+
+  j := private.aplicar_retencao();
+  if (j ->> 'brutas_janelas')::int < 1
+     or exists (select 1 from observations where variavel like 'chuva_acum_%' and ts < now() - interval '1 day') then
+    raise exception 'espaço: retenção não tirou as janelas antigas: %', j;
+  end if;
+
+  -- o worker não tem usuário
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+  select count(*) into n from audit_log;
+  insert into exposed_assets (ibge_code, tipo, nome, origem, origem_id, geom)
+  values ('3303906', 'escola', 'Escola carga', 'teste', 'espaco-1', st_setsrid(st_makepoint(-43.2, -22.5), 4326));
+  if (select count(*) from audit_log) <> n then raise exception 'espaço: carga automática entrou na auditoria'; end if;
+  delete from exposed_assets where origem = 'teste' and origem_id = 'espaco-1';
+  raise notice 'espaço do banco: ok';
+end $$;

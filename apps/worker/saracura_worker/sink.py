@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import json
+import logging
+import time
 from collections.abc import Sequence
 from datetime import datetime
 
 import psycopg
 
 from .models import ExternalAlert, Observation, Reading, RiskAreaRecord, StationRef
+
+log = logging.getLogger("saracura.sink")
+
+RETENCAO_S = 3600
 
 
 def upsert_stations(conn: psycopg.Connection, stations: Sequence[StationRef]) -> dict[tuple[str, str], str]:
@@ -200,13 +206,32 @@ def last_hash(conn: psycopg.Connection, source_id: str) -> str | None:
         return row[0] if row else None
 
 
+_retencao_em = -RETENCAO_S
+
+
+def _retencao(cur: psycopg.Cursor) -> None:
+    """Apaga leituras velhas uma vez por hora: o banco fica abaixo do limite do plano grátis."""
+    global _retencao_em
+    if time.monotonic() - _retencao_em < RETENCAO_S:
+        return
+    _retencao_em = time.monotonic()
+    cur.execute("select private.aplicar_retencao()")
+    log.info("retenção: %s", cur.fetchone()[0])
+
+
 def refresh_state(conn: psycopg.Connection) -> None:
     """Recalcula o "estado atual" que as telas leem. Chamado depois de cada rodada de coleta."""
     with conn.cursor() as cur:
         cur.execute("select refresh_station_latest()")
         cur.execute("select refresh_area_metrics()")
-        # Histórico horário permanente (as leituras brutas expiram); refaz as últimas horas a cada rodada.
+        # Histórico por hora (as leituras brutas expiram); refaz as últimas horas a cada rodada.
         cur.execute("select rollup_hourly(date_trunc('hour', now()) - interval '3 hours', now() + interval '1 hour')")
+        # Total por dia de ontem e hoje e retenção (migration 30): só roda se a migration já foi aplicada.
+        cur.execute("select to_regprocedure('rollup_daily(date, date)') is not null")
+        if cur.fetchone()[0]:
+            cur.execute("""select rollup_daily((now() at time zone 'America/Sao_Paulo')::date - 1,
+                                              (now() at time zone 'America/Sao_Paulo')::date)""")
+            _retencao(cur)
         # "Acontecendo agora" (migration 15): só roda se a migration já foi aplicada no banco.
         cur.execute("select to_regprocedure('record_public_events()') is not null")
         if cur.fetchone()[0]:

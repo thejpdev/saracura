@@ -297,3 +297,22 @@ def test_chuva_prevista_ecmwf(conn, monkeypatch):
     pedidos.clear()
     chuva_prevista.coletar(conn, fetcher=fetcher, forcar=True, agora=agora)
     assert not any(p.endswith(".grib2") for p in pedidos)
+
+
+def test_locais_recarga_sem_mudanca_nao_regrava(conn):
+    from saracura_worker import locais
+
+    with conn.cursor() as cur:
+        cur.execute("insert into municipalities (ibge_code, nome, uf, slug) values "
+                    "('2916401', 'Itapetinga', 'BA', 'itapetinga-ba') on conflict do nothing")
+        cur.execute("delete from exposed_assets where origem = 'cnes'")
+    loc = locais.Local(tipo="saude", subtipo=None, nome="UBS Centro", endereco=None, origem="cnes",
+                       origem_id="r1", ibge_code="2916401", lat=-15.25, lon=-40.25)
+    # a tabela temporária de cada carga some no commit, como no worker
+    assert locais.gravar(conn, "cnes", ["2916401"], [loc]) == 1
+    conn.commit()
+    assert locais.gravar(conn, "cnes", ["2916401"], [loc]) == 0
+    conn.commit()
+    loc.nome = "UBS Centro Novo"
+    assert locais.gravar(conn, "cnes", ["2916401"], [loc]) == 1
+    conn.commit()
