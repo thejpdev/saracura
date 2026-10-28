@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { KindIcon } from "@/components/kind-icon";
 import { LevelBadge } from "@/components/level-badge";
 import { PlaceForm } from "@/components/place-form";
+import { PlaceImport } from "@/components/place-import";
 import { TIPO_LOCAL } from "@/components/place-list";
 import { dateTime, num } from "@/lib/format";
 import { painelContext, rpc } from "@/lib/painel";
@@ -23,14 +24,14 @@ export default function LocaisPage() {
   );
 }
 
-/** "No setor de inundação" / "A menos de 100 m de um setor de deslizamento" / "Fora dos setores mapeados" */
+/** "No setor de inundação" / "A 320 m do setor de deslizamento" / "Longe dos setores mapeados" */
 function SetorDoLocal({ p }: { p: Proprio }) {
-  if (!p.setor) return <span className="sr-chip">Fora dos setores mapeados</span>;
+  if (!p.setor) return <span className="sr-chip">Fora dos setores mapeados (a mais de {p.raio_m} m)</span>;
   const tipo = (p.setor.tipologia ?? "risco").toLowerCase();
   return (
     <>
       <span className="sr-small sr-muted">
-        {p.setor.dentro ? "No setor de " : "Perto do setor de "}
+        {p.setor.dentro ? "No setor de " : `A ${num(p.setor.distancia_m)} m do setor de `}
         <Link href={`/setor/${p.setor.id}`}>{tipo}</Link>
       </span>
       <LevelBadge level={p.setor.nivel} />
@@ -50,36 +51,53 @@ async function Locais() {
     );
   const municipios = c.publicos.map((m) => ({ nome: m.municipio, uf: m.uf }));
   const vagas = c.proprios.filter((p) => p.tipo === "abrigo").reduce((s, p) => s + (p.capacidade ?? 0), 0);
+  const emRisco = c.proprios.filter((p) => p.setor && p.setor.nivel !== "normal").length;
+  const perto = c.proprios.filter((p) => p.setor).length;
 
   return (
     <>
       <header className="sr-painel-head">
         <div>
           <p className="sr-eyebrow">Locais monitorados</p>
-          <h1>Locais e abrigos</h1>
+          <h1>{c.empresa ? "Ativos e locais" : "Locais e abrigos"}</h1>
           <p className="sr-muted">
-            Abrigos e locais importantes da sua equipe. Quando o setor de um deles sobe de nível, ele aparece na sala de
-            situação e no e-mail de aviso. Só a equipe vê estes locais.
+            {c.empresa
+              ? "Fábricas, lojas, centros de distribuição e outros ativos da empresa. Um ativo conta para um setor de risco quando está dentro dele ou a até 500 m; quando esse setor sobe de nível, o ativo aparece na sala de situação e no e-mail de aviso. Só a sua equipe vê."
+              : "Abrigos e locais importantes da sua equipe. Quando o setor de um deles sobe de nível, ele aparece na sala de situação e no e-mail de aviso. Só a equipe vê estes locais."}
           </p>
         </div>
       </header>
 
       {c.pode_editar && (
-        <details className="sr-add" open={c.proprios.length === 0 || undefined}>
-          <summary className="sr-button">＋ Cadastrar local</summary>
-          <div className="sr-add-panel">
-            <h2>Novo local</h2>
-            <PlaceForm orgId={org.id} municipios={municipios} />
-          </div>
-        </details>
+        <div className="sr-add-row">
+          <details className="sr-add" open={c.proprios.length === 0 || undefined}>
+            <summary className="sr-button">＋ {c.empresa ? "Cadastrar ativo" : "Cadastrar local"}</summary>
+            <div className="sr-add-panel">
+              <h2>{c.empresa ? "Novo ativo" : "Novo local"}</h2>
+              <PlaceForm orgId={org.id} municipios={municipios} empresa={c.empresa} />
+            </div>
+          </details>
+          <details className="sr-add">
+            <summary className="sr-button sr-button-ghost">Importar planilha</summary>
+            <div className="sr-add-panel">
+              <h2>Importar de uma planilha</h2>
+              <PlaceImport orgId={org.id} empresa={c.empresa} />
+            </div>
+          </details>
+        </div>
       )}
 
       <section className="sr-card sr-list-card" aria-labelledby="proprios">
         <div className="sr-list-head">
           <h2 id="proprios">
-            Locais da equipe <span className="sr-count">{c.proprios.length}</span>
+            {c.empresa ? "Ativos e locais da empresa" : "Locais da equipe"} <span className="sr-count">{c.proprios.length}</span>
           </h2>
           {vagas > 0 && <span className="sr-chip">{num(vagas)} vagas em abrigos</span>}
+          {perto > 0 && (
+            <span className="sr-chip">
+              {num(perto)} perto de setor de risco{emRisco > 0 && `, ${num(emRisco)} em atenção ou acima agora`}
+            </span>
+          )}
         </div>
         {c.proprios.length === 0 ? (
           <p className="sr-list-empty">
@@ -118,7 +136,7 @@ async function Locais() {
                         <span className="sr-row-edit">Editar</span>
                       </summary>
                       <div className="sr-row-panel">
-                        <PlaceForm orgId={org.id} municipios={municipios} place={p} />
+                        <PlaceForm orgId={org.id} municipios={municipios} place={p} empresa={c.empresa} />
                         <form action={apagarLocal} className="sr-row-danger">
                           <input type="hidden" name="org" value={org.id} />
                           <input type="hidden" name="id" value={p.id} />

@@ -3730,3 +3730,108 @@
     animation: none;
   }
 }
+
+/* Cadastrar e importar lado a lado; o que abre ocupa a linha toda */
+.sr-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-2);
+  align-items: flex-start;
+}
+.sr-add-row > .sr-add[open] {
+  flex-basis: 100%;
+  order: -1;
+}
+
+/* Importação de planilha */
+.sr-import {
+  display: grid;
+  gap: var(--sr-space-3);
+  margin-top: var(--sr-space-2);
+}
+.sr-import p {
+  margin: 0;
+}
+.sr-import-src {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-3);
+  align-items: center;
+}
+.sr-import-src label {
+  cursor: pointer;
+}
+.sr-import-text {
+  width: 100%;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-bg, transparent);
+  color: var(--sr-text);
+  font: 0.85rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sr-import-preview {
+  display: grid;
+  gap: var(--sr-space-3);
+  justify-items: start;
+}
+.sr-import-preview .sr-table-wrap {
+  width: 100%;
+}
+.sr-import-erros ul {
+  margin: var(--sr-space-1) 0 0;
+  padding-left: var(--sr-space-6);
+}
+
+/* Histórico de desastres (página do município) */
+.sr-history h3 {
+  margin: var(--sr-space-6) 0 var(--sr-space-3);
+  font-size: var(--sr-text-md);
+}
+.sr-history .sr-kpis {
+  margin-top: var(--sr-space-4);
+}
+.sr-history-grid {
+  display: grid;
+  gap: var(--sr-space-8, 32px);
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+.sr-history-grid > div > p {
+  margin: 0 0 var(--sr-space-3);
+}
+.sr-months {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  height: 140px;
+  align-items: end;
+}
+.sr-months li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  align-items: end;
+  justify-items: center;
+  gap: 4px;
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-month-bar {
+  width: 100%;
+  max-width: 28px;
+  background: var(--sr-brand-500);
+  border-radius: 4px 4px 0 0;
+}
+.sr-months li:hover .sr-month-bar {
+  background: var(--sr-brand-700);
+}
+.sr-month-n {
+  font-size: var(--sr-text-sm);
+  font-weight: 600;
+}
+.sr-month-label {
+  font-size: 0.75rem;
+  color: var(--sr-text-muted);
+}

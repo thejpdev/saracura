@@ -710,3 +710,59 @@ begin
   update stations set geom_precisao = 'exata' where id = '00000000-0000-0000-0000-0000000000b2';
   raise notice 'rios no mapa: ok';
 end $$;
+
+-- Migration 25: ativos de empresa (500 m, município novo entra na lista, importação)
+insert into organizations (id, nome, kind, slug) values
+  ('00000000-0000-0000-0000-00000000d003', 'Empresa Exemplo', 'empresa', 'empresa-exemplo');
+insert into memberships (org_id, user_id, role) values
+  ('00000000-0000-0000-0000-00000000d003', '00000000-0000-0000-0000-00000000c001', 'admin');
+do $$
+declare v jsonb; r jsonb; ativo uuid;
+begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', true);
+  -- ~300 m da borda do setor a1: conta para ativo (500 m), não contaria para abrigo (100 m)
+  ativo := save_place('00000000-0000-0000-0000-00000000d003', null, 'ativo_empresa', 'Galpão Centro', -22.51, -43.1731,
+                      'Centro de distribuição');
+  if not exists (select 1 from org_municipalities where org_id = '00000000-0000-0000-0000-00000000d003'
+                 and ibge_code = '3303906') then
+    raise exception 'empresa: município não entrou na lista';
+  end if;
+  v := org_places('00000000-0000-0000-0000-00000000d003');
+  if not (v ->> 'empresa')::boolean or v -> 'proprios' -> 0 -> 'setor' ->> 'id' <> '00000000-0000-0000-0000-0000000000a1'
+     or (v -> 'proprios' -> 0 -> 'setor' ->> 'distancia_m')::int not between 200 and 400 then
+    raise exception 'ativo sem setor a 500 m: %', v -> 'proprios' -> 0;
+  end if;
+  if not exists (select 1 from private.places_near(array['00000000-0000-0000-0000-0000000000a1'::uuid],
+                                                   '00000000-0000-0000-0000-00000000d003') p where p.id = ativo) then
+    raise exception 'ativo fora de places_near';
+  end if;
+  -- prefeitura continua presa aos próprios municípios
+  begin
+    perform save_place('00000000-0000-0000-0000-00000000d001', null, 'abrigo', 'Fora', -29.98, -50.18);
+    raise exception 'prefeitura cadastrou fora dos municípios';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like 'Município fora%' then raise; end if;
+  end;
+  -- importação: uma nova em outro município, uma repetida, uma sem número, uma fora do Brasil
+  r := import_places('00000000-0000-0000-0000-00000000d003', jsonb_build_array(
+         jsonb_build_object('linha', 2, 'nome', 'Loja Praia', 'lat', '-29.98', 'lon', '-50.18', 'subtipo', 'Loja'),
+         jsonb_build_object('linha', 3, 'nome', 'galpão centro', 'lat', '-22.51', 'lon', '-43.1731'),
+         jsonb_build_object('linha', 4, 'nome', 'Sem número', 'lat', 'abc', 'lon', '-43.1'),
+         jsonb_build_object('linha', 5, 'nome', 'No mar', 'lat', '-10', 'lon', '-30')));
+  if (r ->> 'criados')::int <> 1 or (r ->> 'repetidos')::int <> 1 or jsonb_array_length(r -> 'erros') <> 2 then
+    raise exception 'import_places: %', r;
+  end if;
+  if not exists (select 1 from org_municipalities where org_id = '00000000-0000-0000-0000-00000000d003'
+                 and ibge_code = '4321600') then
+    raise exception 'importação: município novo não entrou';
+  end if;
+  -- quem só lê não importa
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', true);
+  begin
+    perform import_places('00000000-0000-0000-0000-00000000d003', '[{"nome":"x","lat":"-22.5","lon":"-43.1"}]');
+    raise exception 'import_places sem permissão passou';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like 'Só admin%' then raise; end if;
+  end;
+  raise notice 'ativos de empresa: ok';
+end $$;
