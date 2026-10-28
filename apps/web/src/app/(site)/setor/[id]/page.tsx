@@ -12,7 +12,7 @@ import { RainSpark } from "@/components/rain-chart";
 import { RainGauges } from "@/components/rain-gauges";
 import { RainSection } from "@/components/rain-section";
 import { getRainHistory, getRiskArea, isConfigured } from "@/lib/data";
-import { dateTime, mm, num, year } from "@/lib/format";
+import { avisosUnicos, dateTime, mm, num, year } from "@/lib/format";
 import type { AreaCollection, RiskAreaDetail } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/setor/[id]">) {
@@ -223,7 +223,7 @@ async function Setor({ params, searchParams }: Pick<PageProps<"/setor/[id]">, "p
 
 function why(a: RiskAreaDetail) {
   const items: string[] = [];
-  for (const av of a.avisos) items.push(`Aviso do ${av.provedor.toUpperCase()}: ${av.evento ?? "aviso"} (${LEVEL_META[av.severidade].label.toLowerCase()}) até ${dateTime(av.fim)}.`);
+  for (const av of avisosUnicos(a.avisos)) items.push(`Aviso do ${av.provedor.toUpperCase()}: ${av.evento ?? "aviso"} (${LEVEL_META[av.severidade].label.toLowerCase()}) até ${dateTime(av.fim)}.`);
   if (a.nivel_chuva !== "normal")
     items.push(`Chuva medida perto do setor está no nível ${LEVEL_META[a.nivel_chuva].label.toLowerCase()}: ${mm(a.chuva?.chuva_72h)} em 72 h.`);
   if (items.length === 0)

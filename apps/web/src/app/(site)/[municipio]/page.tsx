@@ -14,7 +14,7 @@ import { RiskTypeBars } from "@/components/risk-type-bars";
 import { RiverForecastSection } from "@/components/river-section";
 import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getMunicipality, getMunicipalityStations, getSnapshot, isConfigured } from "@/lib/data";
-import { compact, dateTime, mm, num, pct, year } from "@/lib/format";
+import { avisosUnicos, compact, dateTime, mm, num, pct, year } from "@/lib/format";
 import type { Snapshot, StationNow } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/[municipio]">) {
@@ -48,6 +48,7 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
     getMunicipalityStations(m.ibge_code),
   ]);
   if (!s) return <NotConfigured />;
+  const avisos = avisosUnicos(s.avisos_ativos);
 
   const level: AlertLevel = s.nivel ?? "normal";
   const emNivel = s.em_nivel ?? s.sob_aviso;
@@ -89,7 +90,7 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
           <p className="sr-status-hint">{LEVEL_HINT[level]}</p>
         </div>
         <ul className="sr-reasons">
-          {reasons(s, stations).map((r) => (
+          {reasons(s, avisos, stations).map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
@@ -179,11 +180,11 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
 
         <section className="sr-card" aria-labelledby="avisos">
           <h2 id="avisos">Avisos em vigor</h2>
-          {s.avisos_ativos.length === 0 ? (
+          {avisos.length === 0 ? (
             <p className="sr-muted">Nenhum aviso meteorológico vigente para o município.</p>
           ) : (
             <ul className="sr-list">
-              {s.avisos_ativos.map((a) => (
+              {avisos.map((a) => (
                 <li key={a.id}>
                   <LevelBadge level={a.severidade} /> <strong>{a.evento ?? "Aviso"}</strong>
                   <span className="sr-muted">
@@ -222,9 +223,9 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
 }
 
 /** Por que o município está neste nível, em frases curtas. */
-function reasons(s: Snapshot, stations: StationNow[]): string[] {
+function reasons(s: Snapshot, avisos: Snapshot["avisos_ativos"], stations: StationNow[]): string[] {
   const out: string[] = [];
-  for (const a of s.avisos_ativos) out.push(`Aviso do ${a.provedor.toUpperCase()}: ${a.evento ?? "aviso"} até ${dateTime(a.fim)}.`);
+  for (const a of avisos) out.push(`Aviso do ${a.provedor.toUpperCase()}: ${a.evento ?? "aviso"} até ${dateTime(a.fim)}.`);
   // Estação que define o nível pela chuva: a de nível mais alto; no empate, a de mais chuva em 72 h.
   const wettest = stations
     .filter((x) => !x.suspeita && (x.chuva_24h != null || x.chuva_72h != null))
