@@ -8,6 +8,7 @@
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
+  saracura-worker desastres               recarrega agora o histórico de desastres (Atlas Digital, MIDR)
 
 Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
 """
@@ -25,7 +26,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import ana, catalog, locais, notify, previsao, sink
+from . import ana, catalog, desastres, locais, notify, previsao, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -91,6 +92,7 @@ def main() -> None:
     sub.add_parser("ana-estacoes", help="cadastra o inventário da ANA e escolhe as estações a coletar")
     sub.add_parser("previsao", help="busca agora a previsão do INMET dos municípios dos clientes")
     sub.add_parser("locais", help="carrega agora escolas (IBGE) e unidades de saúde (CNES) dos municípios dos clientes")
+    sub.add_parser("desastres", help="recarrega agora o histórico de desastres do Atlas Digital (MIDR)")
     p_sync = sub.add_parser("sync-catalog")
     p_sync.add_argument("--force", action="store_true", help="sobrescreve edições feitas pela tela de admin")
     args = parser.parse_args()
@@ -128,6 +130,9 @@ def main() -> None:
     elif args.cmd == "locais":
         with _connect() as conn:
             print(json.dumps(locais.coletar(conn, forcar=True), ensure_ascii=False))
+    elif args.cmd == "desastres":
+        with _connect() as conn:
+            print(json.dumps(desastres.coletar(conn, forcar=True), ensure_ascii=False))
     elif args.cmd == "sync-catalog":
         with _connect() as conn:
             print("fontes criadas/atualizadas:", catalog.sync(conn, force=args.force) or "nenhuma")
@@ -149,6 +154,11 @@ def main() -> None:
                         locais.coletar(conn)
                     except Exception:  # idem para escolas e unidades de saúde
                         locais.log.exception("carga de locais falhou")
+                        conn.rollback()
+                    try:
+                        desastres.coletar(conn)
+                    except Exception:  # idem para o histórico de desastres
+                        desastres.log.exception("carga do Atlas de desastres falhou")
                         conn.rollback()
                     notify.send_pending(conn)
             except psycopg.Error:

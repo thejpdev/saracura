@@ -4,6 +4,7 @@ import type {
   AreaCollection,
   AreaPlace,
   AreaRow,
+  DisasterHistory,
   Forecast,
   Municipality,
   MunicipalityHit,
@@ -311,4 +312,19 @@ export async function getAreaPlaces(id: string): Promise<AreaPlace[]> {
     return [];
   }
   return (data ?? []) as AreaPlace[];
+}
+
+/** Histórico de desastres do município (Atlas Digital, MIDR). Muda uma vez por ano: cache de horas. */
+export async function getDisasters(ibge: string): Promise<DisasterHistory | null> {
+  "use cache";
+  cacheLife("hours");
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("municipality_disasters", { p_ibge: ibge });
+  if (error) {
+    // Antes da migration 26 a função não existe: a página segue sem o histórico.
+    console.error(`desastres ${ibge}: ${error.message}`);
+    return null;
+  }
+  return data as DisasterHistory;
 }

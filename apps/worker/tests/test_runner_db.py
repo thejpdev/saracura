@@ -199,3 +199,24 @@ def test_locais_cnes_cnefe(conn):
     locais._tentado_em.clear()
     assert locais.coletar(conn, fetcher=fetch, ibges=["2916401"])["municipios"] == 0
     assert len(fetch.calls) == calls
+
+
+def test_desastres_atlas(conn):
+    from saracura_worker import desastres
+
+    with conn.cursor() as cur:
+        cur.execute("insert into municipalities (ibge_code, nome, uf, slug) values "
+                    "('3303906', 'Petrópolis', 'RJ', 'petropolis-rj') on conflict do nothing")
+    conn.commit()
+    lidos = list(desastres.parse_atlas(fixture_bytes("atlas_amostra.csv")))
+    # a linha vazia sai; Salto Veloso (SC) é lido, mas não entra no banco sem o município cadastrado
+    assert [d.ibge_code for d in lidos].count("3303906") == 3 and len(lidos) == 4
+    assert desastres.gravar(conn, lidos) == 3
+    conn.commit()
+    with conn.cursor() as cur:
+        cur.execute("select municipality_disasters('3303906')")
+        r = cur.fetchone()[0]
+    assert r["total"] == 3 and len(r["por_mes"]) == 12 and len(r["eventos"]) == 3
+    assert r["eventos"][0]["data"] >= r["eventos"][-1]["data"]
+    pagina = '<a href="/arquivos/2026/BD_Atlas_1991_2025_v1.1_2026.08.06_Consolidado.csv">CSV</a>'
+    assert desastres.link_csv(pagina).endswith("/arquivos/2026/BD_Atlas_1991_2025_v1.1_2026.08.06_Consolidado.csv")
