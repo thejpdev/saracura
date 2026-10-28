@@ -2779,6 +2779,13 @@
 .sr-forecast-rain {
   font-weight: 700;
 }
+.sr-forecast-mm {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sr-forecast-total {
+  margin: var(--sr-space-2) 0 0;
+}
 .sr-forecast-item.is-sem {
   border-left-color: var(--sr-border);
 }

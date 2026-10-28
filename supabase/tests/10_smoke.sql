@@ -809,3 +809,29 @@ begin
   if evaluate_river_alerts() <> 0 then raise exception 'rio: cota nova gerou evento'; end if;
   raise notice 'rios por e-mail: ok';
 end $$;
+
+-- Chuva prevista em mm (migration 28): 1 mm por hora a partir de uma rodada de 3 h atrás
+do $$
+declare
+  j jsonb;
+  amanha date := (now() at time zone 'America/Sao_Paulo')::date + 1;
+  tarde numeric;
+begin
+  insert into rain_forecast (ibge_code, rodada, acum_mm)
+  select '3303906', date_trunc('hour', now()) - interval '3 hours', array_agg(k * 3.0 order by k)
+  from generate_series(0, 48) k
+  on conflict (ibge_code) do update set rodada = excluded.rodada, acum_mm = excluded.acum_mm;
+  insert into forecasts (ibge_code, dia, periodo, resumo, chuva)
+  values ('3303906', amanha, 'tarde', 'Chuva', 'chuva')
+  on conflict (ibge_code, dia, periodo) do update set chuva = 'chuva';
+  set local role anon;
+  j := municipality_forecast('3303906');
+  reset role;
+  if (j -> 'mm' ->> 'h24')::numeric not between 23.9 and 24.1 or (j -> 'mm' ->> 'h72')::numeric not between 71.9 and 72.1 then
+    raise exception 'chuva prevista: totais errados: %', j -> 'mm';
+  end if;
+  select (p ->> 'mm')::numeric into tarde from jsonb_array_elements(j -> 'periodos') p
+   where p ->> 'dia' = amanha::text and p ->> 'periodo' = 'tarde';
+  if tarde <> 6 then raise exception 'chuva prevista: tarde de amanhã com % mm', tarde; end if;
+  raise notice 'chuva prevista: ok';
+end $$;
