@@ -6,6 +6,7 @@ Roda só quando SARACURA_TEST_DATABASE_URL aponta para um banco descartável
 
 from __future__ import annotations
 
+import json
 import os
 
 import psycopg
@@ -220,3 +221,79 @@ def test_desastres_atlas(conn):
     assert r["eventos"][0]["data"] >= r["eventos"][-1]["data"]
     pagina = '<a href="/arquivos/2026/BD_Atlas_1991_2025_v1.1_2026.08.06_Consolidado.csv">CSV</a>'
     assert desastres.link_csv(pagina).endswith("/arquivos/2026/BD_Atlas_1991_2025_v1.1_2026.08.06_Consolidado.csv")
+
+
+def _grib_chuva(mm: float) -> bytes:
+    """Campo de chuva acumulada pequeno (5 x 8 pontos de 0,25°, de -20 a -21 e -45 a -43,25) com mm por toda parte."""
+    import eccodes
+    import numpy as np
+
+    h = eccodes.codes_grib_new_from_samples("regular_ll_sfc_grib2")
+    try:
+        for k, v in [("Ni", 8), ("Nj", 5), ("latitudeOfFirstGridPointInDegrees", -20.0),
+                     ("longitudeOfFirstGridPointInDegrees", -45.0), ("latitudeOfLastGridPointInDegrees", -21.0),
+                     ("longitudeOfLastGridPointInDegrees", -43.25), ("iDirectionIncrementInDegrees", 0.25),
+                     ("jDirectionIncrementInDegrees", 0.25)]:
+            eccodes.codes_set(h, k, v)
+        valores = np.full(40, mm / 1000.0)
+        valores[7] = 1.0  # um ponto fora do município (-20, -43,25) com chuva absurda: não pode entrar na média
+        eccodes.codes_set_values(h, valores)
+        return eccodes.codes_get_message(h)
+    finally:
+        eccodes.codes_release(h)
+
+
+def test_chuva_prevista_ecmwf(conn, monkeypatch):
+    from datetime import UTC, datetime
+
+    pytest.importorskip("eccodes")
+    from saracura_worker import chuva_prevista
+
+    monkeypatch.setattr(chuva_prevista, "HORIZONTE_H", 6)
+    with conn.cursor() as cur:
+        # município quadrado de -20,4 a -20,6 e -44,6 a -44,4: um ponto da grade dentro (-20,5, -44,5)
+        cur.execute("insert into municipalities (ibge_code, nome, uf, slug, geom) values "
+                    "('3100000', 'Teste', 'MG', 'teste-mg', "
+                    "st_multi(st_makeenvelope(-44.6, -20.6, -44.4, -20.4, 4326))) on conflict do nothing")
+        cur.execute("insert into organizations (id, nome, kind, slug) values "
+                    "('00000000-0000-0000-0000-0000000000a3', 'DC Teste', 'prefeitura', 'dc-teste') "
+                    "on conflict do nothing")
+        cur.execute("insert into org_municipalities values ('00000000-0000-0000-0000-0000000000a3', '3100000') "
+                    "on conflict do nothing")
+        cur.execute("delete from org_municipalities where ibge_code <> '3100000'")
+        cur.execute("delete from rain_forecast")
+    conn.commit()
+
+    gribs = {3: _grib_chuva(2.0), 6: _grib_chuva(5.0)}
+    pedidos: list[str] = []
+
+    def fetcher(url, **kw):
+        from saracura_worker.http import FetchError, RawResponse
+
+        pedidos.append(url)
+        if "/20261028/12z/" in url:  # a rodada das 12 UTC ainda não saiu
+            raise FetchError(url, "HTTP 404", 404)
+        passo = int(url.rsplit("-", 3)[-3].removesuffix("h"))
+        if url.endswith(".index"):
+            linhas = [json.dumps({"param": "2t", "_offset": 0, "_length": 10}),
+                      json.dumps({"param": "tp", "_offset": 10, "_length": len(gribs[passo])})]
+            return RawResponse(url, 200, "\n".join(linhas).encode(), 5)
+        assert kw["headers"]["Range"] == f"bytes=10-{9 + len(gribs[passo])}"
+        return RawResponse(url, 206, gribs[passo], 5)
+
+    agora = datetime(2026, 10, 28, 19, 30, tzinfo=UTC)
+    rep = chuva_prevista.coletar(conn, fetcher=fetcher, forcar=True, agora=agora)
+    assert rep == {"municipios": 1, "rodada": "2026-10-28T06:00:00+00:00", "erros": 0}
+    with conn.cursor() as cur:
+        cur.execute("select rodada, acum_mm, pontos from rain_forecast where ibge_code = '3100000'")
+        assert cur.fetchone() == (datetime(2026, 10, 28, 6, tzinfo=UTC), [0.0, 2.0, 5.0], 1)
+        # chuva entre 07:30 e 10:30 UTC: acumulado interpolado 3,5 - 1 = 2,5 (o "agora" do banco é o relógio real,
+        # então a conta usa a função interna com datas fixas)
+        cur.execute("select private.acum_ate(f, '2026-10-28 10:30+00') - private.acum_ate(f, '2026-10-28 07:30+00'), "
+                    "private.acum_ate(f, '2026-10-28 12:00+00'), private.acum_ate(f, '2026-10-28 12:01+00') "
+                    "from rain_forecast f where ibge_code = '3100000'")
+        assert cur.fetchone() == (2.5, 5.0, None)
+    # a mesma rodada não é baixada de novo
+    pedidos.clear()
+    chuva_prevista.coletar(conn, fetcher=fetcher, forcar=True, agora=agora)
+    assert not any(p.endswith(".grib2") for p in pedidos)

@@ -39,6 +39,9 @@ export function proximosPeriodos(f: Forecast | null, agora = new Date()): (Forec
 }
 
 const QUANDO = { manha: "de manhã", tarde: "à tarde", noite: "à noite", dia: "" } as const;
+/** "12 mm", "menos de 1 mm" */
+export const mm = (n: number) => (n < 1 ? "menos de 1 mm" : `${Math.round(n)} mm`);
+
 const FRASE = { possivel: "Possibilidade de chuva", chuva: "Chuva prevista", forte: "Chuva forte prevista" } as const;
 
 /** Frase curta para o "Agora" da sala: o período mais próximo com a chuva mais forte prevista. */
@@ -49,21 +52,42 @@ export function resumoPrevisao(f: Forecast | null, agora = new Date()): string |
     ps.find((x) => x.chuva === "forte") ??
     ps.find((x) => x.chuva === "chuva") ??
     ps.find((x) => x.chuva === "possivel");
-  if (!p || p.chuva === "sem") return "Sem chuva prevista nos próximos dias.";
+  const total = f?.mm?.h72 != null && f.mm.h72 >= 1 ? ` ${mm(f.mm.h72)} em 72 h.` : "";
+  if (!p || p.chuva === "sem") return `Sem chuva prevista nos próximos dias.${total}`;
   const dia = diaLabel(p.dia, isoDay.format(agora));
   const quando = dia === "Hoje" || dia === "Amanhã" ? dia.toLowerCase() : `em ${dia}`;
-  return `${FRASE[p.chuva]} ${[quando, QUANDO[p.periodo]].filter(Boolean).join(" ")}.`;
+  return `${FRASE[p.chuva]} ${[quando, QUANDO[p.periodo]].filter(Boolean).join(" ")}.${total}`;
 }
 
+const rodadaFmt = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: TZ,
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
 /**
- * Previsão do INMET por período, em cartõezinhos. O INMET não informa quantos mm: o destaque vem do texto
- * da previsão (sem chuva, pode chover, chuva, chuva forte).
+ * Previsão do INMET por período, em cartõezinhos. O destaque vem do texto do INMET (sem chuva, pode chover, chuva,
+ * chuva forte); a quantidade em mm, quando há, vem do modelo do ECMWF.
  */
 export function ForecastStrip({ forecast, max = 9 }: { forecast: Forecast | null; max?: number }) {
   const ps = proximosPeriodos(forecast).slice(0, max);
   if (!forecast || ps.length === 0) return null;
+  const t = forecast.mm;
   return (
     <>
+      {t && t.h24 != null && (
+        <p className="sr-forecast-total">
+          Chuva prevista: <strong>{mm(t.h24)}</strong> nas próximas 24 h
+          {t.h72 != null && (
+            <>
+              {" "}e <strong>{mm(t.h72)}</strong> em 72 h
+            </>
+          )}
+          .
+        </p>
+      )}
       <ol className="sr-forecast">
         {ps.map((p) => (
           <li key={`${p.dia}-${p.periodo}`} className={`sr-forecast-item is-${p.chuva}`}>
@@ -72,6 +96,7 @@ export function ForecastStrip({ forecast, max = 9 }: { forecast: Forecast | null
               <WeatherIcon p={p} />
             </span>
             <span className="sr-forecast-rain">{CHUVA[p.chuva]}</span>
+            {p.mm != null && <span className="sr-forecast-mm">{mm(p.mm)} de chuva</span>}
             <span className="sr-small">{p.resumo}</span>
             {p.temp_min != null && p.temp_max != null && (
               <span className="sr-small sr-muted">
@@ -82,8 +107,15 @@ export function ForecastStrip({ forecast, max = 9 }: { forecast: Forecast | null
         ))}
       </ol>
       <p className="sr-small sr-muted">
-        Previsão do INMET, atualizada {dateTime(forecast.coletado_em)}. O INMET não informa a quantidade de chuva
-        prevista (mm), só o tipo de tempo.
+        Previsão do INMET, atualizada {dateTime(forecast.coletado_em)}.{" "}
+        {t ? (
+          <>
+            Chuva em mm: modelo IFS do ECMWF (ECMWF Open Data, CC BY 4.0), rodada de{" "}
+            {rodadaFmt.format(new Date(t.rodada)).replace(",", " às")}, média no município (grade de uns 28 km).
+          </>
+        ) : (
+          "O INMET não informa a quantidade de chuva prevista (mm), só o tipo de tempo."
+        )}
       </p>
     </>
   );

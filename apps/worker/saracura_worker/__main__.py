@@ -26,7 +26,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import ana, catalog, desastres, locais, notify, previsao, sink
+from . import ana, catalog, chuva_prevista, desastres, locais, notify, previsao, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -91,6 +91,7 @@ def main() -> None:
     p_prev.add_argument("--limit", type=int, default=5)
     sub.add_parser("ana-estacoes", help="cadastra o inventário da ANA e escolhe as estações a coletar")
     sub.add_parser("previsao", help="busca agora a previsão do INMET dos municípios dos clientes")
+    sub.add_parser("chuva-prevista", help="baixa agora a chuva prevista (mm) do ECMWF para os municípios dos clientes")
     sub.add_parser("locais", help="carrega agora escolas (IBGE) e unidades de saúde (CNES) dos municípios dos clientes")
     sub.add_parser("desastres", help="recarrega agora o histórico de desastres do Atlas Digital (MIDR)")
     p_sync = sub.add_parser("sync-catalog")
@@ -127,6 +128,9 @@ def main() -> None:
     elif args.cmd == "previsao":
         with _connect() as conn:
             print(json.dumps(previsao.coletar(conn, forcar=True), ensure_ascii=False))
+    elif args.cmd == "chuva-prevista":
+        with _connect() as conn:
+            print(json.dumps(chuva_prevista.coletar(conn, forcar=True), ensure_ascii=False))
     elif args.cmd == "locais":
         with _connect() as conn:
             print(json.dumps(locais.coletar(conn, forcar=True), ensure_ascii=False))
@@ -149,6 +153,11 @@ def main() -> None:
                         previsao.coletar(conn)
                     except Exception:  # a previsão nunca para a coleta de chuva
                         previsao.log.exception("previsão do INMET falhou")
+                        conn.rollback()
+                    try:
+                        chuva_prevista.coletar(conn)
+                    except Exception:  # idem para a chuva prevista do ECMWF
+                        chuva_prevista.log.exception("chuva prevista do ECMWF falhou")
                         conn.rollback()
                     try:
                         locais.coletar(conn)

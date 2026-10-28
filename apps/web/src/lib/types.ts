@@ -512,10 +512,14 @@ export type OrgRiverStage = RiverStages & {
   max_30d: number | null;
 };
 
-/** Retorno de municipality_forecast: previsão do INMET de hoje em diante. */
+/**
+ * Retorno de municipality_forecast: previsão do INMET de hoje em diante, com os mm do ECMWF (migration 28) em
+ * cada período e nas próximas 24 e 72 horas. mm é nulo sem rodada recente ou além do fim da previsão.
+ */
 export type Forecast = {
   coletado_em: string | null;
   periodos: ForecastPeriod[];
+  mm?: { rodada: string; h24: number | null; h72: number | null } | null;
 };
 export type ForecastPeriod = {
   dia: string;
@@ -527,6 +531,7 @@ export type ForecastPeriod = {
   umidade_min: number | null;
   umidade_max: number | null;
   vento: string | null;
+  mm?: number | null;
 };
 
 /** Locais monitorados (migration 21): escolas e saúde públicas, abrigos e outros da equipe. */
