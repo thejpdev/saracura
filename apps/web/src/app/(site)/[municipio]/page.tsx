@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AreaExplorer } from "@/components/area-explorer";
 import { CopyLink } from "@/components/copy-link";
+import { DataTable } from "@/components/data-table";
+import { celulas } from "@/lib/table";
 import { Freshness } from "@/components/freshness";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
@@ -249,58 +251,47 @@ function reasons(s: Snapshot, avisos: Snapshot["avisos_ativos"], stations: Stati
 }
 
 function StationsTable({ rows }: { rows: StationNow[] }) {
-  const shown = rows.slice(0, 12);
   return (
-    <>
-      <div className="sr-table-wrap">
-        <table className="sr-table">
-          <thead>
-            <tr>
-              <th scope="col">Estação</th>
-              <th scope="col" className="sr-num">
-                1 h
-              </th>
-              <th scope="col" className="sr-num">
-                24 h
-              </th>
-              <th scope="col" className="sr-num">
-                72 h
-              </th>
-              <th scope="col">Medido</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((x) => (
-              <tr key={x.id}>
-                <td>
-                  {x.nome ?? x.codigo} <span className="sr-muted sr-small">{x.provedor.toUpperCase()}</span>
-                  {x.nivel !== "normal" && (
-                    <>
-                      {" "}
-                      <LevelBadge level={x.nivel} />
-                    </>
-                  )}
-                </td>
-                {x.suspeita ? (
-                  <td colSpan={3} className="sr-muted sr-small">
-                    Valor em verificação: muito acima das estações vizinhas
-                  </td>
-                ) : (
-                  <>
-                    <td className="sr-num">{mm(x.chuva_1h)}</td>
-                    <td className="sr-num">{mm(x.chuva_24h)}</td>
-                    <td className="sr-num">{mm(x.chuva_72h)}</td>
-                  </>
-                )}
-                <td className="sr-small">{x.medido_em ? <Freshness ts={x.medido_em} /> : <span className="sr-muted">sem dado recente</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > shown.length && (
-        <p className="sr-muted sr-small">Mostrando as {shown.length} mais chuvosas de {rows.length} estações.</p>
-      )}
-    </>
+    <DataTable
+      rotulo="Estações do município"
+      busca={rows.length > 8 ? "Buscar estação" : undefined}
+      pagina={12}
+      colunas={[
+        { label: "Estação" },
+        { label: "1 h", num: true },
+        { label: "24 h", num: true },
+        { label: "72 h", num: true },
+        { label: "Medido", desc: true },
+      ]}
+      linhas={rows.map((x) => {
+        const v = (n: number | null) => (x.suspeita ? null : n);
+        const emVerificacao = <span className="sr-muted sr-small">em verificação</span>;
+        return {
+          id: x.id,
+          texto: `${x.nome ?? x.codigo} ${x.provedor}`,
+          sort: [x.nome ?? x.codigo, v(x.chuva_1h), v(x.chuva_24h), v(x.chuva_72h), x.medido_em],
+          cells: celulas(
+            <>
+              {x.nome ?? x.codigo} <span className="sr-muted sr-small">{x.provedor.toUpperCase()}</span>
+              {x.nivel !== "normal" && (
+                <>
+                  {" "}
+                  <LevelBadge level={x.nivel} />
+                </>
+              )}
+              {x.suspeita && (
+                <span className="sr-muted sr-small sr-block">Valor muito acima das estações vizinhas</span>
+              )}
+            </>,
+            x.suspeita ? emVerificacao : mm(x.chuva_1h),
+            x.suspeita ? emVerificacao : mm(x.chuva_24h),
+            x.suspeita ? emVerificacao : mm(x.chuva_72h),
+            <span key="m" className="sr-small">
+              {x.medido_em ? <Freshness ts={x.medido_em} /> : <span className="sr-muted">sem dado recente</span>}
+            </span>,
+          ),
+        };
+      })}
+    />
   );
 }

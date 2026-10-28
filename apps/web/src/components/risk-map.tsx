@@ -26,6 +26,8 @@ type Props = {
   /** Locais como pinos; o em foco ganha destaque e o mapa vai até ele. */
   places?: MapPlace[];
   placeFocusId?: string | null;
+  /** Muda a cada pedido de foco, para voltar ao mesmo local depois de mexer no mapa. */
+  placeFocusTick?: number;
   onSelectPlace?: (id: string) => void;
 };
 
@@ -39,6 +41,7 @@ export function RiskMap({
   onSelect,
   places,
   placeFocusId = null,
+  placeFocusTick = 0,
   onSelectPlace,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -48,7 +51,7 @@ export function RiskMap({
   const focusIdRef = useRef(focusId);
   const onSelectRef = useRef(onSelect);
   const onSelectPlaceRef = useRef(onSelectPlace);
-  const placeFocusRef = useRef(placeFocusId);
+  const placeFocusRef = useRef(`${placeFocusId}:${placeFocusTick}`);
   const placePopup = useRef<{ show: (p: MapPlace) => void } | null>(null);
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -248,15 +251,16 @@ export function RiskMap({
   }, [focusId, zoomToFocus, areas]);
 
   useEffect(() => {
-    if (placeFocusId === placeFocusRef.current) return;
-    placeFocusRef.current = placeFocusId;
+    const key = `${placeFocusId}:${placeFocusTick}`;
+    if (key === placeFocusRef.current) return;
+    placeFocusRef.current = key;
     const m = mapRef.current;
     const p = places?.find((x) => x.id === placeFocusId);
     if (!m || !ready.current || !p) return;
     m.setFilter("places-focus", ["==", ["get", "id"], p.id]);
     m.flyTo({ center: [p.lon, p.lat], zoom: Math.max(m.getZoom(), 16), duration: 600 });
     placePopup.current?.show(p);
-  }, [placeFocusId, places]);
+  }, [placeFocusId, placeFocusTick, places]);
 
   return <div ref={container} className="sr-map" role="region" aria-label={label} />;
 }

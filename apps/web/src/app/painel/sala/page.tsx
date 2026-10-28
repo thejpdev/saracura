@@ -7,8 +7,10 @@ import { ForecastStrip, resumoPrevisao } from "@/components/forecast-strip";
 import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
 import { MunicipioSwitch } from "@/components/municipio-switch";
-import { PlacesAtRisk, TIPO_LOCAL, contagemLocais } from "@/components/place-list";
+import { TIPO_LOCAL, contagemLocais, ondeEsta } from "@/components/place-list";
 import { RiverHeadline } from "@/components/river-chart";
+import type { MapPlace } from "@/components/risk-map";
+import { PublicPlacesAtRisk, TeamPlaces } from "@/components/sala-places";
 import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getForecast, getRecentAlerts, getSnapshot } from "@/lib/data";
 import { compact, mm, num } from "@/lib/format";
@@ -64,6 +66,16 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
     .filter((p) => p.ibge === current.ibge)
     .sort((a, b) => NIVEL_ORDEM[b.setor?.nivel ?? "normal"] - NIVEL_ORDEM[a.setor?.nivel ?? "normal"]);
   const locais = (locaisRisco ?? []).filter((p) => !p.proprio);
+  const pinos: MapPlace[] = proprios.map((p) => ({
+    id: p.id,
+    nome: p.nome,
+    detalhe: [p.subtipo ?? TIPO_LOCAL[p.tipo], p.capacidade != null && `${num(p.capacidade)} pessoas`, ondeEsta(p)]
+      .filter(Boolean)
+      .join(" · "),
+    lat: p.lat,
+    lon: p.lon,
+  }));
+  const emRisco = proprios.filter((p) => p.setor && p.setor.nivel !== "normal").length;
   const proxima = resumoPrevisao(previsao);
   // Mapa e números com o nível de cada setor pelos limiares do cliente (Alertas), quando já avaliado
   const proprio = Boolean(orgLevels && Object.keys(orgLevels).length);
@@ -139,48 +151,41 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
         )}
       </section>
 
-      {locais && locais.length > 0 && (
-        <section aria-labelledby="locais">
-          <h2 id="locais">Escolas e saúde em risco</h2>
-          <p className="sr-small">{contagemLocais(locais)} em setores em atenção ou acima.</p>
-          <PlacesAtRisk locais={locais} />
-        </section>
-      )}
-
       <section aria-labelledby="abrigos">
-        <h2 id="abrigos">Abrigos e locais da equipe</h2>
+        <h2 id="abrigos">
+          Abrigos e locais da equipe {proprios.length > 0 && <span className="sr-count">{proprios.length}</span>}
+        </h2>
         {proprios.length === 0 ? (
           <p className="sr-small sr-muted">
             Nenhum cadastrado neste município. <Link href="/painel/locais">Cadastrar</Link>
           </p>
         ) : (
           <>
-            <ul className="sr-places is-compact">
-              {proprios.map((p) => (
-                <li key={p.id}>
-                  <span className={`sr-place-kind is-${p.tipo}`}>
-                    {[TIPO_LOCAL[p.tipo], p.capacidade != null && `${num(p.capacidade)} pessoas`].filter(Boolean).join(" · ")}
-                  </span>
-                  <div>
-                    <p className="sr-place-name">
-                      {p.setor ? <Link href={`/setor/${p.setor.id}`}>{p.nome}</Link> : p.nome}
-                    </p>
-                    <p className="sr-small sr-muted">
-                      {p.setor
-                        ? `${p.setor.dentro ? "no" : "perto do"} setor de ${(p.setor.tipologia ?? "risco").toLowerCase()}`
-                        : "fora dos setores mapeados"}
-                    </p>
-                  </div>
-                  {p.setor && <LevelBadge level={p.setor.nivel} />}
-                </li>
-              ))}
-            </ul>
             <p className="sr-small sr-muted">
+              {emRisco > 0
+                ? `${emRisco} em setor com nível elevado agora. `
+                : "Nenhum em setor com nível elevado agora. "}
+              Clique num local para vê-lo no mapa.
+            </p>
+            <TeamPlaces locais={proprios} />
+            <p className="sr-small">
               <Link href="/painel/locais">Ver e editar os locais</Link>
             </p>
           </>
         )}
       </section>
+
+      {locais && locais.length > 0 && (
+        <section aria-labelledby="locais">
+          <h2 id="locais">
+            Escolas e saúde em risco <span className="sr-count">{locais.length}</span>
+          </h2>
+          <p className="sr-small sr-muted">
+            {contagemLocais(locais)} em setores em atenção ou acima. Clique para ver o setor no mapa.
+          </p>
+          <PublicPlacesAtRisk locais={locais} />
+        </section>
+      )}
 
       {rios && rios.length > 0 && (
         <section aria-labelledby="rios">
@@ -260,7 +265,7 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
         </Link>
       </div>
       {areas && areas.features.length > 0 ? (
-        <AreaExplorer areas={areas} aside={aside} />
+        <AreaExplorer areas={areas} aside={aside} places={pinos} />
       ) : (
         <div className="sr-empty sr-sala-empty" role="status">
           <p>

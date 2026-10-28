@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
 import type { PublicEvent } from "@/lib/types";
@@ -18,12 +18,50 @@ const TIPO_LABEL: Record<PublicEvent["tipo"], string> = {
 
 /**
  * "Acontecendo agora": começa com o que veio do servidor e busca de novo a cada minuto, sem recarregar a
- * página. Itens que chegam depois ganham o selo "novo".
+ * página. Itens que chegam depois ganham o selo "novo". Com `fit`, mostra só os itens que cabem na altura do
+ * cartão (sem barra de rolagem) e um link para o resto.
  */
-export function LiveFeed({ initial, limit = 8, uf = null }: { initial: PublicEvent[]; limit?: number; uf?: string | null }) {
+export function LiveFeed({
+  initial,
+  limit = 8,
+  uf = null,
+  fit = false,
+}: {
+  initial: PublicEvent[];
+  limit?: number;
+  uf?: string | null;
+  fit?: boolean;
+}) {
   const [events, setEvents] = useState(initial);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
+  const [hidden, setHidden] = useState(0);
   const known = useRef(new Set(initial.map((e) => e.id)));
+  const list = useRef<HTMLOListElement>(null);
+
+  // Esconde os itens que passam da altura do cartão; refaz quando o cartão muda de tamanho ou chega evento.
+  useLayoutEffect(() => {
+    const ol = list.current;
+    if (!fit || !ol) return;
+    const medir = () => {
+      const items = [...ol.children] as HTMLElement[];
+      for (const li of items) li.hidden = false;
+      const fim = ol.getBoundingClientRect().bottom;
+      let n = 0;
+      for (const [i, li] of items.entries()) {
+        // o primeiro aparece sempre, mesmo se o cartão for baixo
+        // depois do primeiro que não cabe, os seguintes saem todos (a lista não pula itens)
+        if (n > 0 || (i > 0 && li.getBoundingClientRect().bottom > fim + 1)) {
+          li.hidden = true;
+          n++;
+        }
+      }
+      setHidden(n);
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(ol);
+    return () => ro.disconnect();
+  }, [fit, events]);
 
   useEffect(() => {
     let alive = true;
@@ -61,7 +99,8 @@ export function LiveFeed({ initial, limit = 8, uf = null }: { initial: PublicEve
   }
 
   return (
-    <ol className="sr-feed" aria-live="polite">
+    <>
+    <ol className={fit ? "sr-feed is-fit" : "sr-feed"} aria-live="polite" ref={list}>
       {events.map((e) => (
         <li key={e.id} className={fresh.has(e.id) ? "is-new" : undefined}>
           <div className="sr-feed-head">
@@ -88,6 +127,12 @@ export function LiveFeed({ initial, limit = 8, uf = null }: { initial: PublicEve
         </li>
       ))}
     </ol>
+    {fit && hidden > 0 && (
+      <Link href="/agora" className="sr-feed-more">
+        Mais {hidden} {hidden === 1 ? "evento" : "eventos"} · Ver tudo
+      </Link>
+    )}
+    </>
   );
 }
 

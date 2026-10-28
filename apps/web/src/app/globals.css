@@ -333,18 +333,39 @@ code {
 }
 .sr-sala-side {
   overflow-y: auto;
-  padding: var(--sr-space-4);
+  padding: var(--sr-space-3);
   border-left: 1px solid var(--sr-border);
-  background: var(--sr-surface);
+  background: var(--sr-bg);
   display: grid;
   align-content: start;
-  gap: var(--sr-space-6);
+  gap: var(--sr-space-3);
+}
+/* Cada bloco da lateral é um cartão, com o título em destaque e uma barra na cor da marca */
+.sr-sala-side > section {
+  padding: var(--sr-space-4);
+  border: 1px solid var(--sr-border);
+  border-radius: 10px;
+  background: var(--sr-surface);
 }
 .sr-sala-side h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sr-space-2);
+  margin-bottom: var(--sr-space-2);
   font-size: var(--sr-text-md);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--sr-text-muted);
+  font-weight: 700;
+  color: var(--sr-text);
+}
+.sr-sala-side h2::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: var(--sr-brand-500);
+}
+.sr-sala-side .sr-row > h2 {
+  margin-bottom: 0;
 }
 .sr-sala-side p {
   margin: 0 0 var(--sr-space-2);

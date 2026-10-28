@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BrazilMap } from "@/components/brazil-map";
 import { Freshness } from "@/components/freshness";
+import { DataTable } from "@/components/data-table";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { LevelLegend } from "@/components/level-legend";
@@ -12,7 +13,8 @@ import { SourceList } from "@/components/source-list";
 import { RiskTypeBars } from "@/components/risk-type-bars";
 import { getNationalBreakdown, getNationalOverview, getRecentEvents, isConfigured } from "@/lib/data";
 import { compact, dateTime, mm, num, pct } from "@/lib/format";
-import { UF_NOME } from "@/lib/uf";
+import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
+import { UF_NOME, UF_REGIAO } from "@/lib/uf";
 import type { NationalBreakdown, PublicEvent } from "@/lib/types";
 
 export default function Home() {
@@ -120,7 +122,7 @@ async function Overview() {
               Ver tudo
             </Link>
           </div>
-          <LiveFeed initial={eventos} />
+          <LiveFeed initial={eventos} fit />
         </section>
       </div>
 
@@ -129,40 +131,52 @@ async function Overview() {
           <div className="sr-row">
             <h2 id="estados">Por estado</h2>
             <p className="sr-muted sr-small">
-              Municípios em atenção ou acima, entre os que têm setor de risco. Toque para ver.
+              Clique no nome para ver o estado, ou num título de coluna para ordenar.
             </p>
           </div>
-          <ul className="sr-uf-grid">
-            {d.por_uf.map((u) => (
-              <li key={u.uf}>
-                <Link href={`/estado/${u.uf.toLowerCase()}`} className={`sr-uf sr-uf-${u.nivel}`}>
-                  <span className="sr-uf-top">
-                    <span className="sr-uf-code">{u.uf}</span>
-                    <span className="sr-uf-name">{UF_NOME[u.uf] ?? u.uf}</span>
-                  </span>
-                  <span className="sr-uf-count">
-                    <strong>{num(u.municipios_em_nivel)}</strong> de {num(u.municipios_com_setor)}
-                  </span>
-                  <span
-                    className="sr-uf-bar"
-                    role="img"
-                    aria-label={`${num(u.municipios_em_nivel)} de ${num(u.municipios_com_setor)} municípios com setor de risco estão em atenção ou acima`}
-                  >
-                    <span
-                      style={{
-                        width: `${u.municipios_em_nivel ? Math.max(3, (100 * u.municipios_em_nivel) / Math.max(1, u.municipios_com_setor)) : 0}%`,
-                      }}
-                    />
-                  </span>
-                  <span className="sr-uf-meta">
-                    {u.municipios_em_nivel
-                      ? `${compact(u.pessoas_em_nivel)} pessoas expostas`
-                      : `${compact(u.pessoas)} em área de risco`}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            rotulo="Situação por estado"
+            busca="Buscar estado"
+            filtros={[
+              FILTRO_NIVEL,
+              {
+                id: "regiao",
+                label: "Todas as regiões",
+                opcoes: ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"].map((r) => ({ value: r, label: r })),
+              },
+            ]}
+            pagina={10}
+            colunas={[
+              { label: "Estado" },
+              { label: "Nível", desc: true },
+              { label: "Municípios em atenção ou acima", num: true },
+              { label: "Pessoas em setores em atenção", num: true },
+              { label: "Pessoas em áreas de risco", num: true },
+            ]}
+            linhas={d.por_uf.map((u) => {
+              const parte = u.municipios_com_setor ? u.municipios_em_nivel / u.municipios_com_setor : 0;
+              return {
+                id: u.uf,
+                texto: `${u.uf} ${UF_NOME[u.uf] ?? ""}`,
+                tags: { nivel: u.nivel, regiao: UF_REGIAO[u.uf] ?? "" },
+                sort: [UF_NOME[u.uf] ?? u.uf, NIVEL_ORDEM[u.nivel], parte, u.pessoas_em_nivel, u.pessoas],
+                cells: celulas(
+                  <Link key="uf" href={`/estado/${u.uf.toLowerCase()}`}>
+                    {UF_NOME[u.uf] ?? u.uf} <span className="sr-muted">{u.uf}</span>
+                  </Link>,
+                  <LevelBadge key="nivel" level={u.nivel} />,
+                  <span key="mun">
+                    {num(u.municipios_em_nivel)} <span className="sr-muted">de {num(u.municipios_com_setor)}</span>
+                    <span className={`sr-cell-bar is-${u.nivel}`} aria-hidden="true">
+                      <span style={{ width: `${u.municipios_em_nivel ? Math.max(4, 100 * parte) : 0}%` }} />
+                    </span>
+                  </span>,
+                  u.pessoas_em_nivel ? num(u.pessoas_em_nivel) : <span key="p" className="sr-muted">—</span>,
+                  compact(u.pessoas),
+                ),
+              };
+            })}
+          />
         </section>
       )}
 
