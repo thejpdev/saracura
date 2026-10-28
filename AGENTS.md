@@ -9,6 +9,8 @@ Toda funcionalidade importante ganha uma entrada em `apps/web/src/content/novida
 
 Como escrever:
 
+- **Só a verdade:** cada frase descreve algo que já está na `main` e funciona. Confira no código antes de escrever; não descreva plano, intenção ou o que "deveria" acontecer.
+
 - **Topo da lista:** a entrada mais nova fica primeiro; a data é o dia em que chegou ao ar (AAAA-MM-DD).
 - **Título:** o que a pessoa passa a poder fazer, em poucas palavras. Ex.: "Chuva prevista em milímetros".
 - **Resumo:** 1 ou 2 frases que descrevem a função. Ex.: "A previsão do tempo passa a informar quantos milímetros de chuva são esperados em cada período."

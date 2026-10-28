@@ -3,6 +3,7 @@
  *
  * Como escrever (vale para pessoas e para IA; ver AGENTS.md na raiz):
  * - Uma entrada por funcionalidade importante, no mesmo PR que a entrega.
+ * - Só o que existe e funciona na main: confira cada frase no código antes de publicar.
  * - Título: o que a pessoa passa a poder fazer, em poucas palavras ("Chuva prevista em milímetros").
  * - Resumo: 1 ou 2 frases que descrevem a função, sem adjetivo de venda e sem jargão de código.
  * - Itens: de 2 a 5 detalhes concretos (o que aparece, onde, de que fonte, com que frequência).
@@ -32,10 +33,10 @@ export const NOVIDADES: Novidade[] = [
     data: "2026-10-28",
     id: "valores-nos-graficos",
     titulo: "Valores ao passar o mouse nos gráficos",
-    resumo: "Todos os gráficos mostram o valor exato do ponto ao passar o mouse ou tocar nele.",
+    resumo: "Todos os gráficos mostram o valor exato de cada ponto ao passar o mouse sobre ele.",
     itens: [
       "Vale para chuva por hora e por dia, nível dos rios, tipos de risco, histórico de desastres e barrinhas de 24 h.",
-      "Cada gráfico mantém a tabela “Ver os números” com todos os valores.",
+      "Os gráficos de chuva e de rio continuam com a tabela “Ver os números”, com todos os valores.",
     ],
     areas: ["site", "painel"],
   },
@@ -46,9 +47,9 @@ export const NOVIDADES: Novidade[] = [
     resumo:
       "A previsão do tempo passa a informar quantos milímetros de chuva são esperados em cada período e nas próximas 24 e 72 horas.",
     itens: [
-      "Quantidade calculada com o modelo IFS do ECMWF (dados abertos, CC BY 4.0), atualizado 4 vezes por dia.",
+      "Quantidade calculada com o modelo IFS do ECMWF (dados abertos, CC BY 4.0), que publica 4 rodadas por dia.",
       "Valor médio para o município, em grade de cerca de 28 km.",
-      "Aparece na página do município, na sala de situação e no início do painel, ao lado da previsão do INMET.",
+      "Aparece na previsão da página do município e da sala de situação, e no resumo do início do painel, nos municípios acompanhados por clientes.",
     ],
     areas: ["site", "painel", "dados"],
   },
@@ -61,7 +62,7 @@ export const NOVIDADES: Novidade[] = [
     itens: [
       "Usa o nível medido pelas estações da ANA, com leitura de até 3 horas.",
       "Na volta ao normal, avisa quem estava recebendo alerta ou acima.",
-      "Sem repetição da mesma estação no mesmo nível em 30 minutos.",
+      "A mesma estação não repete o aviso do mesmo nível em 30 minutos; alerta máximo sempre é enviado.",
     ],
     areas: ["painel"],
   },
@@ -85,9 +86,9 @@ export const NOVIDADES: Novidade[] = [
     resumo:
       "Empresas cadastram seus ativos (lojas, centros de distribuição, obras) e veem quais estão perto de setores de risco e com chuva forte.",
     itens: [
-      "Ativo a até 500 m de um setor de risco entra nos alertas da empresa.",
-      "Importação de planilha CSV com nome e coordenadas, com prévia antes de salvar.",
-      "Empresas podem acompanhar qualquer município do país.",
+      "Um ativo conta para um setor de risco quando está dentro dele ou a até 500 m; quando o setor sobe de nível, o ativo aparece na sala de situação e no e-mail de aviso.",
+      "Cadastro um a um ou por planilha CSV (nome, latitude e longitude), com prévia antes de importar.",
+      "Ao cadastrar um ativo em qualquer município do país, a empresa passa a acompanhar esse município.",
     ],
     areas: ["painel"],
   },
@@ -98,9 +99,9 @@ export const NOVIDADES: Novidade[] = [
     resumo:
       "O painel mostra quais escolas, unidades de saúde e abrigos estão dentro ou perto de cada setor de risco, e inclui esses locais nos e-mails de alerta.",
     itens: [
-      "Escolas do IBGE (CNEFE, Censo 2022) e unidades de saúde do CNES carregadas automaticamente.",
+      "Escolas do IBGE (CNEFE, Censo 2022) e unidades de saúde do CNES carregadas automaticamente nos municípios dos clientes.",
       "A equipe cadastra abrigos, pontes e outros locais, com ou sem coordenada.",
-      "Os locais aparecem no mapa do setor e na sala de situação.",
+      "Os locais aparecem no mapa do setor e na sala de situação. Locais da equipe também podem ser importados por planilha CSV.",
     ],
     areas: ["painel", "dados"],
   },
@@ -109,7 +110,7 @@ export const NOVIDADES: Novidade[] = [
     id: "rios-e-previsao",
     titulo: "Nível dos rios e previsão do tempo",
     resumo:
-      "Os municípios acompanhados mostram o nível das réguas da ANA nas últimas 72 horas e a previsão do INMET para os próximos dias.",
+      "Os municípios acompanhados por clientes mostram o nível das réguas da ANA nas últimas 72 horas e a previsão do INMET para os próximos dias.",
     itens: [
       "A equipe define as cotas de atenção, alerta e alerta máximo de cada estação.",
       "Previsão por manhã, tarde e noite nos dois primeiros dias e por dia nos três seguintes.",
@@ -121,10 +122,10 @@ export const NOVIDADES: Novidade[] = [
     id: "ocorrencias-e-graficos",
     titulo: "Ocorrências com fotos e gráficos de chuva",
     resumo:
-      "As ocorrências recebem fotos e mostram a chuva antes e durante o evento; o site e o painel ganham gráficos de chuva por hora e por dia.",
+      "As ocorrências recebem fotos e mostram a chuva do dia anterior até o encerramento; o site e o painel ganham gráficos de chuva por hora e por dia.",
     itens: [
-      "Gráficos com as linhas de referência de atenção, alerta e alerta máximo.",
-      "Fotos anexadas pela equipe, com data e autor.",
+      "Gráficos com as linhas de referência de atenção, alerta e alerta máximo e, na ocorrência, os momentos da linha do tempo.",
+      "Fotos anexadas pela equipe, com legenda.",
     ],
     areas: ["site", "painel"],
   },
@@ -133,11 +134,11 @@ export const NOVIDADES: Novidade[] = [
     id: "painel",
     titulo: "Painel da defesa civil",
     resumo:
-      "Área logada para a equipe: sala de situação, alertas por setor, contatos que recebem os avisos, ocorrências e plano de contingência.",
+      "Área logada para a equipe: sala de situação, regras de alerta, contatos que recebem os avisos, ocorrências, plano de contingência e equipe.",
     itens: [
       "Cada setor tem nível calculado pela chuva e pelos avisos oficiais.",
-      "E-mail automático para os contatos quando o nível sobe.",
-      "Plano de contingência em lista de ações por nível.",
+      "E-mail automático para os contatos que escolheram aquele nível, quando ele sobe.",
+      "Plano de contingência em lista de ações por nível, que vira checklist na ocorrência.",
     ],
     areas: ["painel"],
   },
