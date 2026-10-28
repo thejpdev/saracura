@@ -211,7 +211,7 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
                           </time>
                         </div>
                         <p className="sr-feed-title">{href ? <Link href={href}>{e.titulo}</Link> : e.titulo}</p>
-                        {e.resumo && <p className="sr-small sr-muted">{e.resumo}</p>}
+                        {e.resumo && <p className="sr-feed-resumo">{e.resumo}</p>}
                       </li>
                     );
                   })}

@@ -1,13 +1,12 @@
 import { LEVEL_HINT } from "@saracura/core";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ActionForm } from "@/components/action-form";
 import { LevelBadge } from "@/components/level-badge";
+import { PlanEditor } from "@/components/plan-editor";
 import { dateTime } from "@/lib/format";
 import { painelContext, rpc } from "@/lib/painel";
 import { PLANO_MODELO } from "@/lib/plano-modelo";
 import type { OrgPlan } from "@/lib/types";
-import { salvarPlano } from "../actions";
 
 export const metadata: Metadata = { title: "Plano de contingência" };
 
@@ -37,7 +36,7 @@ async function Plano() {
           <p className="sr-eyebrow">Plano de contingência</p>
           <h1>O que fazer em cada nível</h1>
           <p className="sr-muted">
-            Escreva as ações do plano da sua Defesa Civil, uma por linha. Quando uma ocorrência abre ou sobe de nível,
+            Liste as ações do plano da sua Defesa Civil para cada nível. Quando uma ocorrência abre ou sobe de nível,
             essas ações viram o checklist da equipe, e cada item marcado entra na linha do tempo.
           </p>
         </div>
@@ -46,43 +45,28 @@ async function Plano() {
       {!p.pode_editar && <p className="sr-note">Só admin ou coordenação podem mudar o plano.</p>}
 
       <div className="sr-plan-grid">
-        {p.niveis.map((n) => {
-          const vazio = n.itens.length === 0;
-          return (
-            <section key={n.nivel} className="sr-card sr-plan" aria-labelledby={`plano-${n.nivel}`}>
+        {p.niveis.map((n) => (
+          <section key={n.nivel} className={`sr-card sr-plan sr-plan-${n.nivel}`} aria-labelledby={`plano-${n.nivel}`}>
+            <header className="sr-plan-head">
               <h2 id={`plano-${n.nivel}`}>
                 <LevelBadge level={n.nivel} />
               </h2>
               <p className="sr-small sr-muted">{LEVEL_HINT[n.nivel]}</p>
-              <ActionForm action={salvarPlano} submit="Salvar" readOnly={!p.pode_editar}>
-                <input type="hidden" name="org" value={org.id} />
-                <input type="hidden" name="nivel" value={n.nivel} />
-                <label>
-                  <span className="sr-visually-hidden">Ações para o nível {n.nivel}, uma por linha</span>
-                  <textarea
-                    name="itens"
-                    rows={Math.max(6, n.itens.length + 2)}
-                    defaultValue={n.itens.map((i) => i.texto).join("\n")}
-                    placeholder={PLANO_MODELO[n.nivel].join("\n")}
-                    readOnly={!p.pode_editar}
-                  />
-                </label>
-                <p className="sr-small sr-muted">
-                  {vazio
-                    ? "Vazio. O texto cinza é uma sugestão: use o botão abaixo para começar por ela."
-                    : `${n.itens.length} ${n.itens.length === 1 ? "ação" : "ações"} · salvo em ${dateTime(n.atualizado_em)}`}
-                </p>
-              </ActionForm>
-              {vazio && p.pode_editar && (
-                <ActionForm action={salvarPlano} submit="Usar a sugestão" ghost className="sr-form sr-form-inline">
-                  <input type="hidden" name="org" value={org.id} />
-                  <input type="hidden" name="nivel" value={n.nivel} />
-                  <input type="hidden" name="itens" value={PLANO_MODELO[n.nivel].join("\n")} />
-                </ActionForm>
-              )}
-            </section>
-          );
-        })}
+            </header>
+            <PlanEditor
+              org={org.id}
+              nivel={n.nivel}
+              inicial={n.itens.map((i) => i.texto)}
+              sugestao={PLANO_MODELO[n.nivel]}
+              podeEditar={p.pode_editar}
+              rodape={
+                n.itens.length
+                  ? `${n.itens.length} ${n.itens.length === 1 ? "ação" : "ações"} · salvo em ${dateTime(n.atualizado_em)}`
+                  : "Ainda não salvo."
+              }
+            />
+          </section>
+        ))}
       </div>
     </>
   );
