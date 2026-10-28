@@ -70,13 +70,33 @@ Toda a área logada fica em `/painel`. O público continua aberto.
 ### 3.3 Notificações
 
 - **Fila:** a tabela `notifications` já existe. Um processo `saracura-worker notify` lê as pendentes, envia, marca como enviado ou falhou e tenta de novo com espera crescente.
-- **Canais, nesta ordem:**
-  1. **No painel:** um sino com as notificações e a contagem de não lidas, atualizado ao vivo pelo Supabase Realtime.
-  2. **E-mail:** via Resend ou Amazon SES, com template em português e link direto para o setor.
-  3. **WhatsApp:** via WhatsApp Cloud API da Meta. Exige verificar a empresa e aprovar os modelos de mensagem, o que leva alguns dias, então vale começar o processo cedo. Tem custo por conversa.
-  4. **SMS:** via Zenvia ou Twilio, como reserva para quem está em campo sem dados móveis.
-  5. **Push no celular:** com PWA, numa fase posterior.
+- **Canais:** o e-mail já funciona. As outras opções estão em [3.3.1](#331-canais-de-alerta-opções-para-escolher), para escolhermos juntos.
 - **Regras anti-ruído:** só avisa quando o nível sobe. Agrupa vários setores numa mensagem só ("12 setores em alerta em Petrópolis"). Espera 30 minutos antes de repetir o mesmo nível. "Alerta máximo" sempre vai, a qualquer hora.
+
+#### 3.3.1 Canais de alerta: opções para escolher
+
+Os valores são aproximados (outubro de 2026). O banco já está preparado para isso: `contacts.canais` aceita `email`, `whatsapp`, `sms` e `push`.
+
+| Canal | Como chega | Custo | Esforço | A favor | Contra |
+|---|---|---|---|---|---|
+| **Sino no painel** | Contador e lista de avisos no topo do painel, ao vivo | Grátis | 2 dias | Simples; histórico do que foi avisado | Só vê quem está com o painel aberto |
+| **Notificação no navegador (desktop e celular)** | Aviso do sistema (Windows, Mac, Android) mesmo com a aba fechada, via Web Push | Grátis | 3 a 4 dias | Sem custo por mensagem; clique abre o setor | No iPhone só funciona se a pessoa instalar o painel na tela inicial; cada aparelho autoriza uma vez |
+| **WhatsApp** | Mensagem no número da pessoa, pela API oficial da Meta | Cerca de R$ 0,04 a 0,08 por mensagem de utilidade | 1 semana + aprovação da Meta (dias) | É onde a equipe da Defesa Civil já está; maior taxa de leitura | Exige empresa verificada e modelos de texto aprovados; custo por mensagem |
+| **Telegram** | Mensagem de um robô do Saracura, para a pessoa ou para um grupo | Grátis | 2 dias | Sem custo; funciona bem em grupos de plantão | Menos gente usa no dia a dia |
+| **SMS** | Torpedo no celular | Cerca de R$ 0,10 a 0,35 por mensagem (Twilio, Zenvia) | 2 a 3 dias | Chega sem internet, em área sem dados | Custo maior; texto curto, sem link confiável em alguns aparelhos |
+| **Ligação automática** | O telefone toca e uma voz lê o aviso | Centavos por minuto (Twilio) | 3 dias | Acorda o plantonista de madrugada | Invasivo; só faz sentido para alerta máximo |
+| **Teams, Slack ou webhook** | Mensagem num canal da empresa ou chamada para o sistema do cliente | Grátis | 1 a 2 dias | Bom para empresas e centros de operação | Pouco usado em prefeituras |
+| **App próprio (lojas)** | Push nativo no iOS e Android | Grátis para enviar; conta de desenvolvedor | Semanas | Experiência completa no celular | Muito esforço agora; a notificação do navegador cobre quase tudo |
+
+Fora da nossa alçada: o **Defesa Civil Alerta** (cell broadcast da Anatel) é disparado só pelo governo; podemos mostrar esses avisos, mas não enviá-los.
+
+**Tudo configurável**, nas telas "Quem recebe os avisos" e "Alertas":
+
+- **Por pessoa:** quais canais, quais níveis (atenção, alerta, alerta máximo), quais municípios ou setores, horário de silêncio (alerta máximo sempre passa) e se recebe a volta ao normal.
+- **Por organização:** quais canais estão ligados (os pagos podem ter limite mensal) e quais canais valem para cada nível. Ex.: atenção só no painel e no e-mail; alerta máximo também no WhatsApp e no SMS.
+- **Teste:** um botão "Enviar teste" em cada canal, para a pessoa confirmar que recebe.
+
+**Sugestão de ordem:** sino e notificação no navegador primeiro (grátis, cobrem o escritório e o celular Android); depois o WhatsApp (o processo da Meta começa em paralelo); Telegram se algum cliente pedir; SMS e ligação só para alerta máximo.
 
 ### 3.4 Ocorrências e plano de contingência
 
@@ -112,7 +132,7 @@ Toda a área logada fica em `/painel`. O público continua aberto.
 | 2 | Alertas por setor com regras padrão e editáveis, worker avaliando, aviso no painel e por e-mail | É o que a prefeitura compra primeiro | 1,5 a 2 semanas |
 | 3 | Ocorrência automática, linha do tempo, plano de contingência e fotos | Transforma alerta em ação, que é o diferencial | 2 semanas |
 | 4 | Relatório pós-evento em PDF e pacote S2iD | Fecha o ciclo e justifica o contrato | 1 a 1,5 semana |
-| 5 | WhatsApp e SMS | Depende da aprovação da Meta, que corre em paralelo desde a fase 2 | 1 semana |
+| 5 | Canais de alerta escolhidos em 3.3.1 (sino, navegador, WhatsApp, SMS...) | WhatsApp depende da aprovação da Meta, que corre em paralelo | 1 a 2 semanas |
 | 6 | Áreas próprias, abrigos, escolas e sensores | Pedido típico do segundo mês de uso | 2 semanas |
 | 7 | Módulo empresas | Segundo mercado; reaproveita quase tudo | 2 semanas |
 

@@ -37,7 +37,7 @@
   scrollbar-width: none;
 }
 .sr-header .sr-nav a.sr-button {
-  color: #fff;
+  color: var(--sr-on-brand);
 }
 @media (max-width: 720px) {
   .sr-header {
@@ -148,7 +148,7 @@
   background: var(--sr-surface);
   border: 1px solid var(--sr-border);
   border-radius: var(--sr-radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  box-shadow: var(--sr-shadow-md);
 }
 .sr-search-list li {
   display: flex;
@@ -860,7 +860,7 @@
   display: inline-block;
   margin-top: var(--sr-space-2);
   font-weight: 600;
-  color: #0f6b63;
+  color: var(--sr-brand-ink);
 }
 @media (max-width: 800px) {
   .sr-sala-body {
@@ -949,7 +949,7 @@
   font-size: var(--sr-text-sm);
 }
 .sr-form-erro {
-  border-left: 3px solid #b42318;
+  border-left: 3px solid var(--sr-danger);
   background: var(--sr-surface);
   color: var(--sr-text);
 }
@@ -1054,7 +1054,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--sr-brand-600);
-  color: #fff;
+  color: var(--sr-on-brand);
   font-weight: 700;
 }
 .sr-menu-panel {
@@ -1068,7 +1068,7 @@
   background: var(--sr-surface);
   border: 1px solid var(--sr-border);
   border-radius: var(--sr-radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  box-shadow: var(--sr-shadow-md);
 }
 .sr-menu-panel p {
   margin: 0;
@@ -1442,12 +1442,7 @@
   width: auto !important;
 }
 .sr-danger {
-  color: #b42318;
-}
-@media (prefers-color-scheme: dark) {
-  .sr-danger {
-    color: #f97066;
-  }
+  color: var(--sr-danger-ink);
 }
 .sr-disclosure summary {
   cursor: pointer;
@@ -1699,7 +1694,7 @@
 .sr-plan-item[data-dragging] {
   z-index: 2;
   background: var(--sr-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  box-shadow: var(--sr-shadow-md);
   opacity: 0.95;
 }
 .sr-plan-handle {
@@ -1958,7 +1953,7 @@
 .sr-check-item.is-feito .sr-check-mark {
   border-color: var(--sr-fresh);
   background: var(--sr-fresh);
-  color: #fff;
+  color: var(--sr-on-brand);
 }
 .sr-check-item.is-feito .sr-check-text,
 .sr-check-item.is-nao_aplica .sr-check-text {
@@ -2231,7 +2226,7 @@
 .sr-uf-filter a[aria-current="page"] {
   background: var(--sr-brand-500);
   border-color: var(--sr-brand-500);
-  color: #fff;
+  color: var(--sr-on-brand);
 }
 
 /* Cartões e formulários diretamente no <main> do painel: o espaço entre eles vem só do gap */
@@ -2411,7 +2406,7 @@
   line-height: 1.3;
   font-variant-numeric: var(--sr-numeric);
   white-space: nowrap;
-  box-shadow: 0 6px 16px -6px rgb(16 24 40 / 0.35);
+  box-shadow: var(--sr-shadow-sm);
   pointer-events: none;
 }
 .sr-tip-start:hover::after {
@@ -3044,7 +3039,7 @@
   border: 1px solid var(--sr-border);
   border-radius: var(--sr-radius);
   background: var(--sr-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  box-shadow: var(--sr-shadow-md);
   padding: var(--sr-space-2);
   max-height: 340px;
   overflow-y: auto;
@@ -3416,7 +3411,7 @@
   height: 18px;
 }
 .sr-pcard[data-active] .sr-pcard-go {
-  color: #fff;
+  color: var(--sr-on-brand);
   background: var(--sr-brand-600);
 }
 
@@ -3560,7 +3555,7 @@
 /* Estação de rio como cartão clicável na sala (borda azul, a cor dos rios no mapa) */
 .sr-pcard-rio > button {
   grid-template-columns: minmax(0, 1fr) auto;
-  border-left-color: #1f6feb;
+  border-left-color: var(--sr-info);
 }
 .sr-pcard-rio .sr-river-head {
   margin-top: 0;
@@ -3740,10 +3735,10 @@
   border-radius: calc(var(--sr-radius) * 1.5);
   background: var(--sr-surface);
   color: var(--sr-text);
-  box-shadow: 0 24px 48px -12px rgb(16 24 40 / 0.35);
+  box-shadow: var(--sr-shadow-lg);
 }
 .sr-modal::backdrop {
-  background: rgb(16 24 40 / 0.5);
+  background: var(--sr-overlay);
 }
 .sr-modal[open] {
   animation: sr-modal-in 160ms ease-out;
@@ -3783,10 +3778,10 @@
   margin-top: var(--sr-space-3);
 }
 .sr-button-danger {
-  background: #b42318;
+  background: var(--sr-danger);
 }
 .sr-button-danger:hover {
-  background: #912018;
+  background: var(--sr-danger-hover);
 }
 @media (prefers-reduced-motion: reduce) {
   .sr-modal[open] {
@@ -3815,7 +3810,7 @@
   background: var(--sr-surface);
   color: var(--sr-text);
   font-size: var(--sr-text-sm);
-  box-shadow: 0 12px 28px -10px rgb(16 24 40 / 0.3);
+  box-shadow: var(--sr-shadow-lg);
   pointer-events: auto;
   animation: sr-toast-in 180ms ease-out;
 }
@@ -3833,12 +3828,12 @@
   height: 20px;
   border-radius: 50%;
   background: var(--sr-brand-600);
-  color: #fff;
+  color: var(--sr-on-brand);
   font-size: 12px;
   font-weight: 700;
 }
 .sr-toast.is-erro .sr-toast-icon {
-  background: #b42318;
+  background: var(--sr-danger);
 }
 .sr-toast-text {
   flex: 1;

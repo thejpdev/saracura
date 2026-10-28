@@ -17,7 +17,7 @@ export function levelColors() {
     alerta_maximo: v("--sr-level-maximo-bg"),
     brand: v("--sr-brand-500"),
     ink: v("--sr-text"),
-    river: "#1f6feb", // azul só para as estações de rio no mapa
+    river: v("--sr-info"), // azul só para as estações de rio no mapa
     stroke: v("--sr-surface"),
   };
 }
