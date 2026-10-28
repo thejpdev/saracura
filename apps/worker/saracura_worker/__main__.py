@@ -7,6 +7,7 @@
   saracura-worker loop                    run-due a cada 30 s (processo de produção)
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
+  saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
 
 Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
 """
@@ -24,7 +25,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import catalog, notify, sink
+from . import ana, catalog, notify, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -87,6 +88,7 @@ def main() -> None:
     p_prev = sub.add_parser("preview")
     p_prev.add_argument("--source", required=True)
     p_prev.add_argument("--limit", type=int, default=5)
+    sub.add_parser("ana-estacoes", help="cadastra o inventário da ANA e escolhe as estações a coletar")
     p_sync = sub.add_parser("sync-catalog")
     p_sync.add_argument("--force", action="store_true", help="sobrescreve edições feitas pela tela de admin")
     args = parser.parse_args()
@@ -115,6 +117,9 @@ def main() -> None:
     elif args.cmd == "notify":
         with _connect() as conn:
             print("e-mails enviados:", notify.send_pending(conn))
+    elif args.cmd == "ana-estacoes":
+        with _connect() as conn:
+            print(json.dumps(ana.sync_estacoes(conn), ensure_ascii=False))
     elif args.cmd == "sync-catalog":
         with _connect() as conn:
             print("fontes criadas/atualizadas:", catalog.sync(conn, force=args.force) or "nenhuma")

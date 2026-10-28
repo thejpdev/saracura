@@ -25,6 +25,8 @@ loadRootEnv();
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // fotos das ocorrências sobem por Server Action; já chegam reduzidas (~300 KB), o limite cobre a foto original
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
 };
 
 export default nextConfig;

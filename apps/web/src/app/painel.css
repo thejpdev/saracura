@@ -1474,7 +1474,8 @@
   grid-column: span 2;
 }
 .sr-plan-item input,
-.sr-plan-add input {
+.sr-plan-add input,
+.sr-photo-up-row input:not([type="file"]) {
   width: 100%;
   min-height: 40px;
   padding: 0 var(--sr-space-3);
@@ -1485,7 +1486,8 @@
   border-radius: var(--sr-radius);
 }
 .sr-plan-item input:focus,
-.sr-plan-add input:focus {
+.sr-plan-add input:focus,
+.sr-photo-up-row input:not([type="file"]):focus {
   outline: none;
   border-color: var(--sr-brand-500);
   box-shadow: 0 0 0 3px var(--sr-brand-100);
@@ -2327,4 +2329,99 @@
 .sr-runs-x {
   display: flex;
   justify-content: space-between;
+}
+
+/* Fotos das ocorrências */
+.sr-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sr-space-4);
+}
+.sr-photos li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.sr-photos li p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+.sr-photos img,
+.sr-photo-missing {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--sr-radius);
+  background: var(--sr-border);
+}
+.sr-photo-missing {
+  display: grid;
+  place-items: center;
+}
+.sr-photo-up {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin-top: var(--sr-space-4);
+}
+.sr-photo-up.is-compact {
+  margin: 0;
+}
+.sr-photo-up-row {
+  display: flex;
+  gap: var(--sr-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sr-photo-up-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.sr-photo-up label {
+  cursor: pointer;
+}
+.sr-photo-up input[type="file"]:focus-visible + label,
+.sr-photo-up label:has(+ input[type="file"]:focus-visible) {
+  outline: 2px solid var(--sr-brand-ink);
+  outline-offset: 2px;
+}
+.sr-photo-pending {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sr-space-2);
+}
+.sr-photo-pending li {
+  display: flex;
+  gap: var(--sr-space-2);
+  align-items: center;
+}
+.sr-photo-pending img {
+  width: 56px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.sr-photo-pending .is-enviando img,
+.sr-photo-pending .is-preparando img {
+  opacity: 0.6;
+}
+.sr-tl-photo img {
+  display: block;
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-top: 4px;
+}
+.sr-check-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-3);
+  align-items: center;
+  margin-top: 2px;
 }

@@ -20,7 +20,7 @@ from .mapping import (
     to_float,
     to_int,
 )
-from .models import ExternalAlert, Observation, ParseResult, Rejected, RiskAreaRecord, StationRef
+from .models import ExternalAlert, Observation, ParseResult, Reading, Rejected, RiskAreaRecord, StationRef
 
 GRADE_ORDER = ["baixo", "medio", "alto", "muito_alto"]
 LEVEL_ORDER = ["normal", "atencao", "alerta", "alerta_maximo"]
@@ -52,7 +52,7 @@ def _station(record: dict, spec: dict, provedor: str) -> StationRef:
 
 
 def parse_observations(records: Iterable[dict], mapping: dict, provedor: str) -> ParseResult:
-    """mapping: {station: {...}, timestamp: {...}, values: {variavel: campo}, null_tokens: [...]}"""
+    """mapping: {station: {...}, timestamp: {...}, values: {variavel: campo}, null_tokens: [...], vazio_e_zero: bool}"""
     out = ParseResult()
     nulls = tuple(mapping.get("null_tokens", DEFAULT_NULL_TOKENS))
     for rec in records:
@@ -67,7 +67,10 @@ def parse_observations(records: Iterable[dict], mapping: dict, provedor: str) ->
                 if valor is not None:
                     out.records.append(Observation(station, variavel, ts, valor))
                     got += 1
-            if got == 0:
+            # vazio_e_zero: a fonte deixa em branco o que é zero (CEMADEN); a leitura vale mesmo sem valor
+            if got or mapping.get("vazio_e_zero"):
+                out.readings.append(Reading(station, ts))
+            else:
                 out.rejected.append(Rejected("sem valores", _snippet(rec)))
         except MappingError as exc:
             out.rejected.append(Rejected(str(exc), _snippet(rec)))

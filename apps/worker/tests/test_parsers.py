@@ -26,8 +26,10 @@ def test_cemaden_acumulados():
     assert diadema["chuva_acum_72h"] == 85.3
     assert obs[0].station.ibge_code == "3513801"
     assert obs[0].ts == datetime(2026, 10, 27, 14, 50, tzinfo=UTC)
-    # estação só com "-" é rejeitada com motivo, não quebra a coleta
-    assert any(r.motivo == "sem valores" and "13671" in r.trecho for r in result.rejected)
+    # estação só com "-" não teve chuva: não vira observação, mas a leitura conta (vazio_e_zero)
+    assert not any(o.station.codigo == "13671" for o in obs)
+    assert {r.station.codigo for r in result.readings} == {"4059", "13671", "8686"}
+    assert not result.rejected
 
 
 def test_inmet_avisos():

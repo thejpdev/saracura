@@ -282,3 +282,54 @@ export async function marcarAcao(form: FormData) {
   );
   revalidatePath(`/painel/ocorrencias/${incidente}`);
 }
+
+const FOTO_MAX = 5 * 1024 * 1024;
+
+/** Envia uma foto da ocorrência ao Storage (bucket privado) e registra na linha do tempo. */
+export async function enviarFoto(form: FormData): Promise<ActionState> {
+  const org = String(form.get("org") ?? "");
+  const incidente = String(form.get("incidente") ?? "");
+  const acao = String(form.get("acao") ?? "") || null;
+  const foto = form.get("foto");
+  if (!(foto instanceof File) || foto.size === 0) return { erro: "Escolha uma foto." };
+  if (!foto.type.startsWith("image/")) return { erro: "O arquivo precisa ser uma imagem." };
+  if (foto.size > FOTO_MAX) return { erro: "Foto grande demais (máximo 5 MB)." };
+
+  await requireUser(`/painel/ocorrencias/${incidente}`);
+  const db = await userClient();
+  const ext = foto.type === "image/png" ? "png" : foto.type === "image/webp" ? "webp" : "jpg";
+  const path = `${org}/${incidente}/${crypto.randomUUID()}.${ext}`;
+  const bucket = db.storage.from("ocorrencias");
+  const up = await bucket.upload(path, foto, { contentType: foto.type, upsert: false });
+  if (up.error) {
+    console.error("foto:", up.error.message);
+    return { erro: "Não foi possível enviar a foto. Confira se você pode marcar ações nesta ocorrência." };
+  }
+  const { error } = await db.rpc("add_incident_photo", {
+    p_incident: incidente,
+    p_path: path,
+    p_legenda: String(form.get("legenda") ?? "") || null,
+    p_action: acao,
+  });
+  if (error) {
+    await bucket.remove([path]);
+    return { erro: friendlyError(error) };
+  }
+  revalidatePath(`/painel/ocorrencias/${incidente}`);
+  return { aviso: "Foto enviada." };
+}
+
+export async function apagarFoto(form: FormData) {
+  const incidente = String(form.get("incidente") ?? "");
+  const { data: path, error } = await call(
+    "delete_incident_photo",
+    { p_id: String(form.get("foto") ?? "") },
+    `/painel/ocorrencias/${incidente}`,
+  );
+  if (!error && path) {
+    const db = await userClient();
+    const rm = await db.storage.from("ocorrencias").remove([path as string]);
+    if (rm.error) console.error("apagar foto:", rm.error.message);
+  }
+  revalidatePath(`/painel/ocorrencias/${incidente}`);
+}
