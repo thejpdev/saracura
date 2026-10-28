@@ -171,6 +171,24 @@ export async function salvarAlertas(_: ActionState, form: FormData): Promise<Act
   };
 }
 
+export async function salvarCotas(_: ActionState, form: FormData): Promise<ActionState> {
+  const org = String(form.get("org") ?? "");
+  const cotas = [];
+  for (const station of form.getAll("estacao").map(String)) {
+    const row: Record<string, unknown> = { station };
+    for (const nivel of NIVEIS) {
+      const v = numero(form.get(`${station}.${nivel}`));
+      if (Number.isNaN(v)) return { erro: "Use só números nas cotas (em cm)." };
+      row[nivel] = v;
+    }
+    cotas.push(row);
+  }
+  const { error } = await call("save_river_stages", { p_org: org, p_cotas: cotas }, "/painel/alertas");
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel", "layout");
+  return { aviso: "Cotas dos rios salvas." };
+}
+
 export async function salvarContato(_: ActionState, form: FormData): Promise<ActionState> {
   const id = String(form.get("id") ?? "");
   const { error } = await call(

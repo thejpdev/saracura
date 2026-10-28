@@ -73,3 +73,22 @@ def test_mapping_quebrado_vira_rejeicao_com_motivo():
     result = parse_for_target(src.target, records, mapping, src.provedor)
     assert not result.records
     assert "não bate com nenhum formato" in result.rejected[0].motivo
+
+
+def test_previsao_inmet():
+    from datetime import date
+
+    from saracura_worker import previsao
+
+    assert previsao.classificar("Muitas nuvens") == "sem"
+    assert previsao.classificar("Muitas nuvens com possibilidade de chuva isolada") == "possivel"
+    assert previsao.classificar("Muitas nuvens com chuva isolada") == "chuva"
+    assert previsao.classificar("Pancadas de chuva e trovoadas") == "forte"
+    assert previsao.classificar(None) == "sem"
+
+    p = previsao.parse(fixture_bytes("inmet_previsao.json"), "2916401")
+    # 2 dias com manhã, tarde e noite + 3 dias inteiros
+    assert [x["periodo"] for x in p] == ["manha", "tarde", "noite"] * 2 + ["dia"] * 3
+    assert p[0]["dia"] == date(2026, 10, 28) and p[0]["temp_max"] == 24 and p[0]["vento"] == "Fracos S-SE"
+    assert p[5]["chuva"] == "chuva" and p[3]["chuva"] == "possivel"
+    assert previsao.parse(fixture_bytes("inmet_previsao.json"), "0000000") == []

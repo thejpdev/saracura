@@ -6,8 +6,8 @@ import { ActionForm } from "@/components/action-form";
 import { LevelBadge } from "@/components/level-badge";
 import { num } from "@/lib/format";
 import { painelContext, rpc } from "@/lib/painel";
-import type { AlertSettings, Threshold, ThresholdLevel } from "@/lib/types";
-import { salvarAlertas } from "../actions";
+import type { AlertSettings, OrgRiverStage, Threshold, ThresholdLevel } from "@/lib/types";
+import { salvarAlertas, salvarCotas } from "../actions";
 
 export const metadata: Metadata = { title: "Alertas" };
 
@@ -29,9 +29,11 @@ export default function AlertasPage() {
 async function Alertas() {
   const { db, org } = await painelContext("/painel/alertas");
   if (!org) return <p className="sr-empty">Sua conta ainda não está ligada a nenhum cliente.</p>;
-  const s = await rpc<AlertSettings>(db, "org_alert_settings", {
-    p_org: org.id,
-  });
+  const [s, rios] = await Promise.all([
+    rpc<AlertSettings>(db, "org_alert_settings", { p_org: org.id }),
+    // antes da migration 19 a função não existe: a seção das cotas não aparece
+    rpc<OrgRiverStage[]>(db, "org_river_stages", { p_org: org.id }),
+  ]);
   if (!s)
     return (
       <p className="sr-empty" role="alert">
@@ -195,6 +197,84 @@ async function Alertas() {
           </p>
         </fieldset>
       </ActionForm>
+
+      {rios && rios.length > 0 && <CotasRios org={org.id} rios={rios} podeEditar={s.pode_editar} />}
     </>
+  );
+}
+
+function CotasRios({ org, rios, podeEditar }: { org: string; rios: OrgRiverStage[]; podeEditar: boolean }) {
+  return (
+    <ActionForm
+      action={salvarCotas}
+      submit="Salvar cotas"
+      className="sr-form sr-card sr-alert-form"
+      readOnly={!podeEditar}
+    >
+      <input type="hidden" name="org" value={org} />
+      <fieldset disabled={!podeEditar} className="sr-plain">
+        <h2 id="cotas">Cotas dos rios</h2>
+        <p className="sr-small sr-muted">
+          Altura da água na régua de cada estação (em cm) em que o rio pede atenção, alerta ou alerta máximo. Cada rio
+          tem a sua régua, por isso não há valor de referência: use as cotas que a Defesa Civil já conhece (por exemplo,
+          a altura em que a água chega à primeira rua). Deixe em branco o que não usar. Por enquanto as cotas aparecem
+          na sala de situação e no gráfico do rio; ainda não mudam o nível dos setores nem disparam e-mail.
+        </p>
+        <div className="sr-table-wrap">
+          <table className="sr-table sr-threshold-table">
+            <thead>
+              <tr>
+                <th>Estação</th>
+                <th className="sr-num">Agora</th>
+                <th className="sr-num">Máximo em 30 dias</th>
+                {NIVEIS.map((n) => (
+                  <th key={n} className="sr-num">
+                    <LevelBadge level={n} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rios.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">
+                    <input type="hidden" name="estacao" value={r.id} />
+                    {r.nome ?? r.codigo}
+                    <span className="sr-small sr-muted">
+                      {" "}
+                      · {r.municipio} ({r.uf}) · ANA {r.codigo}
+                    </span>
+                  </th>
+                  <td className="sr-num" data-label="Agora">
+                    {r.nivel_cm == null ? "—" : `${num(r.nivel_cm)} cm`}
+                  </td>
+                  <td className="sr-num" data-label="Máximo em 30 dias">
+                    {r.max_30d == null ? "—" : `${num(r.max_30d)} cm`}
+                  </td>
+                  {NIVEIS.map((n) => (
+                    <td key={n} className="sr-num" data-label={`${LEVEL_META[n].label} (cm)`}>
+                      <label className="sr-mm">
+                        <span className="sr-visually-hidden">
+                          {LEVEL_META[n].label}, cota em {r.nome ?? r.codigo}
+                        </span>
+                        <input
+                          name={`${r.id}.${n}`}
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          step="any"
+                          defaultValue={r[n] ?? ""}
+                        />
+                        <span aria-hidden="true">cm</span>
+                      </label>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </ActionForm>
   );
 }

@@ -3,14 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AreaExplorer } from "@/components/area-explorer";
+import { ForecastStrip, resumoPrevisao } from "@/components/forecast-strip";
 import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
 import { MunicipioSwitch } from "@/components/municipio-switch";
+import { RiverHeadline } from "@/components/river-chart";
 import { SourceList } from "@/components/source-list";
-import { getAreaFeatures, getRecentAlerts, getSnapshot } from "@/lib/data";
+import { getAreaFeatures, getForecast, getRecentAlerts, getSnapshot } from "@/lib/data";
 import { compact, mm, num } from "@/lib/format";
 import { painelContext, rpc } from "@/lib/painel";
-import type { OrgOverview } from "@/lib/types";
+import type { OrgOverview, RiverStation } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Sala de situação" };
 
@@ -41,7 +43,7 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
     );
   }
   const current = muns.find((x) => x.slug === m) ?? muns[0];
-  const [areasPub, snap, recent, orgLevels] = await Promise.all([
+  const [areasPub, snap, recent, orgLevels, rios, previsao] = await Promise.all([
     getAreaFeatures(current.ibge),
     getSnapshot(current.ibge),
     getRecentAlerts(current.ibge),
@@ -49,7 +51,11 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
       p_org: org!.id,
       p_ibge: current.ibge,
     }),
+    // com o cliente: vêm as cotas que a equipe definiu em Alertas
+    rpc<RiverStation[]>(db, "river_levels", { p_ibge: current.ibge, p_org: org!.id }),
+    getForecast(current.ibge),
   ]);
+  const proxima = resumoPrevisao(previsao);
   // Mapa e números com o nível de cada setor pelos limiares do cliente (Alertas), quando já avaliado
   const proprio = Boolean(orgLevels && Object.keys(orgLevels).length);
   const areas =
@@ -117,7 +123,40 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
             <dd>{mm(snap.chuva.max_72h)}</dd>
           </div>
         </dl>
+        {proxima && (
+          <p className="sr-small">
+            <a href="#previsao">{proxima}</a>
+          </p>
+        )}
       </section>
+
+      {rios && rios.length > 0 && (
+        <section aria-labelledby="rios">
+          <h2 id="rios">Rios</h2>
+          {rios.map((r) => (
+            <RiverHeadline key={r.id} estacao={r} compacto />
+          ))}
+          <p className="sr-small sr-muted">
+            {rios.some((r) => r.cotas) ? (
+              <>
+                Cotas da sua equipe. <Link href="/painel/alertas#cotas">Ajustar</Link> ·{" "}
+              </>
+            ) : (
+              <>
+                <Link href="/painel/alertas#cotas">Definir as cotas de alerta</Link> ·{" "}
+              </>
+            )}
+            <Link href={`/${current.slug}#rios`}>Ver o gráfico</Link>
+          </p>
+        </section>
+      )}
+
+      {previsao && previsao.periodos.length > 0 && (
+        <section aria-labelledby="previsao">
+          <h2 id="previsao">Previsão</h2>
+          <ForecastStrip forecast={previsao} max={6} />
+        </section>
+      )}
 
       <section aria-labelledby="mudou">
         <h2 id="mudou">Avisos recebidos (48 h)</h2>

@@ -11,6 +11,7 @@ import { LevelLegend } from "@/components/level-legend";
 import { NotConfigured } from "@/components/not-configured";
 import { RainSection } from "@/components/rain-section";
 import { RiskTypeBars } from "@/components/risk-type-bars";
+import { RiverForecastSection } from "@/components/river-section";
 import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getMunicipality, getMunicipalityStations, getSnapshot, isConfigured } from "@/lib/data";
 import { compact, dateTime, mm, num, pct, year } from "@/lib/format";
@@ -124,6 +125,8 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
       </section>
 
       <RainSection alvo={{ ibge: m.ibge_code }} periodo={chuva} href={`/${m.slug}`} nome={m.nome} />
+
+      <RiverForecastSection ibge={m.ibge_code} />
 
       {s.areas.total === 0 ? (
         <section className="sr-callout" aria-labelledby="sem-setor">

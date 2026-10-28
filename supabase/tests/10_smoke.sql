@@ -546,3 +546,66 @@ begin
   raise notice 'fotos e chuva zero: ok';
 end $$;
 reset role;
+
+-- Migration 19: nível dos rios com cotas do cliente e previsão do INMET
+insert into observations (station_id, variavel, ts, valor)
+select '00000000-0000-0000-0000-0000000000b2', 'nivel_cm', g, 300 + 10 * extract(epoch from g - (now() - interval '30 hours')) / 3600
+from generate_series(now() - interval '30 hours', now() - interval '5 minutes', interval '15 minutes') g;
+select rollup_hourly(now() - interval '31 hours', now() + interval '1 hour');
+insert into forecasts (ibge_code, dia, periodo, resumo, chuva) values
+  ('3303906', (now() at time zone 'America/Sao_Paulo')::date, 'tarde', 'Pancadas de chuva', 'chuva'),
+  ('3303906', (now() at time zone 'America/Sao_Paulo')::date - 1, 'noite', 'Ontem', 'sem');
+
+set role anon;
+do $$
+declare r jsonb := river_levels('3303906') -> 0;
+begin
+  -- sobe 10 cm por hora: +60 em 6 h, +240 em 24 h; anônimo não vê cotas
+  if (r ->> 'var_6h')::numeric not between 58 and 62 or (r ->> 'var_24h')::numeric not between 238 and 242
+     or r -> 'cotas' <> 'null' or jsonb_array_length(r -> 'pontos') <> 72
+     or coalesce(r -> 'pontos' -> 71 ->> 'cm', r -> 'pontos' -> 70 ->> 'cm') is null then
+    raise exception 'rio errado: %', r - 'pontos';
+  end if;
+  if jsonb_array_length(municipality_forecast('3303906') -> 'periodos') <> 1 then
+    raise exception 'previsão devia trazer só de hoje em diante: %', municipality_forecast('3303906');
+  end if;
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare r jsonb;
+begin
+  begin
+    perform save_river_stages('00000000-0000-0000-0000-00000000d001',
+      '[{"station": "00000000-0000-0000-0000-0000000000b2", "atencao": 500, "alerta": 400}]');
+    raise exception 'aceitou cota de alerta abaixo da de atenção';
+  exception when raise_exception then
+    if sqlerrm not like 'Cada cota%' then raise; end if;
+  end;
+  perform save_river_stages('00000000-0000-0000-0000-00000000d001',
+    '[{"station": "00000000-0000-0000-0000-0000000000b2", "atencao": 400, "alerta": 550, "alerta_maximo": 700}]');
+  r := river_levels('3303906', '00000000-0000-0000-0000-00000000d001') -> 0;
+  if r ->> 'nivel' <> 'alerta' or (r -> 'cotas' ->> 'alerta')::numeric <> 550 then
+    raise exception 'cotas do cliente: %', r - 'pontos';
+  end if;
+  if (org_river_stages('00000000-0000-0000-0000-00000000d001') -> 0 ->> 'atencao')::numeric <> 400 then
+    raise exception 'tela de cotas: %', org_river_stages('00000000-0000-0000-0000-00000000d001');
+  end if;
+  -- outra org não vê as cotas nem consegue salvar
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+  if river_levels('3303906', '00000000-0000-0000-0000-00000000d001') -> 0 -> 'cotas' <> 'null'
+     or org_river_stages('00000000-0000-0000-0000-00000000d001') is not null
+     or exists (select 1 from station_stages) then
+    raise exception 'outra org viu as cotas';
+  end if;
+  begin
+    perform save_river_stages('00000000-0000-0000-0000-00000000d001', '[]');
+    raise exception 'outra org salvou cotas';
+  exception when raise_exception then
+    if sqlerrm not like 'Só admin%' then raise; end if;
+  end;
+  raise notice 'rios e previsão: ok';
+end $$;
+reset role;

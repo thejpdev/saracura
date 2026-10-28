@@ -2425,3 +2425,106 @@
   align-items: center;
   margin-top: 2px;
 }
+
+/* Nível dos rios */
+.sr-river + .sr-river {
+  margin-top: var(--sr-space-6);
+  padding-top: var(--sr-space-6);
+  border-top: 1px solid var(--sr-border);
+}
+.sr-river-head {
+  display: grid;
+  gap: var(--sr-space-1);
+  margin-top: var(--sr-space-3);
+}
+.sr-river-head p {
+  margin: 0;
+}
+.sr-river-now {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sr-space-2) var(--sr-space-3);
+}
+.sr-river-value {
+  font-size: var(--sr-text-xl);
+  font-weight: 700;
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-river-head.is-compact .sr-river-value {
+  font-size: var(--sr-text-lg);
+}
+.sr-river-head.is-compact + .sr-river-head.is-compact {
+  margin-top: var(--sr-space-4);
+}
+.sr-river-up {
+  font-weight: 600;
+}
+.sr-river-line {
+  fill: none;
+  stroke: var(--sr-brand-500);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sr-river-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--sr-brand-500);
+  box-shadow: 0 0 0 2px var(--sr-surface);
+  pointer-events: none;
+}
+
+/* Previsão do tempo (INMET) */
+.sr-forecast {
+  list-style: none;
+  margin: var(--sr-space-3) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sr-space-2);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.sr-forecast-item {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-left-width: 4px;
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface);
+}
+.sr-forecast-when {
+  font-size: var(--sr-text-xs);
+  font-weight: 600;
+  color: var(--sr-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.sr-forecast-rain {
+  font-weight: 700;
+}
+.sr-forecast-item.is-sem {
+  border-left-color: var(--sr-border);
+}
+.sr-forecast-item.is-possivel {
+  border-left-color: var(--sr-brand-100);
+}
+.sr-forecast-item.is-chuva {
+  border-left-color: var(--sr-brand-500);
+}
+.sr-forecast-item.is-forte {
+  border-left-color: var(--sr-brand-700);
+  background: var(--sr-surface-2);
+}
+.sr-sala .sr-forecast {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.sr-river-name {
+  margin: 0;
+  font-size: var(--sr-text-md);
+  font-weight: 600;
+}

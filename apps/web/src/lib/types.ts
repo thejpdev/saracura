@@ -480,3 +480,48 @@ export type RainHistory = {
 
 /** Retorno de sources_runs_24h: por fonte, uma entrada por hora com coletas certas e com falha. */
 export type SourceRuns24h = Record<string, { t: string; ok: number; erro: number }[]>;
+
+/** Retorno de river_levels: uma entrada por estação com nível de rio no município. */
+export type RiverStation = {
+  id: string;
+  codigo: string;
+  nome: string | null;
+  provedor: string;
+  medido_em: string;
+  nivel_cm: number;
+  var_6h: number | null;
+  var_24h: number | null;
+  /** Só com o cliente: cotas da régua definidas pela equipe (cm). */
+  cotas: RiverStages | null;
+  nivel: AlertLevel | null;
+  pontos: { t: string; cm: number | null }[];
+};
+export type RiverStages = { atencao: number | null; alerta: number | null; alerta_maximo: number | null };
+
+/** Retorno de org_river_stages: estações de rio dos municípios do cliente, com as cotas salvas. */
+export type OrgRiverStage = RiverStages & {
+  id: string;
+  codigo: string;
+  nome: string | null;
+  municipio: string;
+  uf: string;
+  nivel_cm: number | null;
+  max_30d: number | null;
+};
+
+/** Retorno de municipality_forecast: previsão do INMET de hoje em diante. */
+export type Forecast = {
+  coletado_em: string | null;
+  periodos: ForecastPeriod[];
+};
+export type ForecastPeriod = {
+  dia: string;
+  periodo: "manha" | "tarde" | "noite" | "dia";
+  resumo: string | null;
+  chuva: "sem" | "possivel" | "chuva" | "forte";
+  temp_min: number | null;
+  temp_max: number | null;
+  umidade_min: number | null;
+  umidade_max: number | null;
+  vento: string | null;
+};
