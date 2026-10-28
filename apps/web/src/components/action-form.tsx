@@ -3,6 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import type { ActionState } from "@/app/painel/actions";
 import { ConfirmButton, type Confirmacao } from "@/components/modal";
+import { useActionToast } from "@/components/toast";
 
 /**
  * Formulário ligado a uma server action, com estado de envio e mensagem de retorno.
@@ -34,6 +35,7 @@ export function ActionForm({
   confirma?: Confirmacao;
 }) {
   const [state, run, pending] = useActionState(action, null);
+  useActionToast(state);
   return (
     <form action={run} className={className}>
       {children}
@@ -70,14 +72,6 @@ export function ActionForm({
             </button>
           )}
         </div>
-      )}
-      {state && (
-        <p
-          className={`sr-form-msg ${state.erro ? "sr-form-erro" : "sr-form-ok"}`}
-          role={state.erro ? "alert" : "status"}
-        >
-          {state.erro ?? state.aviso}
-        </p>
       )}
     </form>
   );

@@ -2,23 +2,16 @@
 
 import { useActionState, useRef, useState } from "react";
 import { ConfirmButton, ConfirmDialog } from "@/components/modal";
+import { useActionToast } from "@/components/toast";
 import { convidar, mudarPapel, remover, type ActionState } from "@/app/painel/actions";
 import { ROLE_HINT, ROLE_LABEL } from "@/lib/roles";
 import type { MemberRole } from "@/lib/types";
 
 const ROLES = Object.keys(ROLE_LABEL) as MemberRole[];
 
-function Msg({ state }: { state: ActionState }) {
-  if (!state) return null;
-  return (
-    <p className={`sr-form-msg ${state.erro ? "sr-form-erro" : "sr-form-ok"}`} role={state.erro ? "alert" : "status"}>
-      {state.erro ?? state.aviso}
-    </p>
-  );
-}
-
 export function InviteForm({ orgId }: { orgId: string }) {
   const [state, action, pending] = useActionState(convidar, null);
+  useActionToast(state);
   return (
     <form action={action} className="sr-form sr-invite">
       <input type="hidden" name="org" value={orgId} />
@@ -39,7 +32,6 @@ export function InviteForm({ orgId }: { orgId: string }) {
       <button type="submit" className="sr-button" disabled={pending}>
         {pending ? "Enviando…" : "Enviar convite"}
       </button>
-      <Msg state={state} />
     </form>
   );
 }
@@ -59,6 +51,8 @@ export function MemberControls({
 }) {
   const [roleState, roleAction, rolePending] = useActionState(mudarPapel, null);
   const [delState, delAction, delPending] = useActionState(remover, null);
+  useActionToast(roleState);
+  useActionToast(delState);
   // Papel escolhido no seletor, esperando a confirmação no modal
   const [novo, setNovo] = useState<MemberRole | null>(null);
   const selRef = useRef<HTMLSelectElement>(null);
@@ -142,7 +136,6 @@ export function MemberControls({
           {self ? "Sair da equipe" : "Remover"}
         </ConfirmButton>
       </form>
-      <Msg state={delState ?? roleState} />
     </div>
   );
 }

@@ -879,8 +879,9 @@
   font-size: var(--sr-text-sm);
 }
 .sr-form-erro {
-  background: var(--sr-level-maximo-bg);
-  color: var(--sr-level-maximo-fg);
+  border-left: 3px solid #b42318;
+  background: var(--sr-surface);
+  color: var(--sr-text);
 }
 .sr-form-ok {
   background: var(--sr-brand-100);
@@ -3650,6 +3651,82 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sr-modal[open] {
+    animation: none;
+  }
+}
+
+/* Avisos (toasts): retorno das ações, no canto, somem sozinhos */
+.sr-toasts {
+  position: fixed;
+  z-index: 1000;
+  right: var(--sr-space-4);
+  bottom: var(--sr-space-4);
+  display: grid;
+  gap: var(--sr-space-2);
+  width: min(380px, calc(100vw - 2 * var(--sr-space-4)));
+  pointer-events: none;
+}
+.sr-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sr-space-3);
+  padding: var(--sr-space-3) var(--sr-space-3) var(--sr-space-3) var(--sr-space-4);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font-size: var(--sr-text-sm);
+  box-shadow: 0 12px 28px -10px rgb(16 24 40 / 0.3);
+  pointer-events: auto;
+  animation: sr-toast-in 180ms ease-out;
+}
+@keyframes sr-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.sr-toast-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sr-brand-600);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sr-toast.is-erro .sr-toast-icon {
+  background: #b42318;
+}
+.sr-toast-text {
+  flex: 1;
+  padding-top: 1px;
+}
+.sr-toast-close {
+  flex: none;
+  margin: -4px -4px 0 0;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--sr-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sr-toast-close:hover {
+  color: var(--sr-text);
+}
+@media (max-width: 720px) {
+  .sr-toasts {
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sr-toast {
     animation: none;
   }
 }
