@@ -1,3 +1,4 @@
+import { ChartHits } from "@/components/chart-hits";
 import { LevelBadge } from "@/components/level-badge";
 import { Freshness } from "@/components/freshness";
 import { num } from "@/lib/format";
@@ -113,15 +114,9 @@ export function RiverChart({ estacao }: { estacao: RiverStation }) {
               />
             ))}
             <path d={d} className="sr-river-line" />
-            {pontos.map((p, i) => (
-              <g key={p.t} className="sr-chart-bar">
-                <rect x={i * slot} y={0} width={slot} height={H} className="sr-chart-hit">
-                  <title>{`${when(p.t)}: ${p.cm == null ? "sem leitura" : cm(p.cm)}`}</title>
-                </rect>
-              </g>
-            ))}
             <line x1={0} x2={W} y1={H} y2={H} className="sr-chart-base" />
           </svg>
+          <ChartHits tips={pontos.map((p) => `${when(p.t)}: ${p.cm == null ? "sem leitura" : cm(p.cm)}`)} />
           {visiveis.map((c) => (
             <span
               key={c.key}

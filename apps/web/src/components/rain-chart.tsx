@@ -1,4 +1,5 @@
 import { RAIN_THRESHOLDS } from "@saracura/core";
+import { ChartHits } from "@/components/chart-hits";
 import { mm } from "@/lib/format";
 import type { RainPoint } from "@/lib/types";
 
@@ -19,7 +20,7 @@ function niceMax(v: number) {
 
 /**
  * Barras de chuva, uma por hora ou por dia. Desenho em SVG no servidor, sem JavaScript no navegador:
- * passar o mouse numa barra mostra a hora e o valor (title). As linhas de referência são os limiares
+ * passar o mouse numa barra mostra a hora e o valor (ChartHits). As linhas de referência são os limiares
  * de 1 h (barras por hora) ou de 24 h (barras por dia) e só aparecem quando cabem na escala.
  * Marcos (opcional) são linhas verticais com um rótulo curto, ex.: abertura e encerramento de uma ocorrência.
  */
@@ -127,12 +128,8 @@ export function RainChart({
             ))}
             {pontos.map((p, i) => {
               const x = i * slot + (slot - bw) / 2;
-              const title = `${when(p.t)}: ${p.mm == null ? "sem leitura" : mm(p.mm)}`;
               return (
-                <g key={p.t} className="sr-chart-bar">
-                  <rect x={i * slot} y={0} width={slot} height={H} className="sr-chart-hit">
-                    <title>{title}</title>
-                  </rect>
+                <g key={p.t}>
                   {p.mm == null ? (
                     <rect x={x} y={H - 1.5} width={bw} height={1.5} className="sr-chart-gap" />
                   ) : (
@@ -151,6 +148,7 @@ export function RainChart({
             })}
             <line x1={0} x2={W} y1={H} y2={H} className="sr-chart-base" />
           </svg>
+          <ChartHits tips={pontos.map((p) => `${when(p.t)}: ${p.mm == null ? "sem leitura" : mm(p.mm)}`)} />
           {refs.map((r) => (
             <span
               key={r.l}
@@ -164,9 +162,9 @@ export function RainChart({
           {linhas.map((m, k) => (
             <span
               key={k}
-              className="sr-chart-marco"
+              className={`sr-chart-marco sr-tip${m.x > 70 ? " sr-tip-end" : ""}`}
               style={{ left: `${m.x}%` }}
-              title={`${m.label}: ${dateTimeShort(m.t)}`}
+              data-tip={`${m.label}: ${dateTimeShort(m.t)}`}
             >
               {m.mostra && <span className={m.x > 70 ? "sr-chart-marco-fim" : undefined}>{m.label}</span>}
             </span>
@@ -223,7 +221,14 @@ export function RainSpark({ pontos, label }: { pontos: RainPoint[]; label: strin
   const W = 96;
   const H = 24;
   const slot = W / n;
+  const total = known.reduce((a, v) => a + v, 0);
+  const pico = pontos.find((p) => p.mm === Math.max(...known))!;
+  const tip =
+    total > 0
+      ? `${mm(total)} em 24 h · maior hora: ${mm(pico.mm!)} às ${hourFmt.format(new Date(pico.t))}h`
+      : "Sem chuva em 24 h";
   return (
+    <span className="sr-spark-wrap sr-tip sr-tip-left" data-tip={tip}>
     <svg className="sr-spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label}>
       <line x1={0} x2={W} y1={H - 0.5} y2={H - 0.5} className="sr-chart-base" />
       {pontos.map((p, i) =>
@@ -239,5 +244,6 @@ export function RainSpark({ pontos, label }: { pontos: RainPoint[]; label: strin
         ) : null,
       )}
     </svg>
+    </span>
   );
 }

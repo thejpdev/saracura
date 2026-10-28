@@ -97,7 +97,11 @@ export async function DisasterHistory({ ibge, nome }: { ibge: string; nome: stri
           <h3>Por tipo</h3>
           <ul className="sr-bars">
             {tipos.slice(0, 6).map((t) => (
-              <li key={t.tipo}>
+              <li
+                key={t.tipo}
+                className="sr-tip"
+                data-tip={`${t.tipo}: ${num(t.n)} ${t.n === 1 ? "registro" : "registros"}${t.mortos > 0 ? `, ${num(t.mortos)} ${t.mortos === 1 ? "morte" : "mortes"}` : ""}`}
+              >
                 <span className="sr-bar-label">
                   {t.tipo}
                   {t.mortos > 0 && (
@@ -124,7 +128,11 @@ export async function DisasterHistory({ ibge, nome }: { ibge: string; nome: stri
             </p>
             <ol className="sr-months" aria-label="Registros por mês">
               {mes.map((n, i) => (
-                <li key={MESES[i]} title={`${MESES_LONGOS[i]}: ${n} ${n === 1 ? "registro" : "registros"}`}>
+                <li
+                  key={MESES[i]}
+                  className={`sr-tip${i < 2 ? " sr-tip-start" : i > 9 ? " sr-tip-end" : ""}`}
+                  data-tip={`${MESES_LONGOS[i]}: ${n} ${n === 1 ? "registro" : "registros"}`}
+                >
                   <span className="sr-month-n">{n > 0 ? n : ""}</span>
                   <span className="sr-month-bar" style={{ height: `${n ? Math.max(6, (100 * n) / maxMes) : 0}%` }} />
                   <span className="sr-month-label">{MESES[i]}</span>

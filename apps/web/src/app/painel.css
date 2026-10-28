@@ -2309,14 +2309,76 @@
   fill: var(--sr-text-muted);
   opacity: 0.4;
 }
-.sr-chart-hit {
-  fill: transparent;
+.sr-chart-hits {
+  position: absolute;
+  inset: 0;
+  display: flex;
 }
-.sr-chart-bar:hover .sr-chart-hit {
-  fill: var(--sr-surface-2);
+.sr-chart-hits > span {
+  flex: 1 1 0;
 }
-.sr-chart-bar:hover .sr-chart-fill {
-  fill: var(--sr-brand-700);
+.sr-chart-hits > span:hover {
+  background: color-mix(in srgb, var(--sr-text) 8%, transparent);
+}
+
+/* Dica ao passar o mouse nos gráficos: data-tip="texto" e a classe sr-tip; só CSS, aparece na hora */
+:where(.sr-tip) {
+  position: relative;
+}
+.sr-tip:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: var(--sr-radius);
+  background: var(--sr-text);
+  color: var(--sr-surface);
+  font-size: var(--sr-text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: var(--sr-numeric);
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -6px rgb(16 24 40 / 0.35);
+  pointer-events: none;
+}
+.sr-tip-start:hover::after {
+  left: 0;
+  transform: none;
+}
+.sr-tip-end:hover::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.sr-tip-left:hover::after {
+  bottom: auto;
+  left: auto;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+.sr-chart-marco.sr-tip:hover::after {
+  bottom: auto;
+  top: -6px;
+  transform: translate(-50%, -100%);
+}
+.sr-chart-marco.sr-tip-end:hover::after {
+  transform: translateY(-100%);
+}
+.sr-spark-wrap {
+  display: inline-block;
+  vertical-align: middle;
+}
+.sr-num > .sr-spark-wrap {
+  display: block;
+  width: max-content;
+  margin: 4px 0 0 auto;
+}
+.sr-num > .sr-spark-wrap > .sr-spark {
+  margin: 0;
 }
 .sr-chart-table summary {
   cursor: pointer;
