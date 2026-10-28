@@ -8,9 +8,11 @@ import type {
   NationalBreakdown,
   NationalOverview,
   PublicEvent,
+  RainHistory,
   RecentAlert,
   RiskAreaDetail,
   Snapshot,
+  SourceRuns24h,
   SourceStatus,
   StationNow,
   UfOverview,
@@ -198,4 +200,68 @@ export async function getRecentEvents(limit = 8, uf: string | null = null, horas
     return [];
   }
   return (data ?? []) as PublicEvent[];
+}
+
+/** Série de chuva de um município ou setor para os gráficos: 1 ou 3 dias por hora, 30 dias por dia. */
+export async function getRainHistory(
+  alvo: { ibge?: string; area?: string },
+  dias: 1 | 3 | 30 = 3,
+): Promise<RainHistory | null> {
+  "use cache";
+  cacheLife("minutes");
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("rain_history", {
+    p_ibge: alvo.ibge ?? null,
+    p_area: alvo.area ?? null,
+    // hora cheia: chamadas na mesma hora caem no mesmo cache
+    p_de: new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - (dias * 24 - 1) * 3_600_000).toISOString(),
+    p_resolucao: dias === 30 ? "dia" : "hora",
+  });
+  if (error) {
+    // Antes da migration 17 a função não existe: a página segue sem o gráfico.
+    console.error(`chuva ${alvo.ibge ?? alvo.area}: ${error.message}`);
+    return null;
+  }
+  return data as RainHistory;
+}
+
+/**
+ * Chuva do município entre duas datas (ocorrência): de 24 h antes da abertura até o encerramento ou agora.
+ * Até 4 dias sai por hora, mais que isso por dia; no máximo os últimos 15 dias do período.
+ */
+export async function getRainBetween(ibge: string, de: string, ate: string | null): Promise<RainHistory | null> {
+  "use cache";
+  cacheLife("minutes");
+  const db = publicClient();
+  if (!db) return null;
+  const H = 3_600_000;
+  const fim = Math.floor((ate ? Date.parse(ate) : Date.now()) / H) * H;
+  const ini = Math.max(Math.floor(Date.parse(de) / H) * H - 24 * H, fim - 15 * 24 * H);
+  const { data, error } = await db.rpc("rain_history", {
+    p_ibge: ibge,
+    p_de: new Date(ini).toISOString(),
+    p_ate: new Date(fim).toISOString(),
+    p_resolucao: fim - ini > 4 * 24 * H ? "dia" : "hora",
+  });
+  if (error) {
+    console.error(`chuva ${ibge}: ${error.message}`);
+    return null;
+  }
+  return data as RainHistory;
+}
+
+/** Coletas das fontes públicas nas últimas 24 h, hora a hora. */
+export async function getSourceRuns24h(): Promise<SourceRuns24h | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("fontes");
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("sources_runs_24h");
+  if (error) {
+    console.error(`coletas 24 h: ${error.message}`);
+    return null;
+  }
+  return data as SourceRuns24h;
 }

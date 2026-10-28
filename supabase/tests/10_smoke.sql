@@ -454,3 +454,30 @@ begin
   raise notice 'alertas, ocorrências e plano: ok';
 end $$;
 reset role;
+
+-- Migration 17: séries dos gráficos
+insert into municipalities (ibge_code, nome, uf, slug, geom) values
+  ('4321600', 'Tramandaí', 'RS', 'tramandai-rs', st_multi(st_makeenvelope(-50.25, -30.05, -50.10, -29.90, 4326)));
+insert into stations (id, provedor, codigo, nome, ibge_code, geom) values
+  ('00000000-0000-0000-0000-00000000e001', 'cemaden', 'graf-1', 'Gráfico', '4321600',
+   st_setsrid(st_makepoint(-50.13, -29.98), 4326));
+insert into obs_hourly (station_id, variavel, hora, soma, minimo, maximo, ultimo, n) values
+  ('00000000-0000-0000-0000-00000000e001', 'chuva_acum_1h',  date_trunc('hour', now()) - interval '2 hours', null, 0, 12, 12, 6),
+  ('00000000-0000-0000-0000-00000000e001', 'chuva_acum_24h', date_trunc('hour', now()) - interval '1 hour', null, 0, 30, 30, 6);
+set role anon;
+do $$
+declare r jsonb := rain_history(p_ibge => '4321600');
+declare p jsonb := r -> 'pontos';
+begin
+  if jsonb_array_length(p) <> 72 then raise exception 'série de 72 h: % pontos', jsonb_array_length(p); end if;
+  -- hora com o acumulado de 1 h, hora em que só veio outra janela (0 mm) e hora sem leitura (vazia)
+  if (p -> 69 ->> 'mm')::numeric <> 12 or (p -> 70 ->> 'mm')::numeric <> 0 or (p -> 71 ->> 'mm') is not null then
+    raise exception 'série de chuva errada: %', p -> 69 || (p -> 70) || (p -> 71);
+  end if;
+  if (rain_history(p_ibge => '4321600', p_resolucao => 'dia') -> 'pontos') is null
+     or jsonb_typeof(sources_runs_24h()) <> 'object' then
+    raise exception 'gráficos por dia ou das fontes falharam';
+  end if;
+  raise notice 'gráficos: ok';
+end $$;
+reset role;

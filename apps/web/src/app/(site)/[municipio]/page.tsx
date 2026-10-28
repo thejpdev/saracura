@@ -9,6 +9,7 @@ import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { LevelLegend } from "@/components/level-legend";
 import { NotConfigured } from "@/components/not-configured";
+import { RainSection } from "@/components/rain-section";
 import { RiskTypeBars } from "@/components/risk-type-bars";
 import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getMunicipality, getMunicipalityStations, getSnapshot, isConfigured } from "@/lib/data";
@@ -36,7 +37,7 @@ export default function MunicipalityPage(props: PageProps<"/[municipio]">) {
 
 async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[municipio]">, "params" | "searchParams">) {
   const { municipio } = await params;
-  const { setor } = await searchParams;
+  const { setor, chuva } = await searchParams;
   if (!isConfigured()) return <NotConfigured />;
   const m = await getMunicipality(municipio);
   if (!m) notFound();
@@ -121,6 +122,8 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
           }
         />
       </section>
+
+      <RainSection alvo={{ ibge: m.ibge_code }} periodo={chuva} href={`/${m.slug}`} nome={m.nome} />
 
       {s.areas.total === 0 ? (
         <section className="sr-callout" aria-labelledby="sem-setor">

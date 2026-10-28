@@ -8,7 +8,10 @@ import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { NotConfigured } from "@/components/not-configured";
 import { RiskMap } from "@/components/risk-map";
-import { getRiskArea, isConfigured } from "@/lib/data";
+import { RainSpark } from "@/components/rain-chart";
+import { RainGauges } from "@/components/rain-gauges";
+import { RainSection } from "@/components/rain-section";
+import { getRainHistory, getRiskArea, isConfigured } from "@/lib/data";
 import { dateTime, mm, num, year } from "@/lib/format";
 import type { AreaCollection, RiskAreaDetail } from "@/lib/types";
 
@@ -24,17 +27,19 @@ export default function SetorPage(props: PageProps<"/setor/[id]">) {
   return (
     <main className="sr-page">
       <Suspense fallback={<p className="sr-muted">Carregando o setor…</p>}>
-        <Setor params={props.params} />
+        <Setor params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Setor({ params }: Pick<PageProps<"/setor/[id]">, "params">) {
+async function Setor({ params, searchParams }: Pick<PageProps<"/setor/[id]">, "params" | "searchParams">) {
   const { id } = await params;
+  const { chuva } = await searchParams;
   if (!isConfigured()) return <NotConfigured />;
-  const a = await getRiskArea(id);
+  const [a, hist] = await Promise.all([getRiskArea(id), getRainHistory({ area: id }, 3)]);
   if (!a) notFound();
+  const spark = new Map((hist?.estacoes ?? []).map((e) => [`${e.provedor}:${e.nome}`, e.horas]));
 
   const asCollection: AreaCollection = {
     type: "FeatureCollection",
@@ -101,53 +106,86 @@ async function Setor({ params }: Pick<PageProps<"/setor/[id]">, "params">) {
         <Kpi label="Chuva em 72 h" value={mm(a.chuva?.chuva_72h)} note={a.chuva?.chuva_1h != null ? `última hora: ${mm(a.chuva.chuva_1h)}` : undefined} />
       </section>
 
+      <div className="sr-chart-cols">
+        <RainSection alvo={{ area: a.id }} periodo={chuva} href={`/setor/${a.id}`} nome="este setor" />
+        {a.chuva?.estacoes ? (
+          <section className="sr-card" aria-labelledby="falta">
+            <h2 id="falta">Quanto falta para o próximo nível</h2>
+            <p className="sr-muted sr-small">
+              Basta uma das três janelas passar do limiar para o setor subir de nível.
+            </p>
+            <RainGauges h1={a.chuva.chuva_1h} h24={a.chuva.chuva_24h} h72={a.chuva.chuva_72h} />
+            <p className="sr-muted sr-small">
+              Limiares de referência nacional. <Link href="/metodologia#nivel">Como calculamos</Link>
+            </p>
+          </section>
+        ) : null}
+      </div>
+
       <section className="sr-card sr-map-card" aria-label="Mapa do setor">
         <div className="sr-map-sm">
           <RiskMap areas={asCollection} linkToArea={false} label="Mapa do setor de risco" />
         </div>
       </section>
 
-      <div className="sr-grid-2">
-        <section className="sr-card" aria-labelledby="estacoes">
-          <h2 id="estacoes">Estações a até 10 km</h2>
-          {a.estacoes.length === 0 ? (
-            <p className="sr-muted">Nenhum pluviômetro a até 10 km. A chuva deste setor não é medida diretamente.</p>
-          ) : (
-            <div className="sr-table-wrap">
-              <table className="sr-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Estação</th>
-                    <th scope="col" className="sr-num">
-                      Distância
-                    </th>
-                    <th scope="col" className="sr-num">
-                      24 h
-                    </th>
-                    <th scope="col" className="sr-num">
-                      72 h
-                    </th>
-                    <th scope="col">Medido</th>
+      <section className="sr-card" aria-labelledby="estacoes">
+        <h2 id="estacoes">Estações a até 10 km</h2>
+        {a.estacoes.length === 0 ? (
+          <p className="sr-muted">Nenhum pluviômetro a até 10 km. A chuva deste setor não é medida diretamente.</p>
+        ) : (
+          <div className="sr-table-wrap">
+            <table className="sr-table">
+              <thead>
+                <tr>
+                  <th scope="col">Estação</th>
+                  <th scope="col" className="sr-num">
+                    Distância
+                  </th>
+                  <th scope="col" className="sr-num">
+                    24 h
+                  </th>
+                  <th scope="col" className="sr-num">
+                    72 h
+                  </th>
+                  <th scope="col">Últimas 24 h</th>
+                  <th scope="col">Medido</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.estacoes.map((e, i) => (
+                  <tr key={`${e.nome}-${i}`}>
+                    <td>
+                      {e.nome ?? "Estação"} <span className="sr-muted sr-small">{e.provedor.toUpperCase()}</span>
+                    </td>
+                    <td className="sr-num">{e.distancia_km.toLocaleString("pt-BR")} km</td>
+                    <td className="sr-num">{mm(e.chuva_24h)}</td>
+                    <td className="sr-num">{mm(e.chuva_72h)}</td>
+                    <td>
+                      {spark.get(`${e.provedor}:${e.nome}`) ? (
+                        <RainSpark
+                          pontos={spark.get(`${e.provedor}:${e.nome}`)!}
+                          label={`Chuva por hora nas últimas 24 h em ${e.nome ?? "estação"}`}
+                        />
+                      ) : (
+                        <span className="sr-muted sr-small">—</span>
+                      )}
+                    </td>
+                    <td className="sr-small">
+                      {e.medido_em ? (
+                        <Freshness ts={e.medido_em} />
+                      ) : (
+                        <span className="sr-muted">sem dado recente</span>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {a.estacoes.map((e, i) => (
-                    <tr key={`${e.nome}-${i}`}>
-                      <td>
-                        {e.nome ?? "Estação"} <span className="sr-muted sr-small">{e.provedor.toUpperCase()}</span>
-                      </td>
-                      <td className="sr-num">{e.distancia_km.toLocaleString("pt-BR")} km</td>
-                      <td className="sr-num">{mm(e.chuva_24h)}</td>
-                      <td className="sr-num">{mm(e.chuva_72h)}</td>
-                      <td className="sr-small">{e.medido_em ? <Freshness ts={e.medido_em} /> : <span className="sr-muted">sem dado recente</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
+      <div className="sr-grid-2">
         <section className="sr-card" aria-labelledby="sobre">
           <h2 id="sobre">Sobre este setor</h2>
           <dl className="sr-dl">

@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { Freshness } from "@/components/freshness";
 import { NotConfigured } from "@/components/not-configured";
 import { HEALTH_LABEL, SOURCE_LABEL } from "@/components/source-list";
-import { getSourcesStatus, isConfigured } from "@/lib/data";
+import { getSourceRuns24h, getSourcesStatus, isConfigured } from "@/lib/data";
 import { num } from "@/lib/format";
-import type { SourceStatus } from "@/lib/types";
+import type { SourceRuns24h, SourceStatus } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Saúde das fontes",
@@ -47,7 +47,7 @@ const PIOR: SourceStatus["saude"][] = ["sem_dados", "atrasada", "desativada", "o
 
 async function Status() {
   if (!isConfigured()) return <NotConfigured />;
-  const rows = await getSourcesStatus();
+  const [rows, runs] = await Promise.all([getSourcesStatus(), getSourceRuns24h()]);
   if (rows.length === 0) return <p className="sr-empty">Nenhuma fonte cadastrada.</p>;
   const ativas = rows.filter((r) => r.saude !== "desativada");
   const emDia = ativas.filter((r) => r.saude === "ok").length;
@@ -108,6 +108,7 @@ async function Status() {
                 </dd>
               </div>
             </dl>
+            {r.intervalo_s <= 3600 && runs?.[r.fonte] && <RunStrip horas={runs[r.fonte]} />}
             <p className="sr-small sr-muted sr-source-origin">
               {r.nome} · coleta {every(r.intervalo_s)}
             </p>
@@ -115,5 +116,41 @@ async function Status() {
         ))}
       </div>
     </>
+  );
+}
+
+const horaFmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" });
+
+/** As últimas 24 horas de uma fonte, um quadradinho por hora: verde deu certo, laranja teve falha, vazio não coletou. */
+function RunStrip({ horas }: { horas: SourceRuns24h[string] }) {
+  const falhas = horas.filter((h) => h.erro > 0).length;
+  const vazias = horas.filter((h) => h.ok + h.erro === 0).length;
+  return (
+    <figure className="sr-runs">
+      <figcaption className="sr-small sr-muted">
+        Últimas 24 h, hora a hora:{" "}
+        {falhas === 0 && vazias === 0
+          ? "todas as horas com coleta certa"
+          : [falhas && `${falhas} ${falhas === 1 ? "hora" : "horas"} com falha`, vazias && `${vazias} sem coleta`]
+              .filter(Boolean)
+              .join(", ")}
+      </figcaption>
+      <ol className="sr-runs-strip">
+        {horas.map((h) => {
+          const est = h.ok + h.erro === 0 ? "vazia" : h.erro === 0 ? "ok" : "falha";
+          return (
+            <li
+              key={h.t}
+              className={`sr-runs-${est}`}
+              title={`${horaFmt.format(new Date(h.t))}h: ${h.ok} ${h.ok === 1 ? "coleta certa" : "coletas certas"}${h.erro ? `, ${h.erro} com falha` : ""}`}
+            />
+          );
+        })}
+      </ol>
+      <div className="sr-runs-x sr-small sr-muted" aria-hidden="true">
+        <span>24 h atrás</span>
+        <span>agora</span>
+      </div>
+    </figure>
   );
 }
