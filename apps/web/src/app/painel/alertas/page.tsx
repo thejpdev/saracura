@@ -47,15 +47,28 @@ async function Alertas() {
   const lim = (perfil: Threshold["perfil"], nivel: ThresholdLevel) =>
     s.limiares.find((l) => l.perfil === perfil && l.nivel === nivel);
 
-  const tabela = (perfil: Threshold["perfil"], titulo: string, qtd: number, nota: string) => (
-    <fieldset className="sr-thresholds">
-      <legend>
-        {titulo}{" "}
-        <span className="sr-muted sr-small">
-          · {num(qtd)} {qtd === 1 ? "setor" : "setores"}
+  const tabela = (perfil: Threshold["perfil"], titulo: string, qtd: number, nota: string, tag?: string) => (
+    <fieldset className={`sr-thresholds is-${perfil}`}>
+      <legend className="sr-visually-hidden">{titulo}</legend>
+      <div className="sr-thresholds-head">
+        <span className="sr-thresholds-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+            {perfil === "muito_alto" ? (
+              <path d="M3 20h18L14 5l-3.5 6L8 8 3 20zM11.5 14l1 1.5" />
+            ) : (
+              <path d="M3 20h18l-6-9-3 4-2-2-7 7z" />
+            )}
+          </svg>
         </span>
-      </legend>
-      <p className="sr-small sr-muted">{nota}</p>
+        <div>
+          <p className="sr-thresholds-title">
+            {titulo} {tag && <span className="sr-chip sr-chip-strong">{tag}</span>}
+          </p>
+          <p className="sr-small sr-muted">
+            {num(qtd)} {qtd === 1 ? "setor" : "setores"} · {nota}
+          </p>
+        </div>
+      </div>
       <div className="sr-table-wrap">
         <table className="sr-table sr-threshold-table">
           <thead>
@@ -156,18 +169,21 @@ async function Alertas() {
             Basta uma das janelas passar do valor para o setor entrar no nível. Deixe em branco para não usar aquela
             janela. Cada nível precisa de chuva maior ou igual à do nível de baixo.
           </p>
-          {tabela(
-            "muito_alto",
-            "Setores de risco muito alto",
-            s.setores.muito_alto,
-            "Onde o solo cede com menos chuva. Muitas Defesas Civis usam valores menores aqui.",
-          )}
-          {tabela(
-            "padrao",
-            "Demais setores",
-            s.setores.padrao,
-            "Setores de risco alto, médio ou baixo e áreas próprias.",
-          )}
+          <div className="sr-profiles">
+            {tabela(
+              "muito_alto",
+              "Setores de risco muito alto",
+              s.setores.muito_alto,
+              "onde o solo cede com menos chuva. Muitas Defesas Civis usam valores menores aqui.",
+              "mais sensíveis",
+            )}
+            {tabela(
+              "padrao",
+              "Demais setores",
+              s.setores.padrao,
+              "setores de risco alto, médio ou baixo e áreas próprias.",
+            )}
+          </div>
 
           <h2>Aviso oficial</h2>
           <label className="sr-check">

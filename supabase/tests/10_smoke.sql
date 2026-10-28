@@ -692,3 +692,21 @@ begin
   end if;
   raise notice 'locais com setor: ok';
 end $$;
+
+-- Migration 24: estação de rio com posição só quando exata
+do $$
+declare r jsonb;
+begin
+  update stations set geom = st_setsrid(st_makepoint(-43.18, -22.51), 4326), geom_precisao = 'exata'
+   where id = '00000000-0000-0000-0000-0000000000b2';
+  r := river_levels('3303906') -> 0;
+  if (r ->> 'lat')::numeric <> -22.51 or (r ->> 'lon')::numeric <> -43.18 then
+    raise exception 'rio sem posição: %', r - 'pontos';
+  end if;
+  update stations set geom_precisao = 'centroide_municipio' where id = '00000000-0000-0000-0000-0000000000b2';
+  if river_levels('3303906') -> 0 -> 'lat' <> 'null' then
+    raise exception 'rio com posição aproximada no mapa: %', river_levels('3303906') -> 0 - 'pontos';
+  end if;
+  update stations set geom_precisao = 'exata' where id = '00000000-0000-0000-0000-0000000000b2';
+  raise notice 'rios no mapa: ok';
+end $$;

@@ -217,7 +217,7 @@ export function RainChart({
 /** Barrinhas de 24 h para tabelas: só o formato da chuva, sem eixos. */
 export function RainSpark({ pontos, label }: { pontos: RainPoint[]; label: string }) {
   const known = pontos.map((p) => p.mm).filter((v): v is number => v != null);
-  if (known.length === 0) return <span className="sr-muted sr-small">sem leitura</span>;
+  if (known.length === 0) return <span className="sr-muted sr-small sr-block">sem leitura</span>;
   const max = Math.max(5, ...known);
   const n = pontos.length;
   const W = 96;

@@ -487,6 +487,9 @@ export type RiverStation = {
   codigo: string;
   nome: string | null;
   provedor: string;
+  /** Posição da estação, só quando exata (migration 24). */
+  lat?: number | null;
+  lon?: number | null;
   medido_em: string;
   nivel_cm: number;
   var_6h: number | null;
