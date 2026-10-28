@@ -1,74 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ActionForm } from "@/components/action-form";
+import { PlaceForm } from "@/components/place-form";
 import { TIPO_LOCAL } from "@/components/place-list";
 import { dateTime, num } from "@/lib/format";
 import { painelContext, rpc } from "@/lib/painel";
-import type { OrgPlaces, PlaceKind } from "@/lib/types";
-import { apagarLocal, salvarLocal } from "../actions";
+import type { OrgPlaces } from "@/lib/types";
+import { apagarLocal } from "../actions";
 
 export const metadata: Metadata = { title: "Locais e abrigos" };
-
-const TIPOS: PlaceKind[] = ["abrigo", "saude", "escola", "outro"];
-type Proprio = OrgPlaces["proprios"][number];
 
 export default function LocaisPage() {
   return (
     <Suspense fallback={<p className="sr-muted">Carregando os locais…</p>}>
       <Locais />
     </Suspense>
-  );
-}
-
-function LocalFields({ orgId, p }: { orgId: string; p?: Proprio }) {
-  return (
-    <>
-      <input type="hidden" name="org" value={orgId} />
-      {p && <input type="hidden" name="id" value={p.id} />}
-      <label>
-        Nome
-        <input name="nome" required defaultValue={p?.nome} placeholder="Ex.: Ginásio Municipal" />
-      </label>
-      <label>
-        Tipo
-        <select name="tipo" defaultValue={p?.tipo ?? "abrigo"}>
-          {TIPOS.map((t) => (
-            <option key={t} value={t}>
-              {TIPO_LOCAL[t]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Localização
-        <input
-          name="posicao"
-          required
-          inputMode="decimal"
-          defaultValue={p ? `${p.lat}, ${p.lon}` : undefined}
-          placeholder="-15.2471, -40.2570"
-          aria-describedby="posicao-dica"
-        />
-      </label>
-      <label>
-        <span>
-          Capacidade <span className="sr-muted">(pessoas)</span>
-        </span>
-        <input name="capacidade" inputMode="numeric" defaultValue={p?.capacidade ?? undefined} />
-      </label>
-      <label>
-        <span>
-          Descrição <span className="sr-muted">(opcional)</span>
-        </span>
-        <input name="subtipo" defaultValue={p?.subtipo ?? undefined} placeholder="Ex.: Igreja, Escola estadual" />
-      </label>
-      <label>
-        <span>
-          Endereço <span className="sr-muted">(opcional)</span>
-        </span>
-        <input name="endereco" defaultValue={p?.endereco ?? undefined} />
-      </label>
-    </>
   );
 }
 
@@ -82,6 +27,7 @@ async function Locais() {
         Não foi possível carregar os locais agora.
       </p>
     );
+  const municipios = c.publicos.map((m) => ({ nome: m.municipio, uf: m.uf }));
 
   return (
     <>
@@ -128,9 +74,7 @@ async function Locais() {
                 {c.pode_editar && (
                   <details className="sr-contact-edit">
                     <summary className="sr-small">Editar</summary>
-                    <ActionForm action={salvarLocal} submit="Salvar" className="sr-form sr-form-grid">
-                      <LocalFields orgId={org.id} p={p} />
-                    </ActionForm>
+                    <PlaceForm orgId={org.id} municipios={municipios} place={p} />
                     <form action={apagarLocal}>
                       <input type="hidden" name="org" value={org.id} />
                       <input type="hidden" name="id" value={p.id} />
@@ -149,13 +93,7 @@ async function Locais() {
       {c.pode_editar && (
         <section className="sr-card" aria-labelledby="novo">
           <h2 id="novo">Cadastrar local</h2>
-          <p className="sr-small sr-muted" id="posicao-dica">
-            No Google Maps, clique com o botão direito no local e clique nos números que aparecem no topo do menu: eles
-            são copiados. Cole aqui. O link do lugar no Google Maps também serve.
-          </p>
-          <ActionForm action={salvarLocal} submit="Cadastrar" className="sr-form sr-form-grid">
-            <LocalFields orgId={org.id} />
-          </ActionForm>
+          <PlaceForm orgId={org.id} municipios={municipios} />
         </section>
       )}
 

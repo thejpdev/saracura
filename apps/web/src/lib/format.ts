@@ -41,19 +41,3 @@ export function avisosUnicos<
     return true;
   });
 }
-
-/**
- * Latitude e longitude coladas do Google Maps: "-15.2471, -40.2570" (clique com o botão direito no mapa) ou o
- * link do lugar (…!3d-15.2471!4d-40.2570… ou …@-15.2471,-40.2570,17z…).
- */
-export function parseLatLon(texto: string): { lat: number; lon: number } | null {
-  const s = texto.trim();
-  const m =
-    s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) ??
-    s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) ??
-    s.match(/^(-?\d{1,2}[.,]\d+)\s*[,;\s]\s*(-?\d{1,3}[.,]\d+)$/);
-  if (!m) return null;
-  const lat = Number(m[1].replace(",", "."));
-  const lon = Number(m[2].replace(",", "."));
-  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
-}

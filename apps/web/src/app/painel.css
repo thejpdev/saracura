@@ -2541,6 +2541,7 @@
 .sr-places > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 2px;
   padding: var(--sr-space-2) 0;
   border-top: 1px solid var(--sr-border);
@@ -2576,4 +2577,89 @@
 .sr-place-kind.is-abrigo,
 .sr-place-kind.is-risco {
   color: var(--sr-brand-ink);
+}
+.sr-places > li[aria-current="true"] .sr-place-name button {
+  color: var(--sr-text);
+  text-decoration: none;
+}
+.sr-places > li[aria-current="true"] {
+  border-top-color: var(--sr-brand-500);
+  box-shadow: inset 0 2px 0 var(--sr-brand-500);
+}
+.sr-place-name .sr-link-button {
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Cadastro de local: busca, resultados e mapinha */
+.sr-place-form .sr-form-grid {
+  gap: var(--sr-space-3) var(--sr-space-4);
+}
+.sr-place-form .sr-form-grid > .sr-place-endereco {
+  flex-basis: 100%;
+}
+.sr-place-where {
+  display: grid;
+  gap: var(--sr-space-2);
+}
+.sr-place-where legend {
+  font-weight: 600;
+  margin-bottom: var(--sr-space-2);
+}
+.sr-place-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-2) var(--sr-space-3);
+  align-items: center;
+}
+.sr-place-search input[type="search"] {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.sr-place-search select {
+  flex: 0 1 200px;
+}
+.sr-place-results {
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  padding: var(--sr-space-2) var(--sr-space-3);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.sr-place-results ul {
+  list-style: none;
+  margin: 0 0 var(--sr-space-2);
+  padding: 0;
+}
+.sr-place-results-head {
+  margin: var(--sr-space-1) 0;
+  font-size: var(--sr-text-xs);
+  font-weight: 600;
+  color: var(--sr-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.sr-place-results button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: var(--sr-space-2);
+  border: 0;
+  border-radius: var(--sr-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sr-place-results button:hover,
+.sr-place-results button:focus-visible {
+  background: var(--sr-surface-2);
+}
+.sr-point-map {
+  height: 260px;
+  border-radius: var(--sr-radius);
+  overflow: hidden;
+  border: 1px solid var(--sr-border);
 }

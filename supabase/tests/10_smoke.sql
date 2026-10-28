@@ -660,3 +660,23 @@ begin
   raise notice 'locais: ok';
 end $$;
 reset role;
+
+-- Migration 22: locais no mapa e busca por nome
+do $$
+declare v jsonb;
+begin
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', true);
+  v := area_places('00000000-0000-0000-0000-0000000000a1');
+  if v->0->>'lat' is null or v->0->>'lon' is null then raise exception 'area_places sem posição: %', v; end if;
+  v := search_places('00000000-0000-0000-0000-00000000d001', 'ubs setor');
+  if jsonb_array_length(v) <> 1 or v->0->>'lat' is null then raise exception 'search_places: %', v; end if;
+  if jsonb_array_length(search_places('00000000-0000-0000-0000-00000000d001', 'x')) <> 0 then
+    raise exception 'search_places com 1 letra';
+  end if;
+  -- quem não é membro não busca
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c999', true);
+  if jsonb_array_length(search_places('00000000-0000-0000-0000-00000000d001', 'ubs')) <> 0 then
+    raise exception 'search_places vazou para não membro';
+  end if;
+  raise notice 'locais no mapa: ok';
+end $$;

@@ -539,6 +539,16 @@ export type AreaPlace = {
   origem: string;
   proprio: boolean;
   dentro: boolean;
+  /** Posição (migration 22; antes dela vem sem) */
+  lat?: number;
+  lon?: number;
+};
+/** Retorno de search_places: escolas e unidades de saúde dos municípios do cliente, por nome. */
+export type PlaceHit = Pick<AreaPlace, "id" | "tipo" | "subtipo" | "nome" | "endereco"> & {
+  municipio: string;
+  uf: string;
+  lat: number;
+  lon: number;
 };
 /** Retorno de org_places_at_risk: locais em setores em atenção ou acima para o cliente. */
 export type PlaceAtRisk = Pick<AreaPlace, "id" | "tipo" | "subtipo" | "nome" | "proprio" | "dentro"> & {
