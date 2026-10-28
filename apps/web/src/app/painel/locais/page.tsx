@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/modal";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -121,9 +122,17 @@ async function Locais() {
                         <form action={apagarLocal} className="sr-row-danger">
                           <input type="hidden" name="org" value={org.id} />
                           <input type="hidden" name="id" value={p.id} />
-                          <button type="submit" className="sr-link-button sr-small sr-danger">
+                          <ConfirmButton
+                            className="sr-link-button sr-small sr-danger"
+                            confirma={{
+                              titulo: `Apagar ${p.nome}?`,
+                              mensagem: "O local sai do mapa e das listas da equipe. Não dá para desfazer.",
+                              botao: "Apagar o local",
+                              perigo: true,
+                            }}
+                          >
                             Apagar {p.nome}
-                          </button>
+                          </ConfirmButton>
                         </form>
                       </div>
                     </details>

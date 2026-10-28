@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ConfirmButton } from "@/components/modal";
 import { NavIcon, NavToggle, PainelNav, PainelNavLinks } from "@/components/painel-nav";
 import { getMyOrgs, pickOrg, requireUser, userClient } from "@/lib/auth";
 import { ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/roles";
@@ -100,9 +101,16 @@ async function Account() {
             Trocar minha senha
           </Link>
           <form action={sair}>
-            <button type="submit" className="sr-link-button sr-small">
+            <ConfirmButton
+              className="sr-link-button sr-small"
+              confirma={{
+                titulo: "Sair da sua conta?",
+                mensagem: "Para voltar ao painel, você vai precisar entrar de novo com e-mail e senha.",
+                botao: "Sair",
+              }}
+            >
               Sair
-            </button>
+            </ConfirmButton>
           </form>
         </div>
       </details>

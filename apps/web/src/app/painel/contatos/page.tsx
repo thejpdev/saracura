@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/modal";
 import { LEVEL_META } from "@saracura/core";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -178,9 +179,17 @@ async function Contatos() {
                         <form action={removerContato} className="sr-row-danger">
                           <input type="hidden" name="org" value={org.id} />
                           <input type="hidden" name="id" value={p.id} />
-                          <button type="submit" className="sr-link-button sr-small sr-danger">
+                          <ConfirmButton
+                            className="sr-link-button sr-small sr-danger"
+                            confirma={{
+                              titulo: `Parar de enviar para ${p.nome}?`,
+                              mensagem: "Essa pessoa deixa de receber os avisos de nível. Para voltar, é preciso cadastrar de novo.",
+                              botao: "Parar de enviar",
+                              perigo: true,
+                            }}
+                          >
                             Parar de enviar para {p.nome}
-                          </button>
+                          </ConfirmButton>
                         </form>
                       </div>
                     </details>

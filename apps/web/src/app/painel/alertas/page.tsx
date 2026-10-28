@@ -155,7 +155,19 @@ async function Alertas() {
       <ActionForm
         action={salvarAlertas}
         submit="Salvar alertas"
-        secondary={s.personalizado ? { label: "Voltar à referência nacional", value: "referencia" } : undefined}
+        secondary={
+          s.personalizado
+            ? {
+                label: "Voltar à referência nacional",
+                value: "referencia",
+                confirma: {
+                  titulo: "Voltar à referência nacional?",
+                  mensagem: "Os limiares que a sua equipe ajustou são descartados e os setores são recalculados na hora.",
+                  botao: "Voltar à referência",
+                },
+              }
+            : undefined
+        }
         className="sr-form sr-card sr-alert-form"
         readOnly={!s.pode_editar}
       >
