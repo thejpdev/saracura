@@ -38,8 +38,8 @@ export default function Home() {
         <div>
           <h2 id="cta">Trabalha na Defesa Civil ou numa empresa com operação exposta à chuva?</h2>
           <p className="sr-muted">
-            O painel completo transforma estes dados em ação: alertas por setor, plano de contingência, registro da
-            ocorrência e relatório pronto para o S2iD.
+            O painel completo transforma estes dados em ação: limiares da sua Defesa Civil, aviso por e-mail,
+            ocorrência com o plano de contingência e registro de cada passo da equipe.
           </p>
         </div>
         <div className="sr-cta-actions">
