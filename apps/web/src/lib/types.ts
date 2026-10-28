@@ -446,3 +446,22 @@ export type PublicEvent = {
   detalhe: { municipios?: { slug: string; nome: string }[] | number; ufs?: string[] };
   em: string;
 };
+
+/** Ponto de um gráfico de chuva (rain_history, migration 17). "t" é a hora (ISO) ou o dia (AAAA-MM-DD). */
+export type RainPoint = { t: string; mm: number | null; horas?: number };
+
+/** Retorno de rain_history: série de um setor (média ponderada das estações) ou de um município (a estação mais chuvosa). */
+export type RainHistory = {
+  base: "setor" | "estacao";
+  de: string;
+  ate: string;
+  resolucao: "hora" | "dia";
+  pontos: RainPoint[];
+  estacoes_usadas?: number;
+  estacoes?: { nome: string | null; provedor: string; distancia_km: number; peso: number; horas: RainPoint[] }[];
+  estacoes_municipio?: number;
+  estacao?: { id: string; nome: string | null; codigo: string; provedor: string } | null;
+};
+
+/** Retorno de sources_runs_24h: por fonte, uma entrada por hora com coletas certas e com falha. */
+export type SourceRuns24h = Record<string, { t: string; ok: number; erro: number }[]>;

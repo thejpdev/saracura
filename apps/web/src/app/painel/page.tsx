@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
+import { RainSpark } from "@/components/rain-chart";
+import { getRainHistory } from "@/lib/data";
 import { compact, dateTime, mm, num, pct } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
 import { painelContext, rpc } from "@/lib/painel";
@@ -45,6 +47,9 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
     );
   }
   const muns = o.municipios;
+  // chuva hora a hora das últimas 24 h de cada município, para a linha da tabela (até 12 municípios)
+  const series = await Promise.all(muns.slice(0, 12).map((m) => getRainHistory({ ibge: m.ibge }, 1)));
+  const serie = new Map(muns.slice(0, 12).map((m, i) => [m.ibge, series[i]?.pontos ?? null]));
   const ocorrencias = o.ocorrencias ?? [];
   const eventos = o.eventos ?? [];
   const emNivel = muns.filter((m) => m.nivel !== "normal");
@@ -183,6 +188,12 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
                         </td>
                         <td className="sr-num">
                           {m.estacoes ? mm(m.chuva_24h) : <span className="sr-muted">sem estação</span>}
+                          {serie.get(m.ibge) && (
+                            <RainSpark
+                              pontos={serie.get(m.ibge)!}
+                              label={`Chuva por hora nas últimas 24 h em ${m.nome}`}
+                            />
+                          )}
                         </td>
                       </tr>
                     ))}

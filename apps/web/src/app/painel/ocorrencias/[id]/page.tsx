@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { LevelBadge } from "@/components/level-badge";
+import { RainChart } from "@/components/rain-chart";
+import { getMunicipality, getRainBetween } from "@/lib/data";
 import { compact, dateTime, num } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
 import { painelContext, rpc } from "@/lib/painel";
@@ -14,6 +16,8 @@ import { anotar, marcarAcao, mudarOcorrencia } from "../../actions";
 export const metadata: Metadata = { title: "Ocorrência" };
 
 const NIVEIS: ThresholdLevel[] = ["atencao", "alerta", "alerta_maximo"];
+/** Eventos da linha do tempo que viram marco no gráfico de chuva. */
+const MARCO: Record<string, string> = { aberta: "Aberta", nivel_alterado: "Nível mudou", status: "Status" };
 
 export default function OcorrenciaPage(props: PageProps<"/painel/ocorrencias/[id]">) {
   return (
@@ -28,6 +32,12 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
   const { db } = await painelContext(`/painel/ocorrencias/${id}`);
   const o = /^[0-9a-f-]{36}$/i.test(id) ? await rpc<IncidentDetail>(db, "incident_detail", { p_id: id }) : null;
   if (!o) notFound();
+
+  const mun = await getMunicipality(o.municipio.slug);
+  const chuva = mun ? await getRainBetween(mun.ibge_code, o.aberta_em, o.encerrada_em) : null;
+  const marcos = o.eventos
+    .filter((e) => MARCO[e.tipo])
+    .map((e) => ({ t: e.em, label: e.tipo === "status" ? e.descricao.split(":")[0] : MARCO[e.tipo] }));
 
   const feitas = o.acoes.filter((a) => a.status !== "pendente").length;
   const encerrada = o.status === "encerrada";
@@ -62,6 +72,24 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
           Ver no mapa
         </Link>
       </header>
+
+      {chuva && chuva.estacao && (
+        <section className="sr-card" aria-labelledby="chuva-ocorrencia">
+          <h2 id="chuva-ocorrencia">Chuva durante a ocorrência</h2>
+          <p className="sr-muted sr-small">
+            {chuva.resolucao === "dia" ? "Por dia" : "Hora a hora"}, desde 24 h antes da abertura
+            {o.encerrada_em ? " até o encerramento" : " até agora"}. Estação{" "}
+            {chuva.estacao.nome ?? chuva.estacao.codigo} ({chuva.estacao.provedor.toUpperCase()}), a mais chuvosa do
+            município no período. As linhas tracejadas são os momentos da linha do tempo.
+          </p>
+          <RainChart
+            pontos={chuva.pontos}
+            resolucao={chuva.resolucao}
+            marcos={marcos}
+            label={`Chuva em ${o.municipio.nome} durante a ocorrência`}
+          />
+        </section>
+      )}
 
       <div className="sr-incident-grid">
         <div className="sr-incident-col">
