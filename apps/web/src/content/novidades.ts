@@ -31,6 +31,17 @@ export const AREA: Record<Area, string> = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-10-28",
+    id: "para-empresas",
+    titulo: "Página para empresas",
+    resumo: "Uma página pública explica o que o painel faz para empresas que têm ativos expostos à chuva.",
+    itens: [
+      "Mostra a regra dos 500 m: um ativo conta para um setor de risco quando está dentro dele ou perto da borda.",
+      "Fica no menu do site, ao lado da página para prefeituras.",
+    ],
+    areas: ["site"],
+  },
+  {
+    data: "2026-10-28",
     id: "valores-nos-graficos",
     titulo: "Valores ao passar o mouse nos gráficos",
     resumo: "Todos os gráficos mostram o valor exato de cada ponto ao passar o mouse sobre ele.",

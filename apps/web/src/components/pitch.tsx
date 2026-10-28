@@ -1,7 +1,7 @@
 "use client";
 
 import { ALERT_LEVELS, type AlertLevel, LEVEL_HINT, LEVEL_META } from "@saracura/core";
-import { AnimatePresence, animate, motion, useInView, useReducedMotion } from "motion/react";
+import { animate, motion, useInView, useReducedMotion } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LevelBadge } from "./level-badge";
 import { PLANO_MODELO } from "@/lib/plano-modelo";
@@ -34,7 +34,6 @@ const FAZ: Record<AlertLevel, string[]> = {
 export function LevelSimulator() {
   const [nivel, setNivel] = useState<AlertLevel>("alerta");
   const parado = useReducedMotion();
-  const acoes = nivel === "normal" ? [] : PLANO_MODELO[nivel].slice(0, 3);
 
   return (
     <div className="sr-sim">
@@ -61,40 +60,47 @@ export function LevelSimulator() {
         ))}
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={nivel}
-          className="sr-sim-body"
-          initial={parado ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={parado ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          aria-live="polite"
-        >
-          <p className="sr-sim-hint">
-            <LevelBadge level={nivel} /> <span>{LEVEL_HINT[nivel]}</span>
-          </p>
-          <p className="sr-sim-label">O que o painel faz</p>
-          <ul className="sr-sim-list">
-            {FAZ[nivel].map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          {acoes.length > 0 && (
-            <>
-              <p className="sr-sim-label">Primeiras ações do plano sugerido</p>
-              <ul className="sr-sim-checks">
-                {acoes.map((t) => (
-                  <li key={t}>
-                    <span className="sr-sim-box" aria-hidden="true" />
-                    {t}
-                  </li>
+      {/* Os quatro níveis ficam empilhados na mesma célula: o cartão tem a altura do maior e nada muda de lugar */}
+      <div className="sr-sim-stack" aria-live="polite">
+        {ALERT_LEVELS.map((n) => {
+          const ativo = n === nivel;
+          const acoes = n === "normal" ? [] : PLANO_MODELO[n].slice(0, 3);
+          return (
+            <motion.div
+              key={n}
+              className="sr-sim-body"
+              aria-hidden={!ativo}
+              inert={!ativo}
+              initial={false}
+              animate={ativo ? { opacity: 1, y: 0 } : { opacity: 0, y: parado ? 0 : 8 }}
+              transition={{ duration: parado ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <p className="sr-sim-hint">
+                <LevelBadge level={n} /> <span>{LEVEL_HINT[n]}</span>
+              </p>
+              <p className="sr-sim-label">O que o painel faz</p>
+              <ul className="sr-sim-list">
+                {FAZ[n].map((t) => (
+                  <li key={t}>{t}</li>
                 ))}
               </ul>
-            </>
-          )}
-        </motion.div>
-      </AnimatePresence>
+              {acoes.length > 0 && (
+                <>
+                  <p className="sr-sim-label">Primeiras ações do plano sugerido</p>
+                  <ul className="sr-sim-checks">
+                    {acoes.map((t) => (
+                      <li key={t}>
+                        <span className="sr-sim-box" aria-hidden="true" />
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </motion.div>
+          );
+        })}
+      </div>
     </div>
   );
 }
