@@ -12,14 +12,17 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@saracura/core": "*",
+    "@saracura/ui": "*",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.118.0",
+    "maplibre-gl": "6.16.0",
     "next": "16.4.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "@supabase/supabase-js": "2.118.0",
-    "@supabase/ssr": "0.12.7",
-    "maplibre-gl": "6.16.0",
-    "@saracura/core": "*",
-    "@saracura/ui": "*"
+    "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@types/node": "^20",

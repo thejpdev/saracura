@@ -1,3 +1,4 @@
+import { WeatherIcon } from "@/components/weather-icon";
 import { dateTime } from "@/lib/format";
 import type { Forecast, ForecastPeriod } from "@/lib/types";
 
@@ -66,7 +67,10 @@ export function ForecastStrip({ forecast, max = 9 }: { forecast: Forecast | null
       <ol className="sr-forecast">
         {ps.map((p) => (
           <li key={`${p.dia}-${p.periodo}`} className={`sr-forecast-item is-${p.chuva}`}>
-            <span className="sr-forecast-when">{p.titulo}</span>
+            <span className="sr-forecast-top">
+              <span className="sr-forecast-when">{p.titulo}</span>
+              <WeatherIcon p={p} />
+            </span>
             <span className="sr-forecast-rain">{CHUVA[p.chuva]}</span>
             <span className="sr-small">{p.resumo}</span>
             {p.temp_min != null && p.temp_max != null && (

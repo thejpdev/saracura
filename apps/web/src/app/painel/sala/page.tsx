@@ -10,7 +10,7 @@ import { MunicipioSwitch } from "@/components/municipio-switch";
 import { TIPO_LOCAL, contagemLocais, ondeEsta } from "@/components/place-list";
 import { RiverHeadline } from "@/components/river-chart";
 import type { MapPlace } from "@/components/risk-map";
-import { PublicPlacesAtRisk, TeamPlaces } from "@/components/sala-places";
+import { MapFocusCard, PublicPlacesAtRisk, TeamPlaces } from "@/components/sala-places";
 import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getForecast, getRecentAlerts, getSnapshot } from "@/lib/data";
 import { compact, mm, num } from "@/lib/format";
@@ -75,6 +75,17 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
     lat: p.lat,
     lon: p.lon,
   }));
+  for (const r of rios ?? []) {
+    if (r.lat == null || r.lon == null) continue;
+    pinos.push({
+      id: `rio:${r.id}`,
+      nome: r.nome ?? r.codigo,
+      detalhe: `Régua ${r.provedor.toUpperCase()} ${r.codigo} · ${num(r.nivel_cm)} cm agora`,
+      lat: r.lat,
+      lon: r.lon,
+      tipo: "rio",
+    });
+  }
   const emRisco = proprios.filter((p) => p.setor && p.setor.nivel !== "normal").length;
   const proxima = resumoPrevisao(previsao);
   // Mapa e números com o nível de cada setor pelos limiares do cliente (Alertas), quando já avaliado
@@ -190,9 +201,20 @@ async function Sala({ searchParams }: Pick<PageProps<"/painel/sala">, "searchPar
       {rios && rios.length > 0 && (
         <section aria-labelledby="rios">
           <h2 id="rios">Rios</h2>
-          {rios.map((r) => (
-            <RiverHeadline key={r.id} estacao={r} compacto />
-          ))}
+          {rios.some((r) => r.lat != null) && (
+            <p className="sr-small sr-muted">Clique numa estação para vê-la no mapa.</p>
+          )}
+          <div className="sr-pcards">
+            {rios.map((r) =>
+              r.lat != null && r.lon != null ? (
+                <MapFocusCard key={r.id} id={`rio:${r.id}`}>
+                  <RiverHeadline estacao={r} compacto />
+                </MapFocusCard>
+              ) : (
+                <RiverHeadline key={r.id} estacao={r} compacto />
+              ),
+            )}
+          </div>
           <p className="sr-small sr-muted">
             {rios.some((r) => r.cotas) ? (
               <>

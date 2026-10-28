@@ -8,7 +8,15 @@ import { levelColors, mapStyle } from "@/components/map-style";
 import type { AreaCollection } from "@/lib/types";
 
 /** Ponto no mapa (escola, unidade de saúde, abrigo) sobre os setores. */
-export type MapPlace = { id: string; nome: string; detalhe: string; lat: number; lon: number };
+export type MapPlace = {
+  id: string;
+  nome: string;
+  detalhe: string;
+  lat: number;
+  lon: number;
+  /** "rio": estação de nível de rio, desenhada em azul. */
+  tipo?: "rio";
+};
 
 type Props = {
   areas: AreaCollection;
@@ -133,7 +141,7 @@ export function RiskMap({
               features: places.map((p) => ({
                 type: "Feature",
                 geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-                properties: { id: p.id },
+                properties: { id: p.id, tipo: p.tipo ?? "local" },
               })),
             },
           });
@@ -143,7 +151,7 @@ export function RiskMap({
             source: "places",
             paint: {
               "circle-radius": 6,
-              "circle-color": c.ink,
+              "circle-color": ["match", ["get", "tipo"], "rio", c.river, c.ink] as unknown as string,
               "circle-stroke-color": c.stroke,
               "circle-stroke-width": 2,
             },

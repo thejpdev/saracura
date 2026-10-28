@@ -4,6 +4,7 @@ import { useExplorer } from "@/components/area-explorer";
 import { KindIcon } from "@/components/kind-icon";
 import { LevelBadge } from "@/components/level-badge";
 import { TIPO_LOCAL, ondeEsta } from "@/components/place-list";
+import type { ReactNode } from "react";
 import { num } from "@/lib/format";
 import type { OrgPlaces, PlaceAtRisk } from "@/lib/types";
 
@@ -104,5 +105,24 @@ export function PublicPlacesAtRisk({ locais, max = 8 }: { locais: PlaceAtRisk[];
       </ul>
       {locais.length > max && <p className="sr-small sr-muted">E mais {locais.length - max} locais.</p>}
     </>
+  );
+}
+
+/** Cartão que leva o mapa da sala até um ponto (estação de rio); fora da sala, só o conteúdo. */
+export function MapFocusCard({ id, children }: { id: string; children: ReactNode }) {
+  const ex = useExplorer();
+  if (!ex) return <div className="sr-pcard-plain">{children}</div>;
+  const ativo = ex.placeFocusId === id;
+  return (
+    <div className="sr-pcard sr-pcard-rio" data-active={ativo || undefined}>
+      <button type="button" onClick={() => ex.focusPlace(id)} aria-pressed={ativo} title="Ver a estação no mapa">
+        <span className="sr-pcard-main">{children}</span>
+        <span className="sr-pcard-go" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+            <path d={PIN} />
+          </svg>
+        </span>
+      </button>
+    </div>
   );
 }

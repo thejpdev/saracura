@@ -1,11 +1,28 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useActionState, useId, useState } from "react";
 import { salvarPlano, type ActionState } from "@/app/painel/actions";
 
+type Item = { id: string; texto: string };
+// ids só para o arrastar saber quem é quem (não vão para o HTML nem para o banco)
+let seq = 0;
+const comId = (l: string[]): Item[] => l.map((texto) => ({ id: `acao-${seq++}`, texto }));
+
 /**
- * Lista de ações de um nível do plano: uma por linha, com adicionar, remover e mudar a ordem.
- * Tudo fica no navegador até a pessoa clicar em Salvar.
+ * Lista de ações de um nível do plano: uma por linha, com adicionar, remover e arrastar para mudar a ordem
+ * (pela alça, com o mouse, o dedo ou o teclado: espaço e setas). Tudo fica no navegador até a pessoa clicar em
+ * Salvar.
  */
 export function PlanEditor({
   org,
@@ -22,7 +39,8 @@ export function PlanEditor({
   podeEditar: boolean;
   rodape: string;
 }) {
-  const [itens, setItens] = useState(inicial);
+  const base = useId();
+  const [itens, setItens] = useState<Item[]>(() => comId(inicial));
   const [novo, setNovo] = useState("");
   const [salvo, setSalvo] = useState(inicial);
   const [state, run, pending] = useActionState(async (prev: ActionState, form: FormData) => {
@@ -33,23 +51,26 @@ export function PlanEditor({
         .map((v) => String(v).trim())
         .filter(Boolean);
       setSalvo(l);
-      setItens(l);
+      setItens(comId(l));
       setNovo("");
     }
     return r;
   }, null);
-  const mudou = itens.join("\n") !== salvo.join("\n") || novo.trim() !== "";
+  const textos = itens.map((i) => i.texto);
+  const mudou = textos.join("\n") !== salvo.join("\n") || novo.trim() !== "";
 
-  const mover = (i: number, d: number) =>
-    setItens((l) => {
-      const c = [...l];
-      [c[i], c[i + d]] = [c[i + d], c[i]];
-      return c;
-    });
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const soltar = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setItens((l) => arrayMove(l, l.findIndex((x) => x.id === active.id), l.findIndex((x) => x.id === over.id)));
+  };
   const adicionar = () => {
     const t = novo.trim();
     if (!t) return;
-    setItens((l) => [...l, t]);
+    setItens((l) => [...l, ...comId([t])]);
     setNovo("");
   };
 
@@ -57,9 +78,9 @@ export function PlanEditor({
     return itens.length ? (
       <ol className="sr-plan-list">
         {itens.map((t, i) => (
-          <li key={i} className="sr-plan-item">
+          <li key={t.id} className="sr-plan-item">
             <span className="sr-plan-num">{i + 1}</span>
-            <span className="sr-plan-text">{t}</span>
+            <span className="sr-plan-text">{t.texto}</span>
           </li>
         ))}
       </ol>
@@ -72,38 +93,25 @@ export function PlanEditor({
       <input type="hidden" name="org" value={org} />
       <input type="hidden" name="nivel" value={nivel} />
       {itens.length > 0 ? (
-        <ol className="sr-plan-list">
-          {itens.map((t, i) => (
-            <li key={i} className="sr-plan-item">
-              <span className="sr-plan-num">{i + 1}</span>
-              <input
-                name="item"
-                value={t}
-                onChange={(e) => setItens((l) => l.map((x, j) => (j === i ? e.target.value : x)))}
-                aria-label={`Ação ${i + 1}`}
-              />
-              <span className="sr-plan-tools">
-                <button type="button" onClick={() => mover(i, -1)} disabled={i === 0} aria-label="Subir">
-                  ↑
-                </button>
-                <button type="button" onClick={() => mover(i, 1)} disabled={i === itens.length - 1} aria-label="Descer">
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setItens((l) => l.filter((_, j) => j !== i))}
-                  aria-label={`Remover a ação ${i + 1}`}
-                >
-                  ✕
-                </button>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <DndContext id={base} sensors={sensors} collisionDetection={closestCenter} onDragEnd={soltar}>
+          <SortableContext items={itens} strategy={verticalListSortingStrategy}>
+            <ol className="sr-plan-list">
+              {itens.map((t, i) => (
+                <Acao
+                  key={t.id}
+                  item={t}
+                  n={i + 1}
+                  onChange={(v) => setItens((l) => l.map((x) => (x.id === t.id ? { ...x, texto: v } : x)))}
+                  onRemove={() => setItens((l) => l.filter((x) => x.id !== t.id))}
+                />
+              ))}
+            </ol>
+          </SortableContext>
+        </DndContext>
       ) : (
         <div className="sr-plan-empty">
           <p className="sr-small sr-muted">Nenhuma ação ainda.</p>
-          <button type="button" className="sr-link-button" onClick={() => setItens(sugestao)}>
+          <button type="button" className="sr-link-button" onClick={() => setItens(comId(sugestao))}>
             Começar pela sugestão do Saracura ({sugestao.length} ações)
           </button>
         </div>
@@ -142,5 +150,49 @@ export function PlanEditor({
         </p>
       )}
     </form>
+  );
+}
+
+function Acao({
+  item,
+  n,
+  onChange,
+  onRemove,
+}: {
+  item: Item;
+  n: number;
+  onChange: (v: string) => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+  });
+  return (
+    <li
+      ref={setNodeRef}
+      className="sr-plan-item is-edit"
+      data-dragging={isDragging || undefined}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+    >
+      <button
+        type="button"
+        ref={setActivatorNodeRef}
+        className="sr-plan-handle"
+        aria-label={`Arrastar a ação ${n} para mudar a ordem`}
+        {...attributes}
+        {...listeners}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          {[8, 16].flatMap((x) => [6, 12, 18].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}
+        </svg>
+      </button>
+      <span className="sr-plan-num">{n}</span>
+      <input name="item" value={item.texto} onChange={(e) => onChange(e.target.value)} aria-label={`Ação ${n}`} />
+      <span className="sr-plan-tools">
+        <button type="button" onClick={onRemove} aria-label={`Remover a ação ${n}`}>
+          ✕
+        </button>
+      </span>
+    </li>
   );
 }

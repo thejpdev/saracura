@@ -52,6 +52,11 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
   // chuva hora a hora das últimas 24 h de cada município, para a linha da tabela (até 12 municípios)
   const series = await Promise.all(muns.slice(0, 12).map((m) => getRainHistory({ ibge: m.ibge }, 1)));
   const serie = new Map(muns.slice(0, 12).map((m, i) => [m.ibge, series[i]?.pontos ?? null]));
+  // Com a série carregada e nenhuma hora medida, o "0 mm" do resumo é falta de dado, não chuva zero.
+  const semLeitura = (ibge: string) => {
+    const p = serie.get(ibge);
+    return p != null && p.every((x) => x.mm == null);
+  };
   const ocorrencias = o.ocorrencias ?? [];
   const eventos = o.eventos ?? [];
   const emNivel = muns.filter((m) => m.nivel !== "normal");
@@ -173,7 +178,13 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
                   id: m.ibge,
                   texto: `${m.nome} ${m.uf}`,
                   tags: { nivel: m.nivel },
-                  sort: [m.nome, NIVEL_ORDEM[m.nivel], m.setores_em_nivel, m.pessoas_em_nivel, m.estacoes ? m.chuva_24h : null],
+                  sort: [
+                    m.nome,
+                    NIVEL_ORDEM[m.nivel],
+                    m.setores_em_nivel,
+                    m.pessoas_em_nivel,
+                    m.estacoes && !semLeitura(m.ibge) ? m.chuva_24h : null,
+                  ],
                   cells: celulas(
                     <>
                       <Link href={`/painel/sala?m=${m.slug}`}>{m.nome}</Link> <span className="sr-muted">{m.uf}</span>
@@ -188,12 +199,19 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
                         <span className="sr-muted"> · {pct(m.pessoas_em_nivel, m.populacao)}</span>
                       ) : null}
                     </>,
-                    <>
-                      {m.estacoes ? mm(m.chuva_24h) : <span className="sr-muted">sem estação</span>}
-                      {serie.get(m.ibge) && (
-                        <RainSpark pontos={serie.get(m.ibge)!} label={`Chuva por hora nas últimas 24 h em ${m.nome}`} />
-                      )}
-                    </>,
+                    !m.estacoes ? (
+                      <span className="sr-muted">sem estação</span>
+                    ) : semLeitura(m.ibge) ? (
+                      // estação sem nenhuma leitura em 24 h: não é "0 mm"
+                      <span className="sr-muted">sem leitura em 24 h</span>
+                    ) : (
+                      <>
+                        {mm(m.chuva_24h)}
+                        {serie.get(m.ibge) && (
+                          <RainSpark pontos={serie.get(m.ibge)!} label={`Chuva por hora nas últimas 24 h em ${m.nome}`} />
+                        )}
+                      </>
+                    ),
                   ),
                 }))}
               />
