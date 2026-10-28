@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { ForecastStrip } from "@/components/forecast-strip";
 import { RiverChart, RiverHeadline } from "@/components/river-chart";
 import { getForecast, getRiverLevels } from "@/lib/data";
@@ -28,6 +29,7 @@ export function RiverCards({ estacoes, nota }: { estacoes: RiverStation[]; nota?
 /** Rios e previsão do tempo da página pública do município. Nada aparece se não houver dado. */
 export async function RiverForecastSection({ ibge }: { ibge: string }) {
   const [rios, previsao] = await Promise.all([getRiverLevels(ibge), getForecast(ibge)]);
+  await connection(); // a previsão mostra só os períodos que ainda não passaram: depende da hora da visita
   return (
     <>
       {previsao && previsao.periodos.length > 0 && (

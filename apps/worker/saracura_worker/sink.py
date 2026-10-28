@@ -215,3 +215,7 @@ def refresh_state(conn: psycopg.Connection) -> None:
         cur.execute("select to_regprocedure('evaluate_org_levels(uuid)') is not null")
         if cur.fetchone()[0]:
             cur.execute("select evaluate_org_levels()")
+        # Rio que passou de uma cota do cliente: evento e e-mail (migration 27)
+        cur.execute("select to_regprocedure('evaluate_river_alerts()') is not null")
+        if cur.fetchone()[0]:
+            cur.execute("select evaluate_river_alerts()")

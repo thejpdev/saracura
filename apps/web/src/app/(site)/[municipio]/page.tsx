@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AreaExplorer } from "@/components/area-explorer";
 import { CopyLink } from "@/components/copy-link";
 import { DataTable } from "@/components/data-table";
+import { DisasterHistory } from "@/components/disaster-history";
 import { celulas } from "@/lib/table";
 import { Freshness } from "@/components/freshness";
 import { Kpi } from "@/components/kpi";
@@ -208,6 +209,10 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
           <StationsTable rows={stations} />
         )}
       </section>
+
+      <Suspense fallback={null}>
+        <DisasterHistory ibge={m.ibge_code} nome={m.nome} />
+      </Suspense>
 
       <section className="sr-card" aria-labelledby="fontes">
         <h2 id="fontes">De onde vêm os dados</h2>

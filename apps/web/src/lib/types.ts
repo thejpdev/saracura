@@ -252,7 +252,7 @@ export type IncidentStatus = "aberta" | "monitorando" | "encerrada";
 /** Evento do cliente (org_events, migration 16). */
 export type OrgEvent = {
   id: number;
-  tipo: "nivel_subiu" | "nivel_desceu" | "ocorrencia_aberta" | "ocorrencia_encerrada";
+  tipo: "nivel_subiu" | "nivel_desceu" | "ocorrencia_aberta" | "ocorrencia_encerrada" | "rio_subiu" | "rio_desceu";
   nivel: AlertLevel;
   nivel_anterior: AlertLevel | null;
   titulo: string;
@@ -561,14 +561,58 @@ export type PlaceAtRisk = Pick<AreaPlace, "id" | "tipo" | "subtipo" | "nome" | "
 /** Retorno de org_places: tela Locais do painel. */
 export type OrgPlaces = {
   pode_editar: boolean;
+  /** Cliente do tipo empresa: a tela fala de ativos e aceita município novo */
+  empresa: boolean;
   proprios: (Omit<AreaPlace, "origem" | "proprio" | "dentro"> & {
     ibge: string;
     municipio: string;
     uf: string;
     lat: number;
     lon: number;
-    /** Setor em que o local está (dentro ou a até 100 m), com o nível de agora para o cliente */
-    setor: { id: string; tipologia: string | null; grau: RiskGrade; dentro: boolean; nivel: AlertLevel } | null;
+    /** Distância em que o local conta para um setor: 500 m para ativo de empresa, 100 m para os outros */
+    raio_m: number;
+    /** Setor mais preocupante por perto (dentro ou até raio_m), com o nível de agora para o cliente */
+    setor: {
+      id: string;
+      tipologia: string | null;
+      grau: RiskGrade;
+      dentro: boolean;
+      distancia_m: number;
+      nivel: AlertLevel;
+      chuva_24h: number | null;
+    } | null;
   })[];
   publicos: { municipio: string; uf: string; escolas: number; saude: number; atualizado_em: string | null }[];
+};
+
+/** Histórico de desastres de um município (Atlas Digital de Desastres no Brasil, MIDR) */
+export type DisasterHistory = {
+  total: number;
+  atualizado_em: string | null;
+  desde?: number;
+  ate?: number;
+  reconhecidos?: number;
+  mortos?: number;
+  desabrigados?: number;
+  desalojados?: number;
+  afetados?: number;
+  moradias?: number;
+  prejuizos?: number;
+  por_tipo?: { tipo: string; n: number; mortos: number }[];
+  /** Registros de enxurrada, chuva intensa, inundação, alagamento e deslizamento por mês (jan a dez) */
+  por_mes?: number[];
+  por_ano?: { ano: number; n: number }[];
+  eventos?: {
+    protocolo: string;
+    data: string;
+    tipo: string | null;
+    grupo: string | null;
+    status: string | null;
+    mortos: number;
+    desabrigados: number;
+    desalojados: number;
+    afetados: number;
+    moradias: number;
+    prejuizos: number;
+  }[];
 };

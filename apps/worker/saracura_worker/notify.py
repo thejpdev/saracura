@@ -51,9 +51,15 @@ def build_email(assunto: str, corpo: str, link: str | None, destino: str) -> dic
     }
 
 
-TIPO_LOCAL = {"abrigo": "Abrigo", "saude": "Saúde", "escola": "Escola", "ponte": "Ponte", "outro": "Local"}
+TIPO_LOCAL = {"abrigo": "Abrigo", "saude": "Saúde", "escola": "Escola", "ponte": "Ponte",
+              "ativo_empresa": "Ativo", "outro": "Local"}
 NIVEL = {"atencao": "atenção", "alerta": "alerta", "alerta_maximo": "alerta máximo"}
 MAX_LOCAIS = 12
+
+
+def _raio(x: dict) -> int:
+    """Distância em que o local conta para o setor (migration 25): 500 m para ativo de empresa."""
+    return 500 if x.get("tipo") == "ativo_empresa" else 100
 
 
 def locais_texto(locais: list[dict] | None) -> str:
@@ -63,7 +69,7 @@ def locais_texto(locais: list[dict] | None) -> str:
     linhas = [
         f"· {TIPO_LOCAL.get(x['tipo'], 'Local')}: {x['nome']}"
         + (f" ({x['subtipo']})" if x.get("subtipo") else "")
-        + f", {'dentro do setor' if x.get('dentro') else 'a menos de 100 m do setor'} em {NIVEL.get(x['nivel'], x['nivel'])}"
+        + f", {'dentro do setor' if x.get('dentro') else f'a menos de {_raio(x)} m do setor'} em {NIVEL.get(x['nivel'], x['nivel'])}"
         for x in locais[:MAX_LOCAIS]
     ]
     if len(locais) > MAX_LOCAIS:

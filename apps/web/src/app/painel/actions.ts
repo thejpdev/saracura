@@ -249,6 +249,20 @@ export async function buscarLocais(org: string, q: string): Promise<PlaceHit[]> 
   return (data ?? []) as PlaceHit[];
 }
 
+export type LinhaImportada = { linha: number; nome: string; lat: string; lon: string; tipo?: string; subtipo?: string; endereco?: string };
+export type ResultadoImportacao = { criados: number; repetidos: number; erros: { linha: number; erro: string }[] };
+
+/** Importa locais de uma planilha (já lida no navegador). Cada linha passa pelas mesmas regras do cadastro. */
+export async function importarLocais(
+  org: string,
+  linhas: LinhaImportada[],
+): Promise<{ erro?: string; resultado?: ResultadoImportacao }> {
+  const { data, error } = await call("import_places", { p_org: org, p_itens: linhas.slice(0, 2000) }, "/painel/locais");
+  if (error) return { erro: friendlyError(error) };
+  revalidatePath("/painel", "layout");
+  return { resultado: data as ResultadoImportacao };
+}
+
 export async function apagarLocal(form: FormData) {
   await call(
     "delete_place",

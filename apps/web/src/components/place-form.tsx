@@ -6,7 +6,7 @@ import { TIPO_LOCAL } from "@/components/place-list";
 import { buscarLocais, salvarLocal } from "@/app/painel/actions";
 import type { OrgPlaces, PlaceHit, PlaceKind } from "@/lib/types";
 
-const TIPOS: PlaceKind[] = ["abrigo", "saude", "escola", "outro"];
+const TIPOS: PlaceKind[] = ["abrigo", "saude", "escola", "ativo_empresa", "outro"];
 type Proprio = OrgPlaces["proprios"][number];
 type Endereco = { nome: string; lat: number; lon: number };
 type Escolhido = { lat: number; lon: number; rotulo: string };
@@ -43,13 +43,16 @@ export function PlaceForm({
   orgId,
   municipios,
   place,
+  empresa = false,
 }: {
   orgId: string;
   municipios: { nome: string; uf: string }[];
   place?: Proprio;
+  /** Cliente empresa: o tipo começa em "Ativo da empresa" */
+  empresa?: boolean;
 }) {
   const [nome, setNome] = useState(place?.nome ?? "");
-  const [tipo, setTipo] = useState<PlaceKind>(place?.tipo ?? "abrigo");
+  const [tipo, setTipo] = useState<PlaceKind>(place?.tipo ?? (empresa ? "ativo_empresa" : "abrigo"));
   const [subtipo, setSubtipo] = useState(place?.subtipo ?? "");
   const [endereco, setEndereco] = useState(place?.endereco ?? "");
   const [ponto, setPonto] = useState<Escolhido | null>(
@@ -252,7 +255,7 @@ export function PlaceForm({
             required
             value={nome}
             onChange={(e) => setNome(e.target.value)}
-            placeholder="Ex.: Ginásio Municipal"
+            placeholder={tipo === "ativo_empresa" ? "Ex.: CD Petrópolis" : "Ex.: Ginásio Municipal"}
           />
         </label>
         <label>
@@ -279,7 +282,7 @@ export function PlaceForm({
             name="subtipo"
             value={subtipo}
             onChange={(e) => setSubtipo(e.target.value)}
-            placeholder="Ex.: Igreja, Escola estadual"
+            placeholder={tipo === "ativo_empresa" ? "Ex.: Centro de distribuição, Loja, Subestação" : "Ex.: Igreja, Escola estadual"}
           />
         </label>
         <label className="sr-place-endereco" htmlFor={`endereco-${id}`}>

@@ -7,7 +7,7 @@ export const TIPO_LOCAL: Record<PlaceKind, string> = {
   saude: "Saúde",
   escola: "Escola",
   ponte: "Ponte",
-  ativo_empresa: "Ativo",
+  ativo_empresa: "Ativo da empresa",
   outro: "Outro",
 };
 const PLURAL: Partial<Record<PlaceKind, [string, string]>> = {

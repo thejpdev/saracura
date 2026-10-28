@@ -245,8 +245,9 @@ function CotasRios({ org, rios, podeEditar }: { org: string; rios: OrgRiverStage
         <p className="sr-small sr-muted">
           Altura da água na régua de cada estação (em cm) em que o rio pede atenção, alerta ou alerta máximo. Cada rio
           tem a sua régua, por isso não há valor de referência: use as cotas que a Defesa Civil já conhece (por exemplo,
-          a altura em que a água chega à primeira rua). Deixe em branco o que não usar. Por enquanto as cotas aparecem
-          na sala de situação e no gráfico do rio; ainda não mudam o nível dos setores nem disparam e-mail.
+          a altura em que a água chega à primeira rua). Deixe em branco o que não usar. Quando o rio passa de uma cota,
+          o painel registra e quem está em &quot;Quem recebe os avisos&quot; recebe um e-mail, com as mesmas regras do aviso
+          por chuva. As cotas não mudam o nível dos setores.
         </p>
         <div className="sr-table-wrap">
           <table className="sr-table sr-threshold-table">
