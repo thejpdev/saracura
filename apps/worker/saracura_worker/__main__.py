@@ -4,7 +4,9 @@
   saracura-worker run --source <slug>     coleta uma fonte agora e recalcula o estado
   saracura-worker refresh                 só recalcula o estado atual (chuva por setor, níveis, histórico)
   saracura-worker preview --source <slug> busca e interpreta, mostra amostra, NÃO grava
-  saracura-worker loop                    run-due a cada 30 s (processo de produção); grava a batida em /status
+  saracura-worker loop                    ciclo + cargas a cada 30 s (processo contínuo); grava a batida em /status
+  saracura-worker ciclo                   uma volta de tempo real e a batida (Cloud Run Job a cada 5 min)
+  saracura-worker cargas                  arquivos grandes que venceram: ECMWF, locais, Atlas (Cloud Run Job a cada hora)
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
@@ -77,11 +79,43 @@ def _preview(slug: str, limit: int) -> None:
     }, ensure_ascii=False, indent=2, default=str))
 
 
+def _coleta(conn: psycopg.Connection) -> None:
+    """A parte de tempo real de uma volta: fontes vencidas, previsão do INMET e e-mails de alerta."""
+    run_due(conn)
+    try:
+        previsao.coletar(conn)
+    except Exception:  # a previsão nunca para a coleta de chuva
+        previsao.log.exception("previsão do INMET falhou")
+        conn.rollback()
+    notify.send_pending(conn)
+
+
+def _cargas(conn: psycopg.Connection) -> None:
+    """Os arquivos grandes, que cada módulo só baixa quando venceu: ECMWF, escolas e saúde, Atlas."""
+    for modulo, nome in ((chuva_prevista, "chuva prevista do ECMWF"), (locais, "carga de locais"),
+                         (desastres, "carga do Atlas de desastres")):
+        try:
+            modulo.coletar(conn)
+        except Exception:  # uma carga com erro nunca para as outras nem a coleta de chuva
+            modulo.log.exception("%s falhou", nome)
+            conn.rollback()
+
+
+def _batida(conn: psycopg.Connection, iniciado_em: datetime, ciclos: int) -> None:
+    try:
+        sink.heartbeat(conn, iniciado_em=iniciado_em, ciclos=ciclos)
+    except psycopg.Error:  # banco sem a migration 31: a coleta continua sem a batida
+        logging.warning("batida do worker não gravada (migration 31 aplicada?)")
+        conn.rollback()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="saracura-worker")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run-due")
     sub.add_parser("loop")
+    sub.add_parser("ciclo", help="uma volta da coleta de tempo real e a batida (para rodar agendado)")
+    sub.add_parser("cargas", help="baixa os arquivos grandes que venceram: ECMWF, escolas e saúde, Atlas")
     sub.add_parser("refresh")
     sub.add_parser("notify")
     p_run = sub.add_parser("run")
@@ -144,43 +178,25 @@ def main() -> None:
         with _connect() as conn:
             for r in run_due(conn):
                 print(json.dumps(asdict(r), ensure_ascii=False))
+    elif args.cmd == "ciclo":
+        with _connect() as conn:
+            _coleta(conn)
+            _batida(conn, datetime.now(UTC), 1)
+    elif args.cmd == "cargas":
+        with _connect() as conn:
+            _cargas(conn)
     elif args.cmd == "loop":
         iniciado_em, ciclos = datetime.now(UTC), 0
         while True:
             try:
                 with _connect() as conn:
-                    run_due(conn)
-                    try:
-                        previsao.coletar(conn)
-                    except Exception:  # a previsão nunca para a coleta de chuva
-                        previsao.log.exception("previsão do INMET falhou")
-                        conn.rollback()
-                    try:
-                        chuva_prevista.coletar(conn)
-                    except Exception:  # idem para a chuva prevista do ECMWF
-                        chuva_prevista.log.exception("chuva prevista do ECMWF falhou")
-                        conn.rollback()
-                    try:
-                        locais.coletar(conn)
-                    except Exception:  # idem para escolas e unidades de saúde
-                        locais.log.exception("carga de locais falhou")
-                        conn.rollback()
-                    try:
-                        desastres.coletar(conn)
-                    except Exception:  # idem para o histórico de desastres
-                        desastres.log.exception("carga do Atlas de desastres falhou")
-                        conn.rollback()
-                    notify.send_pending(conn)
+                    _coleta(conn)
+                    _cargas(conn)
                     ciclos += 1
-                    try:
-                        sink.heartbeat(conn, iniciado_em=iniciado_em, ciclos=ciclos)
-                    except psycopg.Error:  # banco sem a migration 31: a coleta continua sem a batida
-                        logging.warning("batida do worker não gravada (migration 31 aplicada?)")
-                        conn.rollback()
+                    _batida(conn, iniciado_em, ciclos)
             except psycopg.Error:
                 logging.exception("falha de banco; nova tentativa em 30 s")
             time.sleep(30)
-
 
 if __name__ == "__main__":
     main()

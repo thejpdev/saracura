@@ -1,0 +1,7 @@
+# Build da imagem do site no Cloud Build (chamado por implantar.sh). O contexto é a raiz do repositório.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "apps/web/Dockerfile", "--build-arg", "SARACURA_SITE_URL=${_SITE_URL}", "-t", "${_IMAGEM}", "."]
+images: ["${_IMAGEM}"]
+# máquina padrão do Cloud Build: é a que entra nos minutos grátis do mês (o build do site leva alguns minutos)
+timeout: 1800s

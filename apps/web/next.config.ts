@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
   // fotos das ocorrências sobem por Server Action; já chegam reduzidas (~300 KB), o limite cobre a foto original
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   poweredByHeader: false,
+  // build enxuto para o contêiner do Cloud Run (apps/web/Dockerfile); a raiz do monorepo entra no rastreio dos pacotes
+  output: "standalone",
+  outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   // reforço do robots.txt: área logada, login e rotas internas nunca entram em índice de busca ou de IA
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
