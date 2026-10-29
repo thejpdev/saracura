@@ -43,7 +43,7 @@ def build_email(assunto: str, corpo: str, link: str | None, destino: str) -> dic
         f"do painel do Saracura.</p></div>"
     )
     return {
-        "from": os.environ.get("SARACURA_EMAIL_FROM", "Saracura <nao-responda@saracura.zetabyte.company>"),
+        "from": os.environ.get("SARACURA_EMAIL_FROM", "Saracura <nao-responda@saracura.app.br>"),
         "to": [destino],
         "subject": assunto,
         "text": texto,
