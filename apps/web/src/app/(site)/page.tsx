@@ -93,7 +93,13 @@ async function Overview() {
       </p>
     );
   }
-  if (!o) return <NotConfigured />;
+  if (!o) {
+    return (
+      <p className="sr-empty" role="status">
+        Os números do país estão sendo atualizados. Recarregue a página em alguns segundos.
+      </p>
+    );
+  }
   const t = o.totais;
 
   return (

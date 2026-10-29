@@ -29,6 +29,18 @@ import type {
  * quando o worker avisar (revalidateTag) numa etapa futura.
  */
 
+/**
+ * Erro de leitura do banco. Fora do build, sobe como sempre. No build, que pré-gera as páginas com o banco "frio" e
+ * para no primeiro erro (o tempo do papel anônimo é de 3 s), a página sai sem o dado e com cache de segundos:
+ * se refaz no primeiro acesso, já com o banco respondendo.
+ */
+function falhou<T>(msg: string, vazio: T): T {
+  if (process.env.NEXT_PHASE !== "phase-production-build") throw new Error(msg);
+  console.warn(`build: ${msg}; a página sai sem este dado e se refaz no primeiro acesso`);
+  cacheLife("seconds");
+  return vazio;
+}
+
 export async function getMunicipality(slug: string): Promise<Municipality | null> {
   "use cache";
   cacheLife("days");
@@ -40,7 +52,7 @@ export async function getMunicipality(slug: string): Promise<Municipality | null
     .select("ibge_code, nome, uf, slug, populacao_2022")
     .eq("slug", slug)
     .maybeSingle();
-  if (error) throw new Error(`municipality ${slug}: ${error.message}`);
+  if (error) return falhou(`municipality ${slug}: ${error.message}`, null);
   return data;
 }
 
@@ -51,7 +63,7 @@ export async function getSnapshot(ibge: string): Promise<Snapshot | null> {
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await db.rpc("municipality_snapshot", { p_ibge: ibge });
-  if (error) throw new Error(`snapshot ${ibge}: ${error.message}`);
+  if (error) return falhou(`snapshot ${ibge}: ${error.message}`, null);
   return data as Snapshot;
 }
 
@@ -62,7 +74,7 @@ export async function getAreaFeatures(ibge: string): Promise<AreaCollection | nu
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await db.rpc("risk_area_features", { p_ibge: ibge });
-  if (error) throw new Error(`areas ${ibge}: ${error.message}`);
+  if (error) return falhou(`areas ${ibge}: ${error.message}`, null);
   return data as AreaCollection;
 }
 
@@ -81,7 +93,7 @@ export async function getRecentAlerts(ibge: string): Promise<RecentAlert[]> {
     .gte("received_at", since)
     .order("received_at", { ascending: false })
     .limit(20);
-  if (error) throw new Error(`alerts ${ibge}: ${error.message}`);
+  if (error) return falhou(`alerts ${ibge}: ${error.message}`, []);
   return (data ?? []) as RecentAlert[];
 }
 
@@ -103,7 +115,7 @@ export async function getNationalOverview(): Promise<NationalOverview | null> {
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await rpcPesada(db, "national_overview");
-  if (error) throw new Error(`national_overview: ${error.message}`);
+  if (error) return falhou(`national_overview: ${error.message}`, null);
   return data as NationalOverview;
 }
 
@@ -114,7 +126,7 @@ export async function searchMunicipalities(q: string, limit = 8): Promise<Munici
   const db = publicClient();
   if (!db || q.trim().length < 2) return [];
   const { data, error } = await db.rpc("search_municipalities", { p_q: q, p_limit: limit });
-  if (error) throw new Error(`busca: ${error.message}`);
+  if (error) return falhou(`busca: ${error.message}`, []);
   return (data ?? []) as MunicipalityHit[];
 }
 
@@ -125,7 +137,7 @@ export async function getMunicipalityStations(ibge: string): Promise<StationNow[
   const db = publicClient();
   if (!db) return [];
   const { data, error } = await db.rpc("municipality_stations", { p_ibge: ibge });
-  if (error) throw new Error(`estacoes ${ibge}: ${error.message}`);
+  if (error) return falhou(`estacoes ${ibge}: ${error.message}`, []);
   return (data ?? []) as StationNow[];
 }
 
@@ -142,7 +154,7 @@ export async function getMunicipalityAreas(ibge: string): Promise<AreaRow[]> {
     .eq("ibge_code", ibge)
     .eq("ativo", true)
     .limit(2000);
-  if (error) throw new Error(`setores ${ibge}: ${error.message}`);
+  if (error) return falhou(`setores ${ibge}: ${error.message}`, []);
   type Raw = Omit<AreaRow, "nivel" | "chuva_24h" | "chuva_72h"> & {
     area_metrics_now: { nivel: AreaRow["nivel"]; chuva_24h: number | null; chuva_72h: number | null } | null;
   };
@@ -161,7 +173,7 @@ export async function getRiskArea(id: string): Promise<RiskAreaDetail | null> {
   const db = publicClient();
   if (!db || !/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data, error } = await db.rpc("risk_area_detail", { p_id: id });
-  if (error) throw new Error(`setor ${id}: ${error.message}`);
+  if (error) return falhou(`setor ${id}: ${error.message}`, null);
   return (data as RiskAreaDetail | null) ?? null;
 }
 
@@ -172,7 +184,7 @@ export async function getSourcesStatus(): Promise<SourceStatus[]> {
   const db = publicClient();
   if (!db) return [];
   const { data, error } = await db.rpc("sources_status");
-  if (error) throw new Error(`fontes: ${error.message}`);
+  if (error) return falhou(`fontes: ${error.message}`, []);
   return (data ?? []) as SourceStatus[];
 }
 
@@ -198,7 +210,7 @@ export async function getNationalBreakdown(): Promise<NationalBreakdown | null> 
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await rpcPesada(db, "national_breakdown");
-  if (error) throw new Error(`national_breakdown: ${error.message}`);
+  if (error) return falhou(`national_breakdown: ${error.message}`, null);
   return data as NationalBreakdown;
 }
 
@@ -210,7 +222,7 @@ export async function getUfOverview(uf: string): Promise<UfOverview | null> {
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await rpcPesada(db, "uf_overview", { p_uf: uf });
-  if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
+  if (error) return falhou(`uf_overview ${uf}: ${error.message}`, null);
   return (data ?? null) as UfOverview | null;
 }
 
@@ -366,7 +378,7 @@ export async function getSitemapMunicipalities(ufs: string[]): Promise<string[]>
   const slugs: string[] = [];
   for (const uf of ufs) {
     const { data, error } = await rpcPesada(db, "uf_overview", { p_uf: uf });
-    if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
+    if (error) return falhou(`uf_overview ${uf}: ${error.message}`, slugs);
     const o = data as UfOverview | null;
     slugs.push(...(o?.municipios ?? []).filter((m) => m.setores > 0).map((m) => m.slug));
   }
