@@ -89,11 +89,11 @@ export function PainelNavLinks({ path }: { path: string }) {
   );
 }
 
-/** Mesma chave do script do layout do painel. */
+/** Mesma chave do script do layout raiz (app/layout.tsx). */
 const CHAVE = "sr-nav";
 const EVENTO = "sr-nav";
 const aplicar = (mini: boolean) => {
-  document.querySelector(".sr-app")?.toggleAttribute("data-nav-mini", mini);
+  document.documentElement.toggleAttribute("data-nav-mini", mini);
   window.dispatchEvent(new Event(EVENTO));
 };
 
@@ -107,7 +107,7 @@ export function NavToggle() {
       window.addEventListener(EVENTO, cb);
       return () => window.removeEventListener(EVENTO, cb);
     },
-    () => Boolean(document.querySelector(".sr-app")?.hasAttribute("data-nav-mini")),
+    () => document.documentElement.hasAttribute("data-nav-mini"),
     () => false,
   );
   // Ao entrar no painel por navegação (sem o script do layout rodar), aplica a escolha salva.

@@ -13,14 +13,10 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-// Roda antes da pintura: aplica o menu recolhido salvo, para ele não "pular" ao carregar (chave do NavToggle).
-const NAV_SCRIPT = `try{if(localStorage.getItem("sr-nav")==="mini")document.currentScript.parentElement.setAttribute("data-nav-mini","")}catch(e){}`;
-
 /** Área logada: barra própria (cliente e conta), navegação interna e nenhum menu do site público. */
 export default function PainelLayout({ children }: LayoutProps<"/painel">) {
   return (
-    <div className="sr-app" suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: NAV_SCRIPT }} />
+    <div className="sr-app">
       <a href="#conteudo" className="sr-skip">
         Pular para o conteúdo
       </a>

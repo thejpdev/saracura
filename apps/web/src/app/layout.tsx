@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Toaster } from "@/components/toast";
 import "./globals.css";
 import "./painel.css";
@@ -16,10 +17,16 @@ export const viewport: Viewport = {
   ],
 };
 
+// Roda antes da pintura: aplica o menu do painel recolhido salvo, para ele não "pular" ao carregar (chave do NavToggle).
+const NAV_SCRIPT = `try{if(localStorage.getItem("sr-nav")==="mini")document.documentElement.setAttribute("data-nav-mini","")}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <body>
+        <Script id="sr-nav" strategy="beforeInteractive">
+          {NAV_SCRIPT}
+        </Script>
         {children}
         <Toaster />
       </body>

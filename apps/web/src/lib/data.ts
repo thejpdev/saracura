@@ -92,7 +92,10 @@ export async function getNationalOverview(): Promise<NationalOverview | null> {
   cacheTag("brasil");
   const db = publicClient();
   if (!db) return null;
-  const { data, error } = await db.rpc("national_overview");
+  let { data, error } = await db.rpc("national_overview");
+  // 57014 = tempo esgotado: com o banco "frio" (plano grátis, pouca memória) a 1ª chamada pode passar de 3 s; a 2ª
+  // já encontra os dados em memória e leva uns 150 ms
+  if (error?.code === "57014") ({ data, error } = await db.rpc("national_overview"));
   if (error) throw new Error(`national_overview: ${error.message}`);
   return data as NationalOverview;
 }
