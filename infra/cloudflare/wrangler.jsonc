@@ -1,11 +1,14 @@
 // Proxy do domínio (proxy.js). Publicar: cd infra/cloudflare && npx wrangler deploy
-// Antes, troque ORIGEM pelo endereço que o implantar.sh mostra no fim e o domínio em "routes".
+// ORIGEM é o endereço do serviço saracura-site no Cloud Run (o implantar.sh mostra no fim).
 {
   "name": "saracura-proxy",
   "main": "proxy.js",
   "compatibility_date": "2026-10-01",
   "workers_dev": false,
-  "routes": [{ "pattern": "saracura.app.br", "custom_domain": true }],
-  "vars": { "ORIGEM": "https://saracura-site-XXXXXXXXXX-rj.a.run.app" },
+  "routes": [
+    { "pattern": "saracura.app.br", "custom_domain": true },
+    { "pattern": "www.saracura.app.br", "custom_domain": true }
+  ],
+  "vars": { "ORIGEM": "https://saracura-site-938764642046.southamerica-east1.run.app" },
   "observability": { "enabled": true }
 }

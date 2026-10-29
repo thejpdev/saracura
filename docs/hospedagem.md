@@ -4,7 +4,7 @@ O site e o worker rodam no **Google Cloud Run**, em São Paulo (`southamerica-ea
 (`sa-east-1`) e das fontes. O domínio é **saracura.app.br**, com o DNS na **Cloudflare**.
 
 ```
-navegador ──► saracura.app.br (DNS na Cloudflare) ──► Cloud Run: saracura-site ──► Supabase
+navegador ──► saracura.app.br (Cloudflare) ──► proxy na Cloudflare ──► Cloud Run: saracura-site ──► Supabase
 Cloud Scheduler ──► Cloud Run Jobs: saracura-ciclo (5 min) e saracura-cargas (1 h) ──► fontes públicas e Supabase
 ```
 
@@ -13,7 +13,7 @@ Cloud Scheduler ──► Cloud Run Jobs: saracura-ciclo (5 min) e saracura-carg
 | Site (Next.js) | serviço `saracura-site` no Cloud Run, até 4 instâncias, desliga quando não há acesso | `apps/web/Dockerfile`, `infra/google/cloudbuild-site.yaml` |
 | Coleta de tempo real | job `saracura-ciclo`, a cada 5 min (`saracura-worker ciclo`) | `apps/worker/Dockerfile` |
 | Cargas pesadas (ECMWF, escolas e saúde, Atlas) | job `saracura-cargas`, de hora em hora (`saracura-worker cargas`); cada carga só baixa quando venceu | mesma imagem |
-| Domínio | mapeamento de domínio do Cloud Run (plano B: Worker `saracura-proxy` na Cloudflare) | `infra/google/dominio.sh`, `infra/cloudflare/` |
+| Domínio | Worker `saracura-proxy` na Cloudflare, que repassa ao Cloud Run | `infra/cloudflare/` |
 | Implantação | um script para tudo, que pode rodar de novo | `infra/google/implantar.sh` |
 
 **Por que o site não roda direto na Cloudflare:** testamos o adaptador oficial (OpenNext). O pacote cabe no plano
@@ -82,30 +82,25 @@ Se o build falhar com *permission denied* ao enviar a imagem, dê à conta de bu
 
 ### 5. Ligar o domínio ao site
 
-O Cloud Run só responde pelo endereço `*.run.app`. O caminho principal é o **mapeamento de domínio do Cloud Run**:
-grátis, do próprio Google, sem nada no meio. Ele ainda está em "preview" no Google.
+O Cloud Run só responde pelo endereço `*.run.app`. O mapeamento de domínio do próprio Cloud Run **não existe em São
+Paulo** (o Google responde "Creating domain mappings is not allowed in southamerica-east1"), e o plano grátis da
+Cloudflare não troca o cabeçalho Host. Por isso um Worker pequeno na Cloudflare (`infra/cloudflare/proxy.js`) recebe
+o domínio e repassa cada pedido ao Cloud Run.
 
-1. No Cloud Shell, na pasta `saracura`:
-   ```bash
-   PROJECT_ID=saracura-123456 bash infra/google/dominio.sh
-   ```
-2. Na primeira vez ele pede para provar que o domínio é seu: abre o Search Console, mostra um registro **TXT**.
-   Crie na Cloudflare (*DNS* → *Records* → *Add record* → tipo `TXT`, nome `@`, conteúdo o que o Google mostrou),
-   clique em *Verificar* no Search Console e rode o script de novo.
-3. Ele cria os mapeamentos de `saracura.app.br` e `www.saracura.app.br` e lista os registros DNS (para o domínio
-   principal, 4 registros `A` e 4 `AAAA`; para o `www`, um `CNAME`). Crie todos na Cloudflare com a
-   **nuvem cinza (DNS only)**: com a nuvem laranja o Google não consegue emitir o certificado.
-4. Espere o certificado (15 min a algumas horas). O script mostra o comando para acompanhar.
+Pelo painel, sem instalar nada:
 
-**Plano B, se o mapeamento der erro de região:** um Worker pequeno na Cloudflare (`infra/cloudflare/proxy.js`)
-recebe o domínio e repassa ao Cloud Run. Pelo painel: *Workers & Pages* → *Create* → *Start with Hello World* →
-nome `saracura-proxy` → *Deploy*; *Edit code*, cole o `proxy.js` e *Deploy*; em *Settings* → *Variables and Secrets*,
-`ORIGEM` = o endereço do Cloud Run; em *Settings* → *Domains & Routes* → *Custom domain* → `saracura.app.br`.
-Nesse caso, apague antes os registros `A`/`AAAA` do domínio, se houver. O plano grátis dos Workers aceita 100 mil
-pedidos por dia; o pago (US$ 5 por mês) aceita 10 milhões por mês.
+1. *Workers & Pages* → *Create* → *Start with Hello World* → nome `saracura-proxy` → *Deploy*.
+2. *Edit code*: apague o exemplo, cole o conteúdo de `infra/cloudflare/proxy.js` e clique em *Deploy*.
+3. *Settings* → *Variables and Secrets* → *Add* (tipo Text): `ORIGEM` = o endereço do Cloud Run do passo 3.
+4. *Settings* → *Domains & Routes* → *Add* → *Custom domain* → `saracura.app.br`; repita para `www.saracura.app.br`.
+   Se já houver um registro DNS com esse nome, apague-o antes em *DNS*. A Cloudflare cria o registro e o certificado.
 
+(Pela linha de comando, o equivalente é preencher `ORIGEM` em `infra/cloudflare/wrangler.jsonc` e rodar
+`npx wrangler deploy` dentro de `infra/cloudflare`.)
+
+O plano grátis dos Workers aceita 100 mil pedidos por dia; o pago (US$ 5 por mês) aceita 10 milhões por mês.
 **Quando houver clientes pagando:** o Load Balancer do Google (cerca de US$ 18 por mês) é a forma de produção
-recomendada pelo Google, com certificado e CDN próprios.
+recomendada pelo Google, com certificado e CDN próprios, e dispensa o proxy.
 
 ### 6. Ajustes no Supabase e no Resend
 
@@ -116,6 +111,25 @@ recomendada pelo Google, com certificado e CDN próprios.
   `implantar.sh` com `SARACURA_EMAIL_FROM="Saracura <nao-responda@saracura.app.br>"`.
 - Monitor externo: aponte para `https://saracura.app.br/api/status` (ver [monitoramento.md](monitoramento.md)).
 
+### 7. Deploy automático (uma vez)
+
+Depois disto, cada merge na `main` publica sozinho: mexeu em `apps/web/` ou `packages/`, o site; mexeu em
+`apps/worker/`, o worker. Leva de 3 a 6 minutos. Mudanças só em `docs/` ou `infra/` não publicam nada.
+
+1. Console → *Cloud Build* → *Repositórios* → aba **2ª geração** → *Criar conexão de host*: provedor **GitHub**,
+   região `southamerica-east1`, nome **`github`**. Autorize e instale o app do Cloud Build na organização
+   `zeta-byte-inovacao` (só neste repositório).
+2. Ainda em *Repositórios*, *Vincular repositório* → escolha `zeta-byte-inovacao/saracura`.
+3. No Cloud Shell, na pasta `saracura`:
+   ```bash
+   PROJECT_ID=saracura-123456 bash infra/google/implantar.sh cd
+   ```
+   Ele cria a conta `saracura-deploy` (só pode publicar imagem e trocar a versão do Cloud Run) e os gatilhos
+   `saracura-site-main` e `saracura-worker-main`.
+
+Para acompanhar: *Cloud Build* → *Histórico*. Se um build falhar, o que está no ar continua como estava.
+O deploy automático só troca a imagem: segredos, memória e agendamentos novos continuam pelo `implantar.sh`.
+
 ## Rede, IPs e CORS
 
 - **CORS:** não precisa configurar. O navegador só fala com o domínio do site e com a API do Supabase (que aceita a
@@ -123,15 +137,16 @@ recomendada pelo Google, com certificado e CDN próprios.
   de saída.
 - **IPs:** o Cloud Run não tem IP de saída fixo. Por isso *não* ligue as "Network restrictions" do banco no Supabase:
   o worker e o site perderiam acesso. IP fixo exige Cloud NAT, que é pago. Fica para a revisão de segurança.
-- **Domínio original e IP de quem acessa (plano B):** o proxy manda `X-Forwarded-Host`, `X-Forwarded-Proto` e
+- **Domínio original e IP de quem acessa **: o proxy manda `X-Forwarded-Host`, `X-Forwarded-Proto` e
   `X-Forwarded-For`. O Next usa o primeiro para conferir a origem das Server Actions e montar os links de login.
 - **Endereço `run.app`:** o site também responde direto por ele. Fechar isso (por exemplo,
   com um cabeçalho secreto que só o proxy envia) entra na revisão de segurança.
 
 ## Atualizar, pausar, ver logs
 
-- **Publicar versão nova:** no Cloud Shell, `cd saracura && git pull` e rode o mesmo comando do passo 3. Para só uma
-  parte: `... implantar.sh worker` ou `... implantar.sh site`.
+- **Publicar versão nova:** é automático a cada merge na `main` (passo 7). Para publicar à mão, ou depois de mudar
+  segredos e limites: no Cloud Shell, `cd saracura && git pull` e rode o mesmo comando do passo 3
+  (`... implantar.sh worker` ou `... implantar.sh site` para só uma parte).
 - **Pausar a coleta:** `gcloud scheduler jobs pause saracura-ciclo --location southamerica-east1` (e `resume` para voltar).
 - **Logs:** console → *Cloud Run* → *Jobs* ou *Serviços* → *Registros*. Ficam guardados 30 dias.
 - **Rodar uma carga agora:** `gcloud run jobs execute saracura-cargas --region southamerica-east1`.
@@ -149,8 +164,8 @@ O plano grátis do Cloud Run é por conta de faturamento, por mês: 180 mil vCPU
   (a instância liga). Para evitar, `--min-instances 1`, que fica ligado o tempo todo e passa do grátis.
 - **Imagens:** 0,5 GB grátis no Artifact Registry. O repositório guarda só as 3 versões mais novas de cada imagem.
 - **Builds:** 2.500 minutos grátis por mês no Cloud Build.
-- **Domínio:** o mapeamento do Cloud Run e o DNS da Cloudflare são grátis. Só o plano B (proxy) tem o limite de
-  100 mil pedidos por dia.
+- **Proxy na Cloudflare:** o plano grátis aceita 100 mil pedidos por dia, contando página e arquivo. Num pico de
+  acessos (um dia de desastre) isso pode faltar; o plano pago dos Workers (US$ 5 por mês) resolve.
 
 ## Desenvolvimento local
 

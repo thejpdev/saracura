@@ -10,6 +10,7 @@
 # Rode no Cloud Shell (já vem com gcloud e com o login feito), na raiz do repositório:
 #   PROJECT_ID=meu-projeto bash infra/google/implantar.sh            # worker e site
 #   PROJECT_ID=meu-projeto bash infra/google/implantar.sh worker     # só um dos dois
+#   PROJECT_ID=meu-projeto bash infra/google/implantar.sh cd         # deploy automático a cada push na main
 # Pode rodar de novo quantas vezes quiser: cria o que falta e atualiza o resto (é assim que se publica versão nova).
 set -euo pipefail
 
@@ -60,6 +61,11 @@ segredo() {
       if [ "$2" = sim ]; then echo "$nome é obrigatório"; exit 1; fi
       return 0
     fi
+    # o valor não aparece na tela: confere o formato para não gravar outra coisa colada por engano
+    case "$nome:$valor" in
+      DATABASE_URL:postgres://*|DATABASE_URL:postgresql://*|SUPABASE_URL:https://*) ;;
+      DATABASE_URL:*|SUPABASE_URL:*) echo "$nome não parece válido: DATABASE_URL começa com postgresql:// e SUPABASE_URL com https://"; exit 1 ;;
+    esac
     printf '%s' "$valor" | gcloud secrets create "$id" --data-file=- --replication-policy automatic >/dev/null
   fi
   gcloud secrets add-iam-policy-binding "$id" --member "serviceAccount:$3" \
@@ -130,11 +136,50 @@ site() {
   gcloud run services describe saracura-site --region "$REGION" --format 'value(status.url)'
 }
 
+# Deploy automático: dois gatilhos do Cloud Build na main (um para o site, outro para o worker), rodando com uma
+# conta de serviço própria que só pode publicar imagem e trocar a versão do Cloud Run. Pede o repositório do GitHub
+# já ligado ao Cloud Build (docs/hospedagem.md, "Deploy automático").
+cd_main() {
+  local deploy conexao="${CONEXAO:-github}" repo
+  deploy="$(sa deploy)"
+  gcloud iam service-accounts describe "$deploy" >/dev/null 2>&1 ||
+    gcloud iam service-accounts create saracura-deploy --display-name "Saracura: deploy automático"
+  for papel in roles/run.developer roles/artifactregistry.writer roles/logging.logWriter; do
+    gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$deploy" --role "$papel" \
+      --condition None >/dev/null
+  done
+  for nome in site worker; do  # o deploy publica o Cloud Run "como" a conta do site e a do worker
+    gcloud iam service-accounts add-iam-policy-binding "$(sa "$nome")" --member "serviceAccount:$deploy" \
+      --role roles/iam.serviceAccountUser >/dev/null
+  done
+
+  repo="$(gcloud builds repositories list --connection "$conexao" --region "$REGION" --format 'value(name)' 2>/dev/null | head -1)"
+  if [ -z "$repo" ]; then
+    echo "Nenhum repositório ligado na conexão '$conexao' em $REGION."
+    echo "Ligue o GitHub no console (Cloud Build → Repositórios → 2ª geração) e rode este comando de novo."
+    exit 1
+  fi
+  repo="projects/$PROJECT_ID/locations/$REGION/connections/$conexao/repositories/$repo"
+
+  # gatilho <nome> <arquivo> <arquivos que disparam>
+  gatilho() {
+    gcloud builds triggers describe "$1" --region "$REGION" >/dev/null 2>&1 &&
+      gcloud builds triggers delete "$1" --region "$REGION" --quiet
+    gcloud builds triggers create github --name "$1" --region "$REGION" --repository "$repo" \
+      --branch-pattern '^main$' --build-config "$2" --included-files "$3" \
+      --service-account "projects/$PROJECT_ID/serviceAccounts/$deploy"
+  }
+  echo "== Gatilhos"
+  gatilho saracura-site-main infra/google/cd-site.yaml 'apps/web/**,packages/**,package.json,package-lock.json'
+  gatilho saracura-worker-main infra/google/cd-worker.yaml 'apps/worker/**'
+}
+
 case "$ALVO" in
   worker) worker ;;
   site) site ;;
   tudo) worker; site ;;
-  *) echo "uso: implantar.sh [worker|site|tudo]"; exit 1 ;;
+  cd) cd_main; echo; echo "Pronto: cada push na main que mexer no site ou no worker publica sozinho."; exit 0 ;;
+  *) echo "uso: implantar.sh [worker|site|tudo|cd]"; exit 1 ;;
 esac
 
 echo

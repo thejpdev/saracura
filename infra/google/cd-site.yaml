@@ -1,0 +1,18 @@
+# Deploy automático do site: o gatilho do Cloud Build roda este arquivo a cada push na main que mexe no site
+# (criado por `implantar.sh cd`). Só troca a imagem; memória, segredos e o resto ficam como o implantar.sh deixou.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "apps/web/Dockerfile", "--build-arg", "SARACURA_SITE_URL=${_SITE_URL}",
+           "-t", "${_REGION}-docker.pkg.dev/${PROJECT_ID}/saracura/site:${SHORT_SHA}", "."]
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/${PROJECT_ID}/saracura/site:${SHORT_SHA}"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args: ["run", "deploy", "saracura-site", "--region", "${_REGION}",
+           "--image", "${_REGION}-docker.pkg.dev/${PROJECT_ID}/saracura/site:${SHORT_SHA}"]
+substitutions:
+  _REGION: southamerica-east1
+  _SITE_URL: https://saracura.app.br
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1800s
