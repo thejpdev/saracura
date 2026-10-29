@@ -16,12 +16,17 @@ export function SiteHeader() {
         <Link href="/metodologia">Como calculamos</Link>
         <Link href="/novidades">Novidades</Link>
         <Link href="/para-empresas">Para empresas</Link>
-        <Suspense fallback={<Link href="/entrar">Entrar</Link>}>
-          <AccountLink />
+        <Link href="/para-prefeituras">Para prefeituras</Link>
+        <Link href="/contato">Contato</Link>
+        <Suspense
+          fallback={
+            <Link href="/entrar" className="sr-button sr-button-sm">
+              Entrar
+            </Link>
+          }
+        >
+          <AccountLink className="sr-button sr-button-sm" />
         </Suspense>
-        <Link href="/para-prefeituras" className="sr-button sr-button-sm">
-          Para prefeituras
-        </Link>
       </nav>
     </header>
   );
