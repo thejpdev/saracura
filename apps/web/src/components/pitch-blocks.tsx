@@ -138,8 +138,9 @@ export function VejaMunicipio({ texto }: { texto: string }) {
   );
 }
 
-/** E-mail ou telefone comercial, definido no .env (SARACURA_CONTATO). */
-const CONTATO = process.env.SARACURA_CONTATO?.trim();
+/** E-mail ou telefone comercial (SARACURA_CONTATO); sem ele, o e-mail de contato do domínio. */
+const CONTATO = process.env.SARACURA_CONTATO?.trim() || "contato@saracura.app.br";
+const CONTATO_HREF = CONTATO.includes("@") ? `mailto:${CONTATO}` : `tel:${CONTATO.replace(/[^\d+]/g, "")}`;
 
 export function Contato({ texto }: { texto: string }) {
   return (
@@ -149,7 +150,9 @@ export function Contato({ texto }: { texto: string }) {
         <p className="sr-muted">{texto}</p>
       </div>
       <p className="sr-contact">
-        {CONTATO ? <strong>{CONTATO}</strong> : <span className="sr-muted">Canal de contato em definição.</span>}
+        <a href={CONTATO_HREF}>
+          <strong>{CONTATO}</strong>
+        </a>
       </p>
     </section>
   );
