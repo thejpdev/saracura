@@ -1,0 +1,15 @@
+# Deploy automático do worker: o gatilho do Cloud Build roda este arquivo a cada push na main que mexe no worker
+# (criado por `implantar.sh cd`). Troca a imagem dos dois jobs; agendamentos, segredos e limites continuam iguais.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/${PROJECT_ID}/saracura/worker:${SHORT_SHA}", "apps/worker"]
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/${PROJECT_ID}/saracura/worker:${SHORT_SHA}"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args: ["-c", "for j in saracura-ciclo saracura-cargas; do gcloud run jobs update $$j --region ${_REGION} --image ${_REGION}-docker.pkg.dev/${PROJECT_ID}/saracura/worker:${SHORT_SHA} || exit 1; done"]
+substitutions:
+  _REGION: southamerica-east1
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s

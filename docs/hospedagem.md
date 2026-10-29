@@ -111,6 +111,25 @@ recomendada pelo Google, com certificado e CDN próprios, e dispensa o proxy.
   `implantar.sh` com `SARACURA_EMAIL_FROM="Saracura <nao-responda@saracura.app.br>"`.
 - Monitor externo: aponte para `https://saracura.app.br/api/status` (ver [monitoramento.md](monitoramento.md)).
 
+### 7. Deploy automático (uma vez)
+
+Depois disto, cada merge na `main` publica sozinho: mexeu em `apps/web/` ou `packages/`, o site; mexeu em
+`apps/worker/`, o worker. Leva de 3 a 6 minutos. Mudanças só em `docs/` ou `infra/` não publicam nada.
+
+1. Console → *Cloud Build* → *Repositórios* → aba **2ª geração** → *Criar conexão de host*: provedor **GitHub**,
+   região `southamerica-east1`, nome **`github`**. Autorize e instale o app do Cloud Build na organização
+   `zeta-byte-inovacao` (só neste repositório).
+2. Ainda em *Repositórios*, *Vincular repositório* → escolha `zeta-byte-inovacao/saracura`.
+3. No Cloud Shell, na pasta `saracura`:
+   ```bash
+   PROJECT_ID=saracura-123456 bash infra/google/implantar.sh cd
+   ```
+   Ele cria a conta `saracura-deploy` (só pode publicar imagem e trocar a versão do Cloud Run) e os gatilhos
+   `saracura-site-main` e `saracura-worker-main`.
+
+Para acompanhar: *Cloud Build* → *Histórico*. Se um build falhar, o que está no ar continua como estava.
+O deploy automático só troca a imagem: segredos, memória e agendamentos novos continuam pelo `implantar.sh`.
+
 ## Rede, IPs e CORS
 
 - **CORS:** não precisa configurar. O navegador só fala com o domínio do site e com a API do Supabase (que aceita a
@@ -125,8 +144,9 @@ recomendada pelo Google, com certificado e CDN próprios, e dispensa o proxy.
 
 ## Atualizar, pausar, ver logs
 
-- **Publicar versão nova:** no Cloud Shell, `cd saracura && git pull` e rode o mesmo comando do passo 3. Para só uma
-  parte: `... implantar.sh worker` ou `... implantar.sh site`.
+- **Publicar versão nova:** é automático a cada merge na `main` (passo 7). Para publicar à mão, ou depois de mudar
+  segredos e limites: no Cloud Shell, `cd saracura && git pull` e rode o mesmo comando do passo 3
+  (`... implantar.sh worker` ou `... implantar.sh site` para só uma parte).
 - **Pausar a coleta:** `gcloud scheduler jobs pause saracura-ciclo --location southamerica-east1` (e `resume` para voltar).
 - **Logs:** console → *Cloud Run* → *Jobs* ou *Serviços* → *Registros*. Ficam guardados 30 dias.
 - **Rodar uma carga agora:** `gcloud run jobs execute saracura-cargas --region southamerica-east1`.
