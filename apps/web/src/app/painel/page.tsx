@@ -36,7 +36,9 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
       <div className="sr-empty" role="status">
         <p>
           <strong>Sua conta ainda não está ligada a nenhum cliente.</strong> Peça ao administrador da sua equipe um
-          convite, ou fale com a gente em <Link href="/para-prefeituras">Para prefeituras</Link>.
+          convite. Para contratar o Saracura para a sua prefeitura ou empresa, escreva para{" "}
+          <a href="mailto:contato@saracura.app.br">contato@saracura.app.br</a> ou veja{" "}
+          <Link href="/para-prefeituras">Para prefeituras</Link> e <Link href="/para-empresas">Para empresas</Link>.
         </p>
       </div>
     );
