@@ -252,7 +252,8 @@ function reasons(s: Snapshot, avisos: Snapshot["avisos_ativos"], stations: Stati
         : "Sem aviso em vigor. Não há pluviômetro com dado recente no município.",
     );
   }
-  return out;
+  // O INMET pode publicar dois avisos iguais (mesmo evento e fim, áreas que se sobrepõem): a frase sai uma vez só.
+  return [...new Set(out)];
 }
 
 function StationsTable({ rows }: { rows: StationNow[] }) {
