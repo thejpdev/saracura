@@ -1,7 +1,7 @@
 # Visão de produto do Saracura
 
 Documento de trabalho, 27/10/2026. Responde: o que importa de fato, para quem, o que é público e o que fica atrás do login,
-quais páginas e funções faltam, quais dados temos e o que pôr na frente primeiro. Nada aqui foi implementado ainda:
+quais páginas e funções faltam, quais dados temos e o que pôr na frente primeiro. **Histórico:** boa parte do backlog já foi entregue (ver `/novidades`); na escrita original nada estava implementado e
 o backlog no fim é para o John escolher.
 
 ## 1. Resumo franco

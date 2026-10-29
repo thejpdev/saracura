@@ -1,5 +1,21 @@
 # Saracura: regras para quem trabalha no código (pessoas e IA)
 
+## Mapa rápido (leia isto antes de abrir outros arquivos)
+
+Copiloto de Defesa Civil: cruza chuva, rios e avisos com áreas de risco do município, mostra quem está exposto, aciona o plano de contingência e gera o relatório. Público grátis por município + painel logado pago (prefeituras e empresas).
+
+| Onde | O quê |
+|---|---|
+| `apps/web/` | Next.js 16 (Cache Components; **leia `apps/web/AGENTS.md` antes de mexer**). Rotas públicas em `src/app/(site)/`, área logada em `src/app/painel/`, APIs em `src/app/api/`. Leituras do banco em `src/lib/data.ts` (público) e `src/lib/painel.ts` (logado) |
+| `apps/worker/` | Python: coleta das fontes, validação, regras, avisos (`saracura_worker/`, CLI em `__main__.py`, testes em `tests/`) |
+| `packages/core`, `packages/ui` | níveis de risco compartilhados; tokens CSS |
+| `supabase/migrations/` | schema numerado (PostGIS, RLS, funções); a última migration é a de maior número |
+| `docs/` | índice em `docs/README.md`; abra só o documento do assunto |
+
+Comandos (na raiz): `npm install`, `npm run dev`, `npm run typecheck`, `npm run lint`, `npm run build`. Worker: `cd apps/worker && pytest`.
+
+Economia de contexto: não leia `package-lock.json`, `node_modules/`, `docs/planejamento/` nem `docs/produto/visao-de-produto.md` a menos que a tarefa peça (são históricos). Para saber o que já existe, a lista de entregas é `apps/web/src/content/novidades.ts`.
+
 ## Novidades (página pública /novidades)
 
 Toda funcionalidade importante ganha uma entrada em `apps/web/src/content/novidades.ts`, **no mesmo PR** que a entrega.
