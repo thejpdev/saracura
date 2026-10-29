@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrazilMap } from "@/components/brazil-map";
@@ -16,6 +17,18 @@ import { compact, dateTime, mm, num, pct } from "@/lib/format";
 import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
 import { UF_NOME, UF_REGIAO } from "@/lib/uf";
 import type { NationalBreakdown, PublicEvent } from "@/lib/types";
+import { pageMeta } from "@/lib/site";
+
+const TITULO = "Saracura: chuva, avisos e áreas de risco por município";
+export const metadata: Metadata = {
+  ...pageMeta({
+    title: TITULO,
+    description:
+      "Chuva medida pelo CEMADEN e pela ANA, avisos do INMET e setores de risco do Serviço Geológico do Brasil, cruzados em cada município: onde há gente em área de risco e quanta chuva caiu ali.",
+    path: "/",
+  }),
+  title: { absolute: TITULO },
+};
 
 export default function Home() {
   return (

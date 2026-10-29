@@ -19,14 +19,19 @@ import { SourceList } from "@/components/source-list";
 import { getAreaFeatures, getMunicipality, getMunicipalityStations, getSnapshot, isConfigured } from "@/lib/data";
 import { avisosUnicos, compact, dateTime, mm, num, pct, year } from "@/lib/format";
 import type { Snapshot, StationNow } from "@/lib/types";
+import { absUrl, pageMeta } from "@/lib/site";
+import { JsonLd, breadcrumbLd } from "@/components/json-ld";
+import { UF_NOME } from "@/lib/uf";
 
 export async function generateMetadata({ params }: PageProps<"/[municipio]">) {
   const { municipio } = await params;
   const m = await getMunicipality(municipio);
-  return {
-    title: m ? `${m.nome} (${m.uf})` : "Município",
-    description: m ? `Chuva, avisos e áreas de risco de ${m.nome} (${m.uf}), atualizados a cada coleta.` : undefined,
-  };
+  if (!m) return { title: "Município" };
+  return pageMeta({
+    title: `${m.nome} (${m.uf}): chuva, avisos e áreas de risco`,
+    description: `Situação de ${m.nome} (${m.uf}) agora: chuva medida nas estações próximas, avisos do INMET e setores de risco do Serviço Geológico do Brasil, com as pessoas expostas em cada um. Atualizado a cada coleta.`,
+    path: `/${m.slug}`,
+  });
 }
 
 export default function MunicipalityPage(props: PageProps<"/[municipio]">) {
@@ -60,8 +65,33 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
   const oldest = year(s.areas.setorizacao_antiga);
   const newest = year(s.areas.setorizacao_recente);
 
+  const url = absUrl(`/${m.slug}`);
   return (
     <>
+      <JsonLd
+        data={[
+          breadcrumbLd([
+            ["Brasil agora", absUrl("/")],
+            [UF_NOME[m.uf] ?? m.uf, absUrl(`/estado/${m.uf.toLowerCase()}`)],
+            [m.nome, url],
+          ]),
+          {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            url,
+            name: `${m.nome} (${m.uf}): chuva, avisos e áreas de risco`,
+            inLanguage: "pt-BR",
+            dateModified: s.gerado_em,
+            isPartOf: { "@id": absUrl("/#site") },
+            about: {
+              "@type": "City",
+              name: m.nome,
+              identifier: { "@type": "PropertyValue", propertyID: "Código IBGE", value: m.ibge_code },
+              containedInPlace: { "@type": "State", name: UF_NOME[m.uf] ?? m.uf },
+            },
+          },
+        ]}
+      />
       <header className="sr-mun-header">
         <div>
           <p className="sr-eyebrow">

@@ -14,15 +14,20 @@ import { RainGauges } from "@/components/rain-gauges";
 import { RainSection } from "@/components/rain-section";
 import { SetorMapa } from "@/components/setor-mapa";
 import { getAreaPlaces, getRainHistory, getRiskArea, isConfigured } from "@/lib/data";
+import { pageMeta } from "@/lib/site";
 import { avisosUnicos, dateTime, mm, num, year } from "@/lib/format";
 import type { AreaCollection, RiskAreaDetail } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/setor/[id]">) {
   const { id } = await params;
   const a = await getRiskArea(id);
-  return {
-    title: a ? `Setor de ${(a.tipologia ?? "risco").toLowerCase()} · ${a.municipio.nome} (${a.municipio.uf})` : "Setor de risco",
-  };
+  if (!a) return { title: "Setor de risco" };
+  const titulo = `Setor de ${(a.tipologia ?? "risco").toLowerCase()} · ${a.municipio.nome} (${a.municipio.uf})`;
+  return pageMeta({
+    title: titulo,
+    description: `${titulo}: setor mapeado pelo Serviço Geológico do Brasil, com a chuva medida nas estações próximas e o nível de risco agora.`,
+    path: `/setor/${id}`,
+  });
 }
 
 export default function SetorPage(props: PageProps<"/setor/[id]">) {

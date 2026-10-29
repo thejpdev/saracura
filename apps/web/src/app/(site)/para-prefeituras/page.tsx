@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Contato, Fontes, Numeros, Passos, type Recurso, Recursos, VejaMunicipio } from "@/components/pitch-blocks";
 import { LevelSimulator } from "@/components/pitch";
+import { absUrl, pageMeta } from "@/lib/site";
+import { JsonLd, productLd } from "@/components/json-ld";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Para prefeituras",
   description:
     "O painel da Defesa Civil no Saracura: limiares próprios, aviso por e-mail, ocorrência com o plano de contingência e registro de cada passo.",
-};
+  path: "/para-prefeituras",
+});
 
 /* Cada frase descreve o que já funciona no painel; confira no código antes de mudar (ver AGENTS.md). */
 const RECURSOS: Recurso[] = [
@@ -86,6 +89,7 @@ const PASSOS = [
 export default function ParaPrefeiturasPage() {
   return (
     <main className="sr-page sr-pitch">
+      <JsonLd data={productLd({ url: absUrl("/para-prefeituras"), publico: "Defesa Civil e prefeituras", descricao: "O Saracura acompanha a chuva, os rios e os avisos oficiais em cada setor de risco do município. Quando o nível sobe, avisa quem precisa saber, abre a ocorrência com o plano de contingência e registra cada passo da equipe." })} />
       <header className="sr-pitch-hero">
         <div className="sr-pitch-hero-text">
           <p className="sr-eyebrow">Para Defesa Civil e prefeituras</p>

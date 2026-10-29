@@ -2,11 +2,43 @@ import { LEVEL_HINT, RAIN_THRESHOLDS } from "@saracura/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LevelBadge } from "@/components/level-badge";
+import { JsonLd } from "@/components/json-ld";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+const mmNivel = (l: keyof typeof RAIN_THRESHOLDS) =>
+  `${RAIN_THRESHOLDS[l].h1} mm em 1 h, ${RAIN_THRESHOLDS[l].h24} mm em 24 h ou ${RAIN_THRESHOLDS[l].h72} mm em 72 h`;
+
+/** As mesmas regras da página em perguntas e respostas, o formato que buscadores e assistentes de IA citam. */
+const FAQ: [string, string][] = [
+  [
+    "De onde vêm os dados do Saracura?",
+    "De quatro fontes públicas, coletadas automaticamente: setores de risco geológico de grau alto e muito alto do Serviço Geológico do Brasil (SGB), pluviômetros do CEMADEN e estações telemétricas da ANA, avisos meteorológicos do INMET e códigos, limites e população do IBGE (Censo 2022).",
+  ],
+  [
+    "Como o Saracura calcula a chuva sobre um setor de risco?",
+    "É a média das estações num raio de 10 km do setor, com mais peso para a mais perto, usando só leituras de até 3 horas. Setor sem estação no raio aparece como “sem estação”, nunca como zero.",
+  ],
+  [
+    "Como o Saracura define o nível de risco de um setor?",
+    `O nível é o maior entre o aviso oficial que cobre o setor e o nível pela chuva medida. Pela chuva: atenção com ${mmNivel("atencao")}; alerta com ${mmNivel("alerta")}; alerta máximo com ${mmNivel("alerta_maximo")}. Basta um dos três acumulados passar do valor.`,
+  ],
+  [
+    "O Saracura é um alerta oficial?",
+    "Não. Os alertas à população são da Defesa Civil (199) e chegam pelo Defesa Civil Alerta. O Saracura não prevê deslizamento: mostra onde há gente em área de risco e quanta chuva caiu ali, e não cobre cidades sem setorização do SGB.",
+  ],
+];
+
+const FAQ_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+};
+
+export const metadata: Metadata = pageMeta({
   title: "Como calculamos",
   description: "De onde vêm os dados, como o nível de cada setor é calculado e o que o Saracura não é.",
-};
+  path: "/metodologia",
+});
 
 const SECOES = [
   ["dados", "De onde vêm os dados"],
@@ -19,6 +51,7 @@ const SECOES = [
 export default function MetodologiaPage() {
   return (
     <main className="sr-page sr-doc">
+      <JsonLd data={FAQ_LD} />
       <header className="sr-doc-head">
         <p className="sr-eyebrow">Metodologia</p>
         <h1>Como calculamos</h1>

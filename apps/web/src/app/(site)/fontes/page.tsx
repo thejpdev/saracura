@@ -7,11 +7,13 @@ import { HEALTH_LABEL, SOURCE_LABEL } from "@/components/source-list";
 import { getSourceRuns24h, getSourcesStatus, isConfigured } from "@/lib/data";
 import { num } from "@/lib/format";
 import type { SourceRuns24h, SourceStatus } from "@/lib/types";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Saúde das fontes",
   description: "Quando cada fonte pública foi coletada, se respondeu e quão novo é o dado.",
-};
+  path: "/fontes",
+});
 
 const every = (s: number) => (s < 3600 ? `a cada ${Math.round(s / 60)} min` : s < 86400 ? `a cada ${Math.round(s / 3600)} h` : `a cada ${Math.round(s / 86400)} dias`);
 

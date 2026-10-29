@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth-forms";
 import { safeNext } from "@/lib/auth";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Entrar" };
+export const metadata: Metadata = { title: "Entrar", robots: NOINDEX };
 
 const ERROS: Record<string, string> = {
   link: "O link expirou ou já foi usado. Peça um link novo abaixo.",

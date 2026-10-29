@@ -7,11 +7,13 @@ import { NotConfigured } from "@/components/not-configured";
 import { SOURCE_LABEL } from "@/components/source-list";
 import { getSourcesStatus, getSystemStatus, isConfigured } from "@/lib/data";
 import type { SystemStatus } from "@/lib/types";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Status da coleta",
   description: "Se o Saracura está coletando os dados públicos agora e quando foi a última coleta.",
-};
+  path: "/status",
+});
 
 const SITUACAO: Record<SystemStatus["situacao"], { titulo: string; texto: string }> = {
   ok: { titulo: "Coleta funcionando", texto: "Os dados de chuva, rios e avisos estão chegando no tempo esperado." },

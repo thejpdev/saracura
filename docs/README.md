@@ -6,6 +6,7 @@ Abra só o que a tarefa pede. **Atual** descreve o sistema como está; **histór
 |---|---|---|
 | [fontes.md](fontes.md) | atual | cadastrar ou editar uma fonte de dados |
 | [seguranca.md](seguranca.md) | atual | chaves, papéis, RLS, LGPD, checklist de release |
+| [seo.md](seo.md) | atual | indexação, buscadores e assistentes de IA, checklist de publicação |
 | [monitoramento.md](monitoramento.md) | atual | `/status`, `/api/status` e o monitor externo |
 | [produto/configurar-login.md](produto/configurar-login.md) | atual | configurar Supabase Auth e e-mail (Resend) |
 | [produto/area-logada.md](produto/area-logada.md) | atual | o que o painel logado faz e como foi construído |
