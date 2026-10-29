@@ -85,6 +85,16 @@ export async function getRecentAlerts(ibge: string): Promise<RecentAlert[]> {
   return (data ?? []) as RecentAlert[];
 }
 
+/**
+ * RPC que tenta de novo uma vez se o tempo esgotar (57014): com o banco "frio" (plano grátis, pouca memória) a 1ª
+ * chamada das funções nacionais pode passar dos 3 s do papel anônimo; a 2ª já encontra os dados em memória e leva
+ * uns 150 ms. Importa no build, que pré-gera as páginas com o banco frio e para no primeiro erro.
+ */
+async function rpcPesada(db: NonNullable<ReturnType<typeof publicClient>>, fn: string, args?: Record<string, unknown>) {
+  const r = await db.rpc(fn, args);
+  return r.error?.code === "57014" ? db.rpc(fn, args) : r;
+}
+
 /** Brasil agora: números nacionais, avisos, ranking e pontos do mapa. */
 export async function getNationalOverview(): Promise<NationalOverview | null> {
   "use cache";
@@ -92,10 +102,7 @@ export async function getNationalOverview(): Promise<NationalOverview | null> {
   cacheTag("brasil");
   const db = publicClient();
   if (!db) return null;
-  let { data, error } = await db.rpc("national_overview");
-  // 57014 = tempo esgotado: com o banco "frio" (plano grátis, pouca memória) a 1ª chamada pode passar de 3 s; a 2ª
-  // já encontra os dados em memória e leva uns 150 ms
-  if (error?.code === "57014") ({ data, error } = await db.rpc("national_overview"));
+  const { data, error } = await rpcPesada(db, "national_overview");
   if (error) throw new Error(`national_overview: ${error.message}`);
   return data as NationalOverview;
 }
@@ -190,7 +197,7 @@ export async function getNationalBreakdown(): Promise<NationalBreakdown | null> 
   cacheTag("brasil");
   const db = publicClient();
   if (!db) return null;
-  const { data, error } = await db.rpc("national_breakdown");
+  const { data, error } = await rpcPesada(db, "national_breakdown");
   if (error) throw new Error(`national_breakdown: ${error.message}`);
   return data as NationalBreakdown;
 }
@@ -202,7 +209,7 @@ export async function getUfOverview(uf: string): Promise<UfOverview | null> {
   cacheTag(`uf:${uf}`);
   const db = publicClient();
   if (!db) return null;
-  const { data, error } = await db.rpc("uf_overview", { p_uf: uf });
+  const { data, error } = await rpcPesada(db, "uf_overview", { p_uf: uf });
   if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
   return (data ?? null) as UfOverview | null;
 }
@@ -355,13 +362,13 @@ export async function getSitemapMunicipalities(ufs: string[]): Promise<string[]>
   cacheTag("sitemap");
   const db = publicClient();
   if (!db) return [];
-  const listas = await Promise.all(
-    ufs.map(async (uf) => {
-      const { data, error } = await db.rpc("uf_overview", { p_uf: uf });
-      if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
-      const o = data as UfOverview | null;
-      return (o?.municipios ?? []).filter((m) => m.setores > 0).map((m) => m.slug);
-    }),
-  );
-  return listas.flat();
+  // um estado por vez: as 27 consultas juntas, com o banco frio do build, esgotam o tempo umas das outras
+  const slugs: string[] = [];
+  for (const uf of ufs) {
+    const { data, error } = await rpcPesada(db, "uf_overview", { p_uf: uf });
+    if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
+    const o = data as UfOverview | null;
+    slugs.push(...(o?.municipios ?? []).filter((m) => m.setores > 0).map((m) => m.slug));
+  }
+  return slugs;
 }
