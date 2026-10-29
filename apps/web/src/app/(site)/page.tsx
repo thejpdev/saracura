@@ -62,6 +62,9 @@ export default function Home() {
           <Link href="/para-empresas" className="sr-button sr-button-ghost">
             Para empresas
           </Link>
+          <Link href="/contato" className="sr-button sr-button-ghost">
+            Fale com a gente
+          </Link>
           <Link href="/entrar" className="sr-button sr-button-ghost">
             Já sou cliente: entrar
           </Link>

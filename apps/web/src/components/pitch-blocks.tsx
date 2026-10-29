@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MunicipalitySearch } from "./municipality-search";
 import { CountUp, Reveal } from "./pitch";
+import { type Assunto, CONTATO_EMAIL } from "@/lib/contato";
 import { getNationalOverview, isConfigured } from "@/lib/data";
 
 /* Blocos das páginas de venda (Para prefeituras, Para empresas). Cada frase descreve o que já funciona; confira no
@@ -138,19 +139,20 @@ export function VejaMunicipio({ texto }: { texto: string }) {
   );
 }
 
-/** E-mail ou telefone comercial, definido no .env (SARACURA_CONTATO). */
-const CONTATO = process.env.SARACURA_CONTATO?.trim();
-
-export function Contato({ texto }: { texto: string }) {
+/** Fim das páginas de venda: leva ao formulário de contato, com o assunto já escolhido, e mostra o e-mail. */
+export function Contato({ texto, assunto }: { texto: string; assunto: Assunto }) {
   return (
     <section id="contato" className="sr-cta sr-pitch-cta" aria-labelledby="contato-titulo">
       <div>
         <h2 id="contato-titulo">Fale com a gente</h2>
         <p className="sr-muted">{texto}</p>
       </div>
-      <p className="sr-contact">
-        {CONTATO ? <strong>{CONTATO}</strong> : <span className="sr-muted">Canal de contato em definição.</span>}
-      </p>
+      <div className="sr-cta-actions">
+        <Link href={`/contato?assunto=${assunto}`} className="sr-button">
+          Escrever para o Saracura
+        </Link>
+        <a href={`mailto:${CONTATO_EMAIL}`}>{CONTATO_EMAIL}</a>
+      </div>
     </section>
   );
 }

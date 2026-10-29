@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Contato, Fontes, Numeros, Passos, type Recurso, Recursos, VejaMunicipio } from "@/components/pitch-blocks";
 import { absUrl, pageMeta } from "@/lib/site";
@@ -90,9 +91,9 @@ export default function ParaEmpresasPage() {
             medida e os avisos oficiais, em qualquer município do país, e avisa a sua equipe quando o nível sobe.
           </p>
           <div className="sr-cta-actions">
-            <a href="#contato" className="sr-button">
+            <Link href="/contato?assunto=empresa" className="sr-button">
               Quero acompanhar meus ativos
-            </a>
+            </Link>
             <a href="#seu-municipio" className="sr-button sr-button-ghost">
               Ver um município agora
             </a>
@@ -109,7 +110,7 @@ export default function ParaEmpresasPage() {
       <Fontes intro="Os mesmos dados públicos que a Defesa Civil usa, com a origem de cada número." />
       <Passos titulo="Da planilha ao painel em uso" passos={PASSOS} />
       <VejaMunicipio texto="A página pública de cada município mostra os setores de risco, a chuva, os avisos e o histórico de desastres, sem cadastro." />
-      <Contato texto="Escreva com o nome da empresa e quantos ativos quer acompanhar. Mostramos o painel com os seus endereços." />
+      <Contato assunto="empresa" texto="Escreva com o nome da empresa e quantos ativos quer acompanhar. Mostramos o painel com os seus endereços." />
     </main>
   );
 }

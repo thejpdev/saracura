@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Contato, Fontes, Numeros, Passos, type Recurso, Recursos, VejaMunicipio } from "@/components/pitch-blocks";
 import { LevelSimulator } from "@/components/pitch";
@@ -100,9 +101,9 @@ export default function ParaPrefeiturasPage() {
             equipe.
           </p>
           <div className="sr-cta-actions">
-            <a href="#contato" className="sr-button">
+            <Link href="/contato?assunto=prefeitura" className="sr-button">
               Quero o painel no meu município
-            </a>
+            </Link>
             <a href="#seu-municipio" className="sr-button sr-button-ghost">
               Ver meu município agora
             </a>
@@ -128,7 +129,7 @@ export default function ParaPrefeiturasPage() {
       <Fontes intro="O Saracura junta as bases públicas que a Defesa Civil já conhece e mostra a origem de cada número." />
       <Passos titulo="Do primeiro contato ao painel em uso" passos={PASSOS} />
       <VejaMunicipio texto="A página pública já mostra os setores de risco, a chuva e os avisos de cada município, sem cadastro." />
-      <Contato texto="Escreva com o nome do município e um contato da Defesa Civil. Mostramos o painel com os dados do seu município." />
+      <Contato assunto="prefeitura" texto="Escreva com o nome do município e um contato da Defesa Civil. Mostramos o painel com os dados do seu município." />
     </main>
   );
 }
