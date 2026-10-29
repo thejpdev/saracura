@@ -16,7 +16,7 @@ set -euo pipefail
 : "${PROJECT_ID:?defina PROJECT_ID (o ID do projeto no Google Cloud)}"
 ALVO="${1:-tudo}"
 REGION="${REGION:-southamerica-east1}"   # São Paulo: perto do banco (Supabase sa-east-1) e das fontes
-SITE_URL="${SARACURA_SITE_URL:-https://saracura.zetabyte.company}"
+SITE_URL="${SARACURA_SITE_URL:-https://saracura.app.br}"
 EMAIL_FROM="${SARACURA_EMAIL_FROM:-Saracura <nao-responda@saracura.zetabyte.company>}"
 CONTATO="${SARACURA_CONTATO:-}"
 REPO=saracura
