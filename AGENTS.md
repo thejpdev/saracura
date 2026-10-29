@@ -10,6 +10,7 @@ Copiloto de Defesa Civil: cruza chuva, rios e avisos com áreas de risco do muni
 | `apps/worker/` | Python: coleta das fontes, validação, regras, avisos (`saracura_worker/`, CLI em `__main__.py`, testes em `tests/`) |
 | `packages/core`, `packages/ui` | níveis de risco compartilhados; tokens CSS |
 | `supabase/migrations/` | schema numerado (PostGIS, RLS, funções); a última migration é a de maior número |
+| `infra/` | implantação: `google/implantar.sh` (Cloud Run para site e worker), `cloudflare/` (proxy do domínio); ver `docs/hospedagem.md` |
 | `docs/` | índice em `docs/README.md`; abra só o documento do assunto |
 
 Comandos (na raiz): `npm install`, `npm run dev`, `npm run typecheck`, `npm run lint`, `npm run build`. Worker: `cd apps/worker && pytest`.

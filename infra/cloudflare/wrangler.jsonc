@@ -1,0 +1,11 @@
+// Proxy do domínio (proxy.js). Publicar: cd infra/cloudflare && npx wrangler deploy
+// Antes, troque ORIGEM pelo endereço que o implantar.sh mostra no fim e o domínio em "routes".
+{
+  "name": "saracura-proxy",
+  "main": "proxy.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "saracura.zetabyte.company", "custom_domain": true }],
+  "vars": { "ORIGEM": "https://saracura-site-XXXXXXXXXX-rj.a.run.app" },
+  "observability": { "enabled": true }
+}

@@ -4,7 +4,8 @@ Se o worker parar numa madrugada de chuva, quem precisa saber primeiro é a equi
 
 ## Como funciona
 
-- **Batida do worker:** o `saracura-worker loop` grava em `worker_heartbeat` a cada volta (de 30 em 30 s).
+- **Batida do worker:** em produção, o `saracura-worker ciclo` grava em `worker_heartbeat` ao fim de cada execução
+  (de 5 em 5 min, ver [hospedagem.md](hospedagem.md)); no desenvolvimento, o `loop` grava a cada 30 s.
 - **`system_status()`** (migration 31) resume a saúde da coleta:
   - `worker_parado`: nenhuma batida há mais de 10 min (o processo caiu ou travou);
   - `coleta_atrasada`: nenhuma fonte de tempo real (intervalo de até 30 min) coletada com sucesso em 30 min;
@@ -29,6 +30,7 @@ O monitor também avisa se o site sair do ar, porque `/api/status` passa pelo me
 ## Depois de um aviso
 
 1. Abra `/status` para ver o motivo.
-2. `worker_parado`: veja os logs do host do worker e reinicie o processo.
+2. `worker_parado`: veja os logs do job `saracura-ciclo` no Cloud Run e se o agendamento não está pausado
+   (ver [hospedagem.md](hospedagem.md)).
 3. `coleta_atrasada` com o worker vivo: abra `/fontes`; se as fontes públicas estiverem fora, o painel já mostra a
    idade de cada dado e não há o que fazer além de acompanhar.

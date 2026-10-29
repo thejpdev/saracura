@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Implanta o Saracura no Google Cloud Run. Passo a passo completo: docs/hospedagem.md.
+#
+#   worker   dois Cloud Run Jobs com a mesma imagem, disparados pelo Cloud Scheduler:
+#              saracura-ciclo   a cada 5 min   chuva, rios, avisos, previsão do INMET, e-mails de alerta, batida da /status
+#              saracura-cargas  a cada hora    arquivos grandes, cada um só quando vence: chuva prevista (ECMWF),
+#                                              escolas e unidades de saúde, histórico de desastres
+#   site     o Next.js como serviço do Cloud Run (escala a zero quando ninguém acessa)
+#
+# Rode no Cloud Shell (já vem com gcloud e com o login feito), na raiz do repositório:
+#   PROJECT_ID=meu-projeto bash infra/google/implantar.sh            # worker e site
+#   PROJECT_ID=meu-projeto bash infra/google/implantar.sh worker     # só um dos dois
+# Pode rodar de novo quantas vezes quiser: cria o que falta e atualiza o resto (é assim que se publica versão nova).
+set -euo pipefail
+
+: "${PROJECT_ID:?defina PROJECT_ID (o ID do projeto no Google Cloud)}"
+ALVO="${1:-tudo}"
+REGION="${REGION:-southamerica-east1}"   # São Paulo: perto do banco (Supabase sa-east-1) e das fontes
+SITE_URL="${SARACURA_SITE_URL:-https://saracura.zetabyte.company}"
+EMAIL_FROM="${SARACURA_EMAIL_FROM:-Saracura <nao-responda@saracura.zetabyte.company>}"
+CONTATO="${SARACURA_CONTATO:-}"
+REPO=saracura
+VERSAO="$(date -u +%Y%m%d-%H%M%S)"
+REGISTRO="$REGION-docker.pkg.dev/$PROJECT_ID/$REPO"
+RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+sa() { echo "saracura-$1@$PROJECT_ID.iam.gserviceaccount.com"; }
+
+gcloud config set project "$PROJECT_ID" >/dev/null
+
+echo "== APIs"
+gcloud services enable run.googleapis.com cloudscheduler.googleapis.com artifactregistry.googleapis.com \
+  cloudbuild.googleapis.com secretmanager.googleapis.com
+
+echo "== Repositório de imagens (guarda as 3 versões mais novas de cada imagem: cabe nos 0,5 GB grátis)"
+if ! gcloud artifacts repositories describe "$REPO" --location "$REGION" >/dev/null 2>&1; then
+  gcloud artifacts repositories create "$REPO" --repository-format docker --location "$REGION" \
+    --description "Imagens do Saracura"
+fi
+cat > /tmp/saracura-limpeza.json <<'JSON'
+[{"name": "manter-3", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
+ {"name": "apagar-velhas", "action": {"type": "Delete"}, "condition": {"olderThan": "1d"}}]
+JSON
+gcloud artifacts repositories set-cleanup-policies "$REPO" --location "$REGION" \
+  --policy /tmp/saracura-limpeza.json --no-dry-run >/dev/null
+
+echo "== Contas de serviço (cada parte só lê os próprios segredos; o agendador só dispara os jobs)"
+for nome in worker site agendador; do
+  gcloud iam service-accounts describe "$(sa "$nome")" >/dev/null 2>&1 ||
+    gcloud iam service-accounts create "saracura-$nome" --display-name "Saracura: $nome"
+done
+
+# segredo <VARIÁVEL> <obrigatório: sim|nao> <conta de serviço>: pede o valor só na primeira vez, sem mostrar na tela,
+# libera a leitura para a conta e acrescenta "VARIÁVEL=segredo:latest" em SEGREDOS.
+segredo() {
+  local nome="$1" id valor
+  id="saracura-$(echo "$1" | tr 'A-Z_' 'a-z-')"
+  if ! gcloud secrets describe "$id" >/dev/null 2>&1; then
+    read -r -s -p "Valor de $nome (Enter para pular): " valor; echo
+    if [ -z "$valor" ]; then
+      if [ "$2" = sim ]; then echo "$nome é obrigatório"; exit 1; fi
+      return 0
+    fi
+    printf '%s' "$valor" | gcloud secrets create "$id" --data-file=- --replication-policy automatic >/dev/null
+  fi
+  gcloud secrets add-iam-policy-binding "$id" --member "serviceAccount:$3" \
+    --role roles/secretmanager.secretAccessor >/dev/null
+  SEGREDOS="${SEGREDOS:+$SEGREDOS,}$nome=$id:latest"
+}
+
+worker() {
+  local imagem="$REGISTRO/worker:$VERSAO"
+  SEGREDOS=""
+  segredo DATABASE_URL sim "$(sa worker)"
+  segredo RESEND_API_KEY nao "$(sa worker)"
+  segredo CEMADEN_PED_TOKEN nao "$(sa worker)"
+  segredo ANA_HIDROWEB_PASSWORD nao "$(sa worker)"
+
+  echo "== Imagem do worker ($imagem)"
+  gcloud builds submit "$RAIZ/apps/worker" --region "$REGION" --tag "$imagem"
+
+  echo "== Jobs"
+  # job <nome> <comando> <memória> <tempo-limite> <tentativas>
+  job() {
+    gcloud run jobs deploy "$1" --image "$imagem" --region "$REGION" --args "$2" \
+      --cpu 1 --memory "$3" --task-timeout "$4" --max-retries "$5" --parallelism 1 --tasks 1 \
+      --service-account "$(sa worker)" --set-secrets "$SEGREDOS" \
+      --set-env-vars "^|^SARACURA_SITE_URL=$SITE_URL|SARACURA_EMAIL_FROM=$EMAIL_FROM"
+    gcloud run jobs add-iam-policy-binding "$1" --region "$REGION" --member "serviceAccount:$(sa agendador)" \
+      --role roles/run.invoker >/dev/null
+  }
+  # o ciclo termina antes do próximo começar (4 min de limite num agendamento de 5 em 5 min)
+  job saracura-ciclo ciclo 512Mi 240s 1
+  job saracura-cargas cargas 2Gi 3000s 0
+
+  echo "== Agendamentos"
+  # agenda <job> <cron>
+  agenda() {
+    local args=(--location "$REGION" --schedule "$2" --time-zone America/Sao_Paulo --http-method POST
+      --uri "https://run.googleapis.com/v2/projects/$PROJECT_ID/locations/$REGION/jobs/$1:run"
+      --oauth-service-account-email "$(sa agendador)" --attempt-deadline 60s)
+    if gcloud scheduler jobs describe "$1" --location "$REGION" >/dev/null 2>&1; then
+      gcloud scheduler jobs update http "$1" "${args[@]}"
+    else
+      gcloud scheduler jobs create http "$1" "${args[@]}"
+    fi
+  }
+  agenda saracura-ciclo "*/5 * * * *"
+  agenda saracura-cargas "17 * * * *"
+}
+
+site() {
+  local imagem="$REGISTRO/site:$VERSAO"
+  SEGREDOS=""
+  segredo SUPABASE_URL sim "$(sa site)"
+  segredo SUPABASE_ANON_KEY sim "$(sa site)"
+  segredo SUPABASE_SERVICE_ROLE_KEY sim "$(sa site)"
+  segredo RESEND_API_KEY nao "$(sa site)"
+
+  echo "== Imagem do site ($imagem)"
+  gcloud builds submit "$RAIZ" --region "$REGION" --config "$RAIZ/infra/google/cloudbuild-site.yaml" \
+    --substitutions "_IMAGEM=$imagem,_SITE_URL=$SITE_URL"
+
+  echo "== Serviço"
+  # até 4 instâncias: limita o gasto num pico de acessos (cada uma atende 80 pedidos ao mesmo tempo)
+  gcloud run deploy saracura-site --image "$imagem" --region "$REGION" --allow-unauthenticated \
+    --port 8080 --cpu 1 --memory 512Mi --concurrency 80 --min-instances 0 --max-instances 4 --cpu-boost \
+    --service-account "$(sa site)" --set-secrets "$SEGREDOS" \
+    --set-env-vars "^|^SARACURA_SITE_URL=$SITE_URL|SARACURA_CONTATO=$CONTATO"
+  echo "Endereço do Cloud Run (é a ORIGEM do proxy da Cloudflare):"
+  gcloud run services describe saracura-site --region "$REGION" --format 'value(status.url)'
+}
+
+case "$ALVO" in
+  worker) worker ;;
+  site) site ;;
+  tudo) worker; site ;;
+  *) echo "uso: implantar.sh [worker|site|tudo]"; exit 1 ;;
+esac
+
+echo
+echo "Pronto. Para rodar o ciclo agora e ver o log:"
+echo "  gcloud run jobs execute saracura-ciclo --region $REGION --wait"
+echo "  gcloud logging read 'resource.type=cloud_run_job' --limit 50 --freshness 1h"
