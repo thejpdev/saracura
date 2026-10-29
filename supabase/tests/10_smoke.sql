@@ -891,3 +891,46 @@ begin
   delete from exposed_assets where origem = 'teste' and origem_id = 'espaco-1';
   raise notice 'espaço do banco: ok';
 end $$;
+
+-- Monitor da coleta (migration 31): worker parado, coleta atrasada e tudo em dia
+do $$
+declare
+  j jsonb;
+  src uuid;
+begin
+  delete from worker_heartbeat;
+  set local role anon;
+  j := system_status();
+  reset role;
+  if (j ->> 'ok')::boolean or j ->> 'situacao' <> 'worker_parado' then
+    raise exception 'monitor: sem batida deveria ser worker_parado: %', j;
+  end if;
+
+  insert into worker_heartbeat (id, batida_em, iniciado_em, ciclos) values (1, now(), now() - interval '1 hour', 120);
+  update data_sources set enabled = false;
+  insert into data_sources (slug, nome, provedor, kind, target, endpoint, mapping, interval_seconds)
+  values ('monitor-teste', 'Teste do monitor', 'cemaden', 'rest_json', 'observations', 'https://exemplo', '{}', 600)
+  returning id into src;
+  insert into source_runs (source_id, started_at, finished_at, status)
+  values (src, now() - interval '45 minutes', now() - interval '45 minutes', 'ok');
+  j := system_status();
+  if (j ->> 'ok')::boolean or j ->> 'situacao' <> 'coleta_atrasada' or (j ->> 'minutos_sem_coleta')::int < 45 then
+    raise exception 'monitor: coleta de 45 min atrás deveria estar atrasada: %', j;
+  end if;
+
+  insert into source_runs (source_id, started_at, finished_at, status) values (src, now(), now(), 'sem_mudanca');
+  j := system_status();
+  if not (j ->> 'ok')::boolean or j ->> 'situacao' <> 'ok' then
+    raise exception 'monitor: coleta agora e batida agora deveria estar ok: %', j;
+  end if;
+
+  update worker_heartbeat set batida_em = now() - interval '11 minutes';
+  if (system_status() ->> 'situacao') <> 'worker_parado' then
+    raise exception 'monitor: batida de 11 min atrás deveria ser worker_parado';
+  end if;
+
+  delete from data_sources where id = src;
+  update data_sources set enabled = true;
+  delete from worker_heartbeat;
+  raise notice 'monitor da coleta: ok';
+end $$;

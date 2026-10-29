@@ -30,7 +30,8 @@ export default function FontesPage() {
         <Status />
       </Suspense>
       <p className="sr-small sr-muted">
-        Quer saber como os números são combinados? Veja <Link href="/metodologia">como calculamos</Link>.
+        Quer saber como os números são combinados? Veja <Link href="/metodologia">como calculamos</Link>. Se a coleta
+        está no ar agora: <Link href="/status">status da coleta</Link>.
       </p>
     </main>
   );

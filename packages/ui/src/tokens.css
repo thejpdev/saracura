@@ -82,8 +82,9 @@
   --sr-target-min: 44px; /* alvo de toque mínimo (uso em campo, com luva/chuva) */
 }
 
-/* Tema escuro (musgo: verde-oliva bem escuro, texto marfim): sala de situação. Os dois blocos abaixo têm de ser iguais. */
-@media (prefers-color-scheme: dark) {
+/* Tema escuro (musgo: verde-oliva bem escuro, texto marfim): sala de situação. Os dois blocos abaixo têm de ser iguais.
+   Só na tela: impresso (relatório da ocorrência, salvar em PDF) sai sempre no tema claro. */
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --sr-bg: #11150f;
     --sr-surface: #181e15;
@@ -102,20 +103,22 @@
     --sr-overlay: rgb(6 8 5 / 0.65);
   }
 }
-:root[data-theme="dark"] {
-  --sr-bg: #11150f;
-  --sr-surface: #181e15;
-  --sr-surface-2: #20281b;
-  --sr-border: #323d29;
-  --sr-text: #ebeee3;
-  --sr-text-muted: #a2ab93;
-  --sr-level-normal-bg: #28311f;
-  --sr-level-normal-fg: #d0d8c2;
-  --sr-brand-100: #163126;
-  --sr-brand-ink: #7fd6b8;
-  --sr-danger-ink: #f97066;
-  --sr-shadow-sm: 0 6px 16px -6px rgb(0 0 0 / 0.5);
-  --sr-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
-  --sr-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
-  --sr-overlay: rgb(6 8 5 / 0.65);
+@media screen {
+  :root[data-theme="dark"] {
+    --sr-bg: #11150f;
+    --sr-surface: #181e15;
+    --sr-surface-2: #20281b;
+    --sr-border: #323d29;
+    --sr-text: #ebeee3;
+    --sr-text-muted: #a2ab93;
+    --sr-level-normal-bg: #28311f;
+    --sr-level-normal-fg: #d0d8c2;
+    --sr-brand-100: #163126;
+    --sr-brand-ink: #7fd6b8;
+    --sr-danger-ink: #f97066;
+    --sr-shadow-sm: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+    --sr-shadow-md: 0 8px 24px rgb(0 0 0 / 0.35);
+    --sr-shadow-lg: 0 24px 48px -12px rgb(0 0 0 / 0.6);
+    --sr-overlay: rgb(6 8 5 / 0.65);
+  }
 }

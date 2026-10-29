@@ -4,7 +4,7 @@
   saracura-worker run --source <slug>     coleta uma fonte agora e recalcula o estado
   saracura-worker refresh                 só recalcula o estado atual (chuva por setor, níveis, histórico)
   saracura-worker preview --source <slug> busca e interpreta, mostra amostra, NÃO grava
-  saracura-worker loop                    run-due a cada 30 s (processo de produção)
+  saracura-worker loop                    run-due a cada 30 s (processo de produção); grava a batida em /status
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
@@ -145,6 +145,7 @@ def main() -> None:
             for r in run_due(conn):
                 print(json.dumps(asdict(r), ensure_ascii=False))
     elif args.cmd == "loop":
+        iniciado_em, ciclos = datetime.now(UTC), 0
         while True:
             try:
                 with _connect() as conn:
@@ -170,6 +171,12 @@ def main() -> None:
                         desastres.log.exception("carga do Atlas de desastres falhou")
                         conn.rollback()
                     notify.send_pending(conn)
+                    ciclos += 1
+                    try:
+                        sink.heartbeat(conn, iniciado_em=iniciado_em, ciclos=ciclos)
+                    except psycopg.Error:  # banco sem a migration 31: a coleta continua sem a batida
+                        logging.warning("batida do worker não gravada (migration 31 aplicada?)")
+                        conn.rollback()
             except psycopg.Error:
                 logging.exception("falha de banco; nova tentativa em 30 s")
             time.sleep(30)

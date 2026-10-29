@@ -19,6 +19,7 @@ import type {
   SourceRuns24h,
   SourceStatus,
   StationNow,
+  SystemStatus,
   UfOverview,
 } from "./types";
 
@@ -166,6 +167,18 @@ export async function getSourcesStatus(): Promise<SourceStatus[]> {
 }
 
 export const isConfigured = () => publicClient() !== null;
+
+/** Saúde da coleta agora, sem cache: é o que o monitor externo consulta (migration 31). */
+export async function getSystemStatus(): Promise<SystemStatus | null> {
+  const db = publicClient();
+  if (!db) return null;
+  const { data, error } = await db.rpc("system_status");
+  if (error) {
+    console.error(`status: ${error.message}`);
+    return null;
+  }
+  return data as SystemStatus;
+}
 
 /** Home: por estado, por tipo de risco e cobertura das estações (migration 14). */
 export async function getNationalBreakdown(): Promise<NationalBreakdown | null> {
