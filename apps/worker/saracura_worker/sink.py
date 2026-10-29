@@ -206,6 +206,20 @@ def last_hash(conn: psycopg.Connection, source_id: str) -> str | None:
         return row[0] if row else None
 
 
+def heartbeat(conn: psycopg.Connection, *, iniciado_em: datetime, ciclos: int) -> None:
+    """Batida do loop de produção: a página /status e o monitor externo sabem que o processo está vivo."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            insert into worker_heartbeat (id, batida_em, iniciado_em, ciclos) values (1, now(), %s, %s)
+            on conflict (id) do update set batida_em = now(), iniciado_em = excluded.iniciado_em,
+                                           ciclos = excluded.ciclos
+            """,
+            (iniciado_em, ciclos),
+        )
+    conn.commit()
+
+
 _retencao_em = -RETENCAO_S
 
 

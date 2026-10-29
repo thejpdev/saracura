@@ -316,3 +316,18 @@ def test_locais_recarga_sem_mudanca_nao_regrava(conn):
     loc.nome = "UBS Centro Novo"
     assert locais.gravar(conn, "cnes", ["2916401"], [loc]) == 1
     conn.commit()
+
+
+def test_batida_do_worker_aparece_no_status(conn):
+    from datetime import UTC, datetime
+
+    with conn.cursor() as cur:
+        cur.execute("delete from worker_heartbeat")
+    sink.heartbeat(conn, iniciado_em=datetime(2026, 10, 29, 12, tzinfo=UTC), ciclos=1)
+    sink.heartbeat(conn, iniciado_em=datetime(2026, 10, 29, 12, tzinfo=UTC), ciclos=2)
+    with conn.cursor() as cur:
+        cur.execute("select ciclos, batida_em > now() - interval '1 minute' from worker_heartbeat")
+        assert cur.fetchall() == [(2, True)]
+        cur.execute("select system_status() ->> 'situacao'")
+        # batida em dia, mas o banco de teste não tem coleta recente de fonte de tempo real
+        assert cur.fetchone()[0] in ("coleta_atrasada", "ok")

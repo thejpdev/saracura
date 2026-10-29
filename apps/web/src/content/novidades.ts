@@ -30,6 +30,33 @@ export const AREA: Record<Area, string> = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-10-29",
+    id: "relatorio-ocorrencia",
+    titulo: "Relatório da ocorrência para imprimir ou salvar em PDF",
+    resumo:
+      "Cada ocorrência gera um relatório com tudo o que foi registrado, pronto para imprimir ou salvar em PDF pelo navegador.",
+    itens: [
+      "Traz município, nível, período e duração, setores de risco e pessoas envolvidas, e o resumo do encerramento.",
+      "Mostra a chuva da estação mais chuvosa do município, de 24 horas antes da abertura até o encerramento.",
+      "Lista as ações do plano de contingência com quem fez e quando, a linha do tempo completa e as fotos.",
+      "Abre pelo botão “Relatório em PDF” na página da ocorrência, no painel.",
+    ],
+    areas: ["painel"],
+  },
+  {
+    data: "2026-10-29",
+    id: "status-da-coleta",
+    titulo: "Status da coleta",
+    resumo: "Uma página pública diz se o Saracura está coletando os dados agora e quando foi a última coleta com sucesso.",
+    itens: [
+      "Passa para “coleta atrasada” quando nenhuma fonte de tempo real é coletada com sucesso em 30 minutos.",
+      "Passa para “coleta parada” quando o processo de coleta não dá sinal há mais de 10 minutos.",
+      "Mostra quantas fontes estão em dia e quais estão atrasadas.",
+      "Tem um endereço próprio para serviços de monitoramento externos, que avisam a equipe do Saracura quando a coleta para.",
+    ],
+    areas: ["site", "dados"],
+  },
+  {
     data: "2026-10-28",
     id: "para-empresas",
     titulo: "Página para empresas",

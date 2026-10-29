@@ -199,6 +199,21 @@ export type SourceStatus = {
   latencia_ms: number | null;
 };
 
+/** Saúde da coleta como um todo (migration 31): o que a página /status e o monitor externo leem. */
+export type SystemStatus = {
+  ok: boolean;
+  situacao: "ok" | "fonte_atrasada" | "coleta_atrasada" | "worker_parado";
+  agora: string;
+  worker_batida: string | null;
+  worker_desde: string | null;
+  ultima_coleta_ok: string | null;
+  minutos_sem_coleta: number | null;
+  limite_minutos: number;
+  fontes: number;
+  fontes_em_dia: number;
+  fontes_atrasadas: string[];
+};
+
 export type MemberRole = "admin" | "coordenador" | "tecnico" | "leitura";
 
 /** Retorno de my_orgs (migration 14). */

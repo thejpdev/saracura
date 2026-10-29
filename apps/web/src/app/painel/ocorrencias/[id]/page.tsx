@@ -81,9 +81,14 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
           )}
           {o.resumo && <p className="sr-small">Resumo: {o.resumo}</p>}
         </div>
-        <Link href={`/painel/sala?m=${o.municipio.slug}`} className="sr-button sr-button-ghost">
-          Ver no mapa
-        </Link>
+        <div className="sr-row">
+          <Link href={`/painel/ocorrencias/${o.id}/relatorio`} className="sr-button sr-button-ghost">
+            Relatório em PDF
+          </Link>
+          <Link href={`/painel/sala?m=${o.municipio.slug}`} className="sr-button sr-button-ghost">
+            Ver no mapa
+          </Link>
+        </div>
       </header>
 
       <div className="sr-incident-grid">

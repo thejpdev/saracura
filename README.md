@@ -20,6 +20,7 @@ supabase/
 docs/
   fontes.md     como cadastrar e editar fontes sem programar
   seguranca.md  chaves, papéis, matriz de RLS, auditoria, LGPD, checklist de release
+  monitoramento.md  /status, /api/status e o monitor externo que avisa quando a coleta para
 ```
 
 ## O que já funciona (testado localmente, sem Supabase)
