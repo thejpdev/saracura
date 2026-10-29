@@ -27,7 +27,7 @@ export async function proxy(request: NextRequest) {
 
   // A sala de situação virou tela do painel; links antigos com município vão para a página pública dele.
   if (pathname === "/sala") {
-    const to = request.nextUrl.clone();
+    const to = destino(request);
     const m = request.nextUrl.searchParams.get("m");
     to.search = "";
     to.pathname = m && /^[a-z0-9-]+$/.test(m) ? `/${m}` : data.user ? "/painel/sala" : "/";
@@ -35,19 +35,35 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!data.user && pathname.startsWith("/painel")) {
-    const to = request.nextUrl.clone();
+    const to = destino(request);
     to.pathname = "/entrar";
     to.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(to);
   }
   if (data.user && pathname === "/entrar") {
-    const to = request.nextUrl.clone();
+    const to = destino(request);
     const next = request.nextUrl.searchParams.get("next");
     to.pathname = next && next.startsWith("/") && !next.startsWith("//") ? next : "/painel";
     to.search = "";
     return NextResponse.redirect(to);
   }
   return response;
+}
+
+/**
+ * Cópia da URL pedida para redirecionar. Atrás do proxy, o Next em contêiner enxerga o próprio endereço interno
+ * (0.0.0.0:8080); com SARACURA_SITE_URL definido, o redirecionamento sai sempre pelo domínio público.
+ */
+function destino(request: NextRequest) {
+  const to = request.nextUrl.clone();
+  const site = process.env.SARACURA_SITE_URL;
+  if (site) {
+    const base = new URL(site);
+    to.protocol = base.protocol;
+    to.hostname = base.hostname;
+    to.port = base.port;
+  }
+  return to;
 }
 
 export const config = {

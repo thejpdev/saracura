@@ -11,9 +11,13 @@ COPY packages/ui/package.json packages/ui/
 RUN npm ci --no-audit --no-fund
 COPY packages packages
 COPY apps/web apps/web
-# o endereço do site entra nas URLs de SEO na hora do build (sitemap, canônicas); o resto é lido ao rodar
+# o endereço do site entra nas URLs de SEO na hora do build (sitemap, canônicas)
 ARG SARACURA_SITE_URL
 ENV SARACURA_SITE_URL=$SARACURA_SITE_URL
+# URL e chave pública do Supabase também no build: as páginas pré-geradas leem o banco nessa hora (sem elas,
+# saem com o aviso "Banco não configurado"). Ficam só neste estágio; a imagem final recebe as dela ao rodar.
+ARG SUPABASE_URL
+ARG SUPABASE_ANON_KEY
 RUN npm run build -w web
 
 FROM mirror.gcr.io/library/node:22-slim

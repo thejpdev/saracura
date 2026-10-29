@@ -73,6 +73,15 @@ segredo() {
   SEGREDOS="${SEGREDOS:+$SEGREDOS,}$nome=$id:latest"
 }
 
+# leitura_build <membro>: deixa uma conta de build ler a URL e a chave pública do Supabase (se a conta existir)
+leitura_build() {
+  local id
+  for id in saracura-supabase-url saracura-supabase-anon-key; do
+    gcloud secrets add-iam-policy-binding "$id" --member "$1" --role roles/secretmanager.secretAccessor \
+      >/dev/null 2>&1 || true
+  done
+}
+
 worker() {
   local imagem="$REGISTRO/worker:$VERSAO"
   SEGREDOS=""
@@ -122,6 +131,12 @@ site() {
   segredo SUPABASE_SERVICE_ROLE_KEY sim "$(sa site)"
   segredo RESEND_API_KEY nao "$(sa site)"
 
+  # o build do site lê a URL e a chave pública do Supabase (as páginas pré-geradas consultam o banco)
+  local numero
+  numero="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
+  leitura_build "serviceAccount:$numero-compute@developer.gserviceaccount.com"
+  leitura_build "serviceAccount:$numero@cloudbuild.gserviceaccount.com"
+
   echo "== Imagem do site ($imagem)"
   gcloud builds submit "$RAIZ" --region "$REGION" --config "$RAIZ/infra/google/cloudbuild-site.yaml" \
     --substitutions "_IMAGEM=$imagem,_SITE_URL=$SITE_URL"
@@ -154,6 +169,11 @@ cd_main() {
     tentar gcloud iam service-accounts add-iam-policy-binding "$(sa "$nome")" --member "serviceAccount:$deploy" \
       --role roles/iam.serviceAccountUser
   done
+
+  tentar gcloud secrets add-iam-policy-binding saracura-supabase-url --member "serviceAccount:$deploy" \
+    --role roles/secretmanager.secretAccessor
+  tentar gcloud secrets add-iam-policy-binding saracura-supabase-anon-key --member "serviceAccount:$deploy" \
+    --role roles/secretmanager.secretAccessor
 
   repo="$(gcloud builds repositories list --connection "$conexao" --region "$REGION" --format 'value(name)' 2>/dev/null | head -1)"
   if [ -z "$repo" ]; then

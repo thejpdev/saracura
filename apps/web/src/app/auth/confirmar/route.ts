@@ -1,6 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNext, userClient } from "@/lib/auth";
+import { safeNext, siteUrl, userClient } from "@/lib/auth";
 
 const TYPES: EmailOtpType[] = ["invite", "magiclink", "recovery", "signup", "email", "email_change"];
 
@@ -17,11 +17,13 @@ export async function GET(request: NextRequest) {
   const next = safeNext(params.get("next"), fallback);
 
   const db = await userClient();
-  let ok = false;
+  let erro: string | null = "link sem token";
   if (tokenHash && type && TYPES.includes(type)) {
-    ok = !(await db.auth.verifyOtp({ type, token_hash: tokenHash })).error;
+    erro = (await db.auth.verifyOtp({ type, token_hash: tokenHash })).error?.message ?? null;
   } else if (code) {
-    ok = !(await db.auth.exchangeCodeForSession(code)).error;
+    erro = (await db.auth.exchangeCodeForSession(code)).error?.message ?? null;
   }
-  return NextResponse.redirect(new URL(ok ? next : "/entrar?erro=link", request.url));
+  if (erro) console.warn(`auth/confirmar (${type ?? "code"}): ${erro}`);
+  // base no domínio público: request.url, atrás do proxy, traz o endereço interno do contêiner
+  return NextResponse.redirect(new URL(erro ? "/entrar?erro=link" : next, await siteUrl()));
 }
