@@ -144,13 +144,15 @@ cd_main() {
   deploy="$(sa deploy)"
   gcloud iam service-accounts describe "$deploy" >/dev/null 2>&1 ||
     gcloud iam service-accounts create saracura-deploy --display-name "Saracura: deploy automático"
+  # conta recém-criada leva alguns segundos para valer em todo o IAM: tenta de novo antes de desistir
+  tentar() { local i; for i in 1 2 3 4 5 6; do "$@" >/dev/null 2>&1 && return 0; sleep 10; done; "$@" >/dev/null; }
   for papel in roles/run.developer roles/artifactregistry.writer roles/logging.logWriter; do
-    gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$deploy" --role "$papel" \
-      --condition None >/dev/null
+    tentar gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$deploy" --role "$papel" \
+      --condition None
   done
   for nome in site worker; do  # o deploy publica o Cloud Run "como" a conta do site e a do worker
-    gcloud iam service-accounts add-iam-policy-binding "$(sa "$nome")" --member "serviceAccount:$deploy" \
-      --role roles/iam.serviceAccountUser >/dev/null
+    tentar gcloud iam service-accounts add-iam-policy-binding "$(sa "$nome")" --member "serviceAccount:$deploy" \
+      --role roles/iam.serviceAccountUser
   done
 
   repo="$(gcloud builds repositories list --connection "$conexao" --region "$REGION" --format 'value(name)' 2>/dev/null | head -1)"
