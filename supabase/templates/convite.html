@@ -1,0 +1,31 @@
+<!-- Assunto: Convite para o painel do Saracura -->
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Você foi convidado para o Saracura</title></head>
+<body style="margin:0;padding:0;background:#f5f6f2;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#11150f;">
+<div style="display:none;max-height:0;overflow:hidden;">Sua equipe adicionou você ao painel do Saracura.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f2;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dfe3dc;border-radius:12px;">
+<tr><td style="padding:24px 32px;border-bottom:3px solid #13877d;">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="vertical-align:middle;"><img src="{{ .SiteURL }}/apple-icon.png" width="36" height="36" alt="" style="display:block;border-radius:8px;"></td>
+<td style="vertical-align:middle;padding-left:10px;font-size:20px;font-weight:700;color:#0b4f4a;">Saracura</td>
+</tr></table>
+</td></tr>
+<tr><td style="padding:28px 32px 8px;">
+<h1 style="margin:0 0 12px;font-size:20px;line-height:28px;font-weight:700;color:#0b4f4a;">Você foi convidado para o Saracura</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#11150f;">Sua equipe adicionou você ao painel do Saracura, onde a Defesa Civil acompanha chuva, rios, avisos e as áreas de risco do município.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;"><tr><td style="background:#13877d;border-radius:8px;"><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=invite" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">Aceitar o convite e criar minha senha</a></td></tr></table><p style="margin:0 0 16px;font-size:12px;line-height:18px;color:#5b6358;">Se o botão não abrir, copie este endereço no navegador:<br><span style="word-break:break-all;color:#0b4f4a;">{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=invite</span></p>
+</td></tr>
+<tr><td style="padding:8px 32px 28px;">
+<p style="margin:0;font-size:13px;line-height:20px;color:#5b6358;">Se o link tiver expirado, peça um convite novo à sua equipe. Se não esperava este e-mail, pode ignorá-lo.</p>
+</td></tr>
+<tr><td style="padding:16px 32px;background:#d7efec;border-radius:0 0 12px 12px;font-size:12px;line-height:18px;color:#0b4f4a;">
+Saracura · chuva, rios e avisos para a Defesa Civil<br>
+<a href="{{ .SiteURL }}" style="color:#0b4f4a;">saracura.app.br</a> · dúvidas: <a href="mailto:contato@saracura.app.br" style="color:#0b4f4a;">contato@saracura.app.br</a>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -31,32 +31,20 @@ Supabase → **Authentication → URL Configuration**:
 
 ## 4. Modelos de e-mail
 
-Supabase → **Authentication → Emails → Templates**. Em cada um, troque o link para apontar para o Saracura. O texto pode ser este:
+Supabase → **Authentication → Emails → Templates**. Os modelos com a marca estão em `supabase/templates/`; em cada
+um, a primeira linha traz o assunto. Cole o assunto e o HTML (a partir de `<!doctype html>`) no modelo certo:
 
-**Invite user** (assunto: `Convite para o painel do Saracura`)
+| Modelo no Supabase | Arquivo |
+|---|---|
+| Confirm signup | `confirmar-cadastro.html` |
+| Invite user | `convite.html` |
+| Magic Link | `link-de-acesso.html` |
+| Change Email Address | `troca-de-email.html` |
+| Reset Password | `senha-nova.html` |
+| Reauthentication | `codigo-de-confirmacao.html` |
 
-```html
-<h2>Você foi convidado para o Saracura</h2>
-<p>Sua equipe da Defesa Civil adicionou você ao painel do Saracura.</p>
-<p><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=invite">Aceitar o convite e criar minha senha</a></p>
-<p>Se não esperava este convite, ignore este e-mail.</p>
-```
-
-**Magic Link** (assunto: `Seu link de acesso ao Saracura`)
-
-```html
-<h2>Entrar no Saracura</h2>
-<p><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=magiclink">Entrar no painel</a></p>
-<p>O link vale por 1 hora e só pode ser usado uma vez.</p>
-```
-
-**Reset Password** (assunto: `Criar uma senha nova no Saracura`)
-
-```html
-<h2>Senha nova</h2>
-<p><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=recovery">Criar uma senha nova</a></p>
-<p>Se não pediu, ignore este e-mail: sua senha continua a mesma.</p>
-```
+Os links apontam para `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=...`, a rota do site que
+confirma o token. O logo vem de `{{ .SiteURL }}/apple-icon.png`, por isso a Site URL precisa ser o domínio no ar.
 
 ## 5. Envio pelo Resend
 
@@ -68,20 +56,21 @@ Tudo abaixo depende só destes quatro valores. Para trocar de domínio depois, r
 
 | Valor | Agora | O que é |
 |---|---|---|
-| Domínio de envio | `saracura.zetabyte.company` | subdomínio verificado no Resend |
-| Remetente | `nao-responda@saracura.zetabyte.company` | quem aparece como "De" |
+| Domínio de envio | `saracura.app.br` | subdomínio verificado no Resend |
+| Remetente | `nao-responda@saracura.app.br` | quem aparece como "De" |
 | Nome do remetente | `Saracura` | |
-| Endereço do site | `http://localhost:3000` (depois, ex.: `https://saracura.zetabyte.company`) | vai nos links dos e-mails |
+| Endereço do site | `http://localhost:3000` (depois, ex.: `https://saracura.app.br`) | vai nos links dos e-mails |
 
-**Por que um subdomínio:** e-mail automático (convite, alerta) com problema de entrega não afeta a reputação do `zetabyte.company`, que é o e-mail da empresa. O mesmo subdomínio pode receber o site depois: os registros do Resend (`send.` e `resend._domainkey.`) não conflitam com o endereço do site.
+**Domínio:** o `saracura.app.br`, com o DNS na Cloudflare. Os registros do Resend (`send.` e `resend._domainkey.`)
+não conflitam com os do site nem com os do Email Routing da Cloudflare (que recebe `contato@`).
 
 ### Passo a passo
 
-1. **Resend → Domains → Add Domain:** `saracura.zetabyte.company`, região São Paulo (sa-east-1) se aparecer.
-2. **No DNS do `zetabyte.company`** (onde o domínio é gerenciado), crie os registros que o Resend mostrar. Normalmente são um MX e um TXT (SPF) em `send.saracura` e um TXT (DKIM) em `resend._domainkey.saracura`. Recomendado também um TXT `_dmarc.saracura` com `v=DMARC1; p=none;`. Espere o domínio ficar **Verified**.
-3. **Resend → API Keys → Create:** permissão "Sending access", restrita ao domínio `saracura.zetabyte.company`.
+1. **Resend → Domains → Add Domain:** `saracura.app.br`, região São Paulo (sa-east-1) se aparecer.
+2. **Na Cloudflare** (DNS do `saracura.app.br`, nuvem cinza), crie os registros que o Resend mostrar. Normalmente são um MX e um TXT (SPF) em `send` e um TXT (DKIM) em `resend._domainkey`. Recomendado também um TXT `_dmarc` com `v=DMARC1; p=none;`. Espere o domínio ficar **Verified**.
+3. **Resend → API Keys → Create:** permissão "Sending access", restrita ao domínio `saracura.app.br`.
 4. **Supabase → Authentication → Emails → SMTP Settings → Enable custom SMTP:**
-   - Sender email: `nao-responda@saracura.zetabyte.company`
+   - Sender email: `nao-responda@saracura.app.br`
    - Sender name: `Saracura`
    - Host: `smtp.resend.com`
    - Port: `465`
@@ -92,10 +81,10 @@ Tudo abaixo depende só destes quatro valores. Para trocar de domínio depois, r
 
 ```
 RESEND_API_KEY=re_...
-SARACURA_EMAIL_FROM="Saracura <nao-responda@saracura.zetabyte.company>"
+SARACURA_EMAIL_FROM="Saracura <nao-responda@saracura.app.br>"
 ```
 
-Para testar: em `/entrar`, peça um link de acesso com o seu e-mail e confira se chega de `nao-responda@saracura.zetabyte.company`, sem cair no spam.
+Para testar: em `/entrar`, peça um link de acesso com o seu e-mail e confira se chega de `nao-responda@saracura.app.br`, sem cair no spam.
 
 ### Trocar de domínio depois
 

@@ -106,7 +106,7 @@ recomendada pelo Google, com certificado e CDN próprios, e dispensa o proxy.
 
 - Supabase → *Authentication* → *URL Configuration*: **Site URL** = `https://saracura.app.br` e, em
   *Redirect URLs*, `https://saracura.app.br/**`. Sem isso o link de login do e-mail volta para o lugar errado.
-- Resend: o domínio do remetente (`SARACURA_EMAIL_FROM`, hoje `nao-responda@saracura.zetabyte.company`) precisa
+- Resend: o domínio do remetente (`SARACURA_EMAIL_FROM`, hoje `nao-responda@saracura.app.br`) precisa
   estar verificado. Para enviar por um endereço do `saracura.app.br`, verifique esse domínio no Resend e rode o
   `implantar.sh` com `SARACURA_EMAIL_FROM="Saracura <nao-responda@saracura.app.br>"`.
 - Monitor externo: aponte para `https://saracura.app.br/api/status` (ver [monitoramento.md](monitoramento.md)).
