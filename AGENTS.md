@@ -21,7 +21,7 @@ Como escrever:
 
 ## Outras regras do projeto
 
-- Mapas só com OpenStreetMap/OpenFreeMap (sem serviço pago).
+- Mapas só com OpenStreetMap/OpenFreeMap (sem serviço pago). O relevo 3D usa o modelo de elevação aberto Terrain Tiles (AWS Open Data).
 - Âmbar, laranja e vermelho são reservados aos níveis de risco (atenção, alerta, alerta máximo); não use para outra coisa.
 - Cores e tamanhos vêm dos tokens `--sr-*` (`apps/web/src/app/globals.css`); não escreva cor solta em componente ou página.
 - Migrations novas em `supabase/migrations/`, com teste em `supabase/tests/10_smoke.sql`; quem aplica no banco é o responsável pelo projeto.
