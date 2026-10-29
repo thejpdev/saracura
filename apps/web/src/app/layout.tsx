@@ -3,13 +3,16 @@ import Script from "next/script";
 import { Toaster } from "@/components/toast";
 import "./globals.css";
 import "./painel.css";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "Saracura", template: "%s · Saracura" },
-  description: "Copiloto de Defesa Civil: chuva, avisos e áreas de risco do município, em tempo real.",
-  // endereço público usado nos links da imagem de compartilhamento (redes sociais e WhatsApp)
-  metadataBase: process.env.SARACURA_SITE_URL ? new URL(process.env.SARACURA_SITE_URL) : undefined,
-  openGraph: { siteName: "Saracura", locale: "pt_BR", type: "website" },
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // endereço público: base das URLs canônicas e da imagem de compartilhamento (redes sociais e WhatsApp)
+  metadataBase: siteUrl(),
+  openGraph: { siteName: SITE_NAME, locale: "pt_BR", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

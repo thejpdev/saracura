@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Contato, Fontes, Numeros, Passos, type Recurso, Recursos, VejaMunicipio } from "@/components/pitch-blocks";
+import { absUrl, pageMeta } from "@/lib/site";
+import { JsonLd, productLd } from "@/components/json-ld";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Para empresas",
   description:
     "Ativos da empresa no mapa de risco do Saracura: quais estão perto de setores de risco e com chuva forte, com aviso por e-mail.",
-};
+  path: "/para-empresas",
+});
 
 /* Cada frase descreve o que já funciona no painel; confira no código antes de mudar (ver AGENTS.md). */
 const RECURSOS: Recurso[] = [
@@ -77,6 +80,7 @@ const PASSOS = [
 export default function ParaEmpresasPage() {
   return (
     <main className="sr-page sr-pitch">
+      <JsonLd data={productLd({ url: absUrl("/para-empresas"), publico: "Empresas com operação exposta à chuva", descricao: "O Saracura cruza os endereços da operação da empresa com os setores de risco do Serviço Geológico do Brasil, a chuva medida e os avisos oficiais, em qualquer município do país, e avisa a equipe quando o nível sobe." })} />
       <header className="sr-pitch-hero sr-pitch-hero-dark">
         <div className="sr-pitch-hero-text">
           <p className="sr-eyebrow">Para empresas</p>

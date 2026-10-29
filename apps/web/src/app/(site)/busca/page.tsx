@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MunicipalitySearch } from "@/components/municipality-search";
 import { searchMunicipalities } from "@/lib/data";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Buscar município" };
+export const metadata: Metadata = { title: "Buscar município", robots: NOINDEX };
 
 export default function BuscaPage(props: PageProps<"/busca">) {
   return (

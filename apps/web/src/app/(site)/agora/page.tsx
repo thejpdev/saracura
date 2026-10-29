@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { LiveFeed } from "@/components/live-feed";
 import { getRecentEvents } from "@/lib/data";
 import { UF_NOME } from "@/lib/uf";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Acontecendo agora",
   description: "Municípios que subiram de nível, avisos de perigo do INMET e chuva forte nas últimas 48 horas.",
-};
+  path: "/agora",
+});
 
 export default function AgoraPage(props: PageProps<"/agora">) {
   return (

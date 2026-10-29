@@ -13,14 +13,18 @@ import { getUfOverview, isConfigured } from "@/lib/data";
 import { compact, mm, num, pct } from "@/lib/format";
 import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
 import { UF_NOME } from "@/lib/uf";
+import { absUrl, pageMeta } from "@/lib/site";
+import { JsonLd, breadcrumbLd } from "@/components/json-ld";
 
 export async function generateMetadata({ params }: PageProps<"/estado/[uf]">) {
   const { uf } = await params;
   const nome = UF_NOME[uf.toUpperCase()];
-  return {
-    title: nome ? `${nome} (${uf.toUpperCase()})` : "Estado",
-    description: nome ? `Municípios de ${nome} com áreas de risco, chuva e avisos, do mais grave para o menos grave.` : undefined,
-  };
+  if (!nome) return { title: "Estado" };
+  return pageMeta({
+    title: `${nome} (${uf.toUpperCase()}): municípios com áreas de risco`,
+    description: `Municípios de ${nome} com áreas de risco, chuva e avisos, do mais grave para o menos grave.`,
+    path: `/estado/${uf.toLowerCase()}`,
+  });
 }
 
 export default function EstadoPage(props: PageProps<"/estado/[uf]">) {
@@ -46,6 +50,12 @@ async function Estado({ params }: Pick<PageProps<"/estado/[uf]">, "params">) {
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbLd([
+          ["Brasil agora", absUrl("/")],
+          [UF_NOME[uf], absUrl(`/estado/${uf.toLowerCase()}`)],
+        ])}
+      />
       <header className="sr-mun-header">
         <div>
           <p className="sr-eyebrow">

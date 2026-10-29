@@ -344,3 +344,24 @@ export async function getDisasters(ibge: string): Promise<DisasterHistory | null
   }
   return data as DisasterHistory;
 }
+
+/**
+ * Sitemap: municípios com pelo menos um setor de risco mapeado, por estado. Os sem setor mostram pouco
+ * além do nome e ficam fora (continuam acessíveis pela busca e pela página do estado).
+ */
+export async function getSitemapMunicipalities(ufs: string[]): Promise<string[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("sitemap");
+  const db = publicClient();
+  if (!db) return [];
+  const listas = await Promise.all(
+    ufs.map(async (uf) => {
+      const { data, error } = await db.rpc("uf_overview", { p_uf: uf });
+      if (error) throw new Error(`uf_overview ${uf}: ${error.message}`);
+      const o = data as UfOverview | null;
+      return (o?.municipios ?? []).filter((m) => m.setores > 0).map((m) => m.slug);
+    }),
+  );
+  return listas.flat();
+}

@@ -27,6 +27,15 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // fotos das ocorrências sobem por Server Action; já chegam reduzidas (~300 KB), o limite cobre a foto original
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  poweredByHeader: false,
+  // reforço do robots.txt: área logada, login e rotas internas nunca entram em índice de busca ou de IA
+  async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return ["/painel/:path*", "/painel", "/entrar/:path*", "/entrar", "/auth/:path*", "/api/:path*"].map((source) => ({
+      source,
+      headers: noindex,
+    }));
+  },
 };
 
 export default nextConfig;

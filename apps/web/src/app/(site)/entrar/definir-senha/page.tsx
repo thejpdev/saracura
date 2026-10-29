@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NewPasswordForm } from "@/components/auth-forms";
 import { requireUser } from "@/lib/auth";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Criar senha" };
+export const metadata: Metadata = { title: "Criar senha", robots: NOINDEX };
 
 export default function DefinirSenhaPage() {
   return (

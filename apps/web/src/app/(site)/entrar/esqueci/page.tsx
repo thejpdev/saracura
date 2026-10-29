@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ForgotForm } from "@/components/auth-forms";
+import { NOINDEX } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Esqueci minha senha" };
+export const metadata: Metadata = { title: "Esqueci minha senha", robots: NOINDEX };
 
 export default function EsqueciPage() {
   return (

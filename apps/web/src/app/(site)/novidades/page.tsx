@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { NewsTimeline } from "@/components/news-timeline";
 import { NOVIDADES } from "@/content/novidades";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Novidades",
   description: "O que mudou no Saracura: cada funcionalidade nova, quando chegou e o que ela faz.",
-};
+  path: "/novidades",
+});
 
 export default function NovidadesPage() {
   return (
