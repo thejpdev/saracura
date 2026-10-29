@@ -31,6 +31,21 @@ export const AREA: Record<Area, string> = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-10-29",
+    id: "relevo-3d",
+    titulo: "Relevo em 3D no mapa dos setores",
+    resumo:
+      "O mapa dos setores de risco ganhou um botão 3D, que inclina a vista e mostra o relevo do terreno sob os setores.",
+    itens: [
+      "Aparece no mapa da página de cada município, na página do setor e na sala de situação do painel.",
+      "Mostra as encostas sombreadas e o terreno em elevação, com os setores coloridos pelo nível de risco por cima.",
+      "Onde o OpenStreetMap tem prédios mapeados, eles aparecem em volume a partir do zoom de bairro.",
+      "Elevação do modelo aberto Terrain Tiles (Mapzen, no AWS Open Data), sem custo de uso.",
+      "Um novo toque no botão volta o mapa para a vista plana, de cima.",
+    ],
+    areas: ["site", "painel"],
+  },
+  {
+    data: "2026-10-29",
     id: "relatorio-ocorrencia",
     titulo: "Relatório da ocorrência para imprimir ou salvar em PDF",
     resumo:

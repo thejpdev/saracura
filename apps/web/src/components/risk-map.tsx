@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { LEVEL_META, GRADE_LABEL } from "@saracura/core";
 import type { GeoJSONSourceSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef } from "react";
-import { levelColors, mapStyle } from "@/components/map-style";
+import { levelColors, mapStyle, ReliefControl } from "@/components/map-style";
 import type { AreaCollection } from "@/lib/types";
 
 /** Ponto no mapa (escola, unidade de saúde, abrigo) sobre os setores. */
@@ -93,7 +93,9 @@ export function RiskMap({
       });
       map = m;
       mapRef.current = m;
-      m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      // Bússola com inclinação: no relevo 3D ela mostra o giro e volta o norte para cima com um toque.
+      m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+      m.addControl(new ReliefControl("areas-fill"), "top-right");
       // O cartão muda de tamanho (celular, filtros abrindo): o mapa acompanha.
       const ro = new ResizeObserver(() => m.resize());
       ro.observe(container.current);

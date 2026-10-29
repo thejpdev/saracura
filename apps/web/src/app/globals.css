@@ -331,6 +331,15 @@ code {
 .sr-map {
   min-height: 320px;
 }
+/* Botão "3D" do mapa: texto no lugar do ícone, destacado quando ligado */
+.maplibregl-map .sr-map-3d button {
+  font: 700 var(--sr-text-xs) / 1 var(--sr-font-sans);
+  color: var(--sr-text);
+}
+.maplibregl-map .maplibregl-ctrl.sr-map-3d button[aria-pressed="true"] {
+  background: var(--sr-brand-500);
+  color: var(--sr-on-brand);
+}
 .sr-sala-side {
   overflow-y: auto;
   padding: var(--sr-space-3);
