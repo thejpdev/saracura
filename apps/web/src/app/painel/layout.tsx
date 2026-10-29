@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LogoMark } from "@/components/logo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ConfirmButton } from "@/components/modal";
@@ -22,9 +23,7 @@ export default function PainelLayout({ children }: LayoutProps<"/painel">) {
       </a>
       <header className="sr-app-top">
         <Link href="/painel" className="sr-logo">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2c3 4.5 6 8 6 11.5A6 6 0 0 1 6 13.5C6 10 9 6.5 12 2z" fill="var(--sr-brand-500)" />
-          </svg>
+          <LogoMark size={26} />
           Saracura
           <span className="sr-app-tag">Painel</span>
         </Link>
