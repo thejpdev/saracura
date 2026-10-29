@@ -1,0 +1,15 @@
+# Documentação
+
+Abra só o que a tarefa pede. **Atual** descreve o sistema como está; **histórico** registra o plano original e pode estar desatualizado.
+
+| Documento | Estado | Quando abrir |
+|---|---|---|
+| [fontes.md](fontes.md) | atual | cadastrar ou editar uma fonte de dados |
+| [seguranca.md](seguranca.md) | atual | chaves, papéis, RLS, LGPD, checklist de release |
+| [monitoramento.md](monitoramento.md) | atual | `/status`, `/api/status` e o monitor externo |
+| [produto/configurar-login.md](produto/configurar-login.md) | atual | configurar Supabase Auth e e-mail (Resend) |
+| [produto/area-logada.md](produto/area-logada.md) | atual | o que o painel logado faz e como foi construído |
+| [produto/visao-de-produto.md](produto/visao-de-produto.md) | histórico (27/10) | estratégia e backlog original |
+| [planejamento/01 a 06](planejamento/) | histórico | nome e marca, fontes, arquitetura, design, roadmap, acessos |
+
+O que já foi entregue, em linguagem de usuário, está em `apps/web/src/content/novidades.ts` (página `/novidades`).

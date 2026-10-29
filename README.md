@@ -3,35 +3,31 @@
 Copiloto de Defesa Civil: cruza chuva, nível de rios e avisos meteorológicos com as áreas de risco
 do município, mostra quem está exposto, aciona o plano de contingência e gera a documentação do evento.
 
-Planejamento completo em `../` (pasta `sistema/`: README e documentos 01 a 06).
+Documentação: [docs/README.md](docs/README.md). Regras do projeto e mapa do código: [AGENTS.md](AGENTS.md).
 
 ## Estrutura
 
 ```
 apps/
-  web/        Next.js: página pública por município e sala de situação (PWA de campo na próxima etapa)
-  worker/     Python: coleta das fontes, validação, estado atual, regras
+  web/        Next.js 16: site público (src/app/(site)), painel logado (src/app/painel), APIs (src/app/api)
+  worker/     Python: coleta das fontes, validação, regras, avisos por e-mail
 packages/
-  core/       tipos e regras compartilhados (níveis de risco, frescor)
-  ui/         design system (tokens.css; componentes na próxima etapa)
+  core/       níveis de risco compartilhados
+  ui/         tokens CSS do design
 supabase/
   migrations/ schema versionado (PostGIS, catálogo de fontes, RLS, funções)
   tests/      shim do Supabase + teste de fumaça SQL
-docs/
-  fontes.md     como cadastrar e editar fontes sem programar
-  seguranca.md  chaves, papéis, matriz de RLS, auditoria, LGPD, checklist de release
-  monitoramento.md  /status, /api/status e o monitor externo que avisa quando a coleta para
+docs/         índice em docs/README.md
 ```
 
-## O que já funciona (testado localmente, sem Supabase)
+## O que já funciona
 
-- **Banco:** 10 migrations, aplicadas no Supabase `saracura-br` (São Paulo) e testadas num Postgres 16 + PostGIS local; teste de fumaça cobre estado atual,
-  exposição, cruzamento com avisos, resumo do município, RLS por cliente e auditoria.
-- **Worker:** conectores `rest_json`, `wfs` e `soap_xml`; catálogo com CEMADEN, INMET, ANA e SGB;
-  validação (dado do futuro, velho, fisicamente impossível); deduplicação por hash; fonte reserva;
-  motor de regras. 23 testes, incluindo coleta ponta a ponta no banco.
-
-- **Painel web:** página pública do município e sala de situação com mapa (ver `apps/web/README.md`).
+- **Site público:** página por município, estado e setor, busca, `/agora`, fontes, metodologia, `/status` e `/novidades`
+  (lista completa do que foi entregue).
+- **Painel logado:** sala de situação, ocorrências com fotos e relatório, plano de contingência, alertas, locais, contatos e equipe.
+- **Banco:** 31 migrations no Supabase `saracura-br` (São Paulo), com teste de fumaça em `supabase/tests/10_smoke.sql`.
+- **Worker:** CEMADEN, INMET (avisos e previsão), ANA, SGB, ECMWF (chuva prevista), IBGE/CNES (locais) e Atlas de desastres;
+  validação, deduplicação, fonte reserva, motor de regras e batida de saúde para o monitor.
 
 ## Rodar o painel
 
