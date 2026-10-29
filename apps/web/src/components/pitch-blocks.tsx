@@ -139,20 +139,22 @@ export function VejaMunicipio({ texto }: { texto: string }) {
   );
 }
 
-/** Fim das páginas de venda: leva ao formulário de contato, com o assunto já escolhido, e mostra o e-mail. */
-export function Contato({ texto, assunto }: { texto: string; assunto: Assunto }) {
+/** E-mail ou telefone comercial (SARACURA_CONTATO); sem ele, o e-mail de contato do domínio. */
+const CONTATO = process.env.SARACURA_CONTATO?.trim() || "contato@saracura.app.br";
+const CONTATO_HREF = CONTATO.includes("@") ? `mailto:${CONTATO}` : `tel:${CONTATO.replace(/[^\d+]/g, "")}`;
+
+export function Contato({ texto }: { texto: string }) {
   return (
     <section id="contato" className="sr-cta sr-pitch-cta" aria-labelledby="contato-titulo">
       <div>
         <h2 id="contato-titulo">Fale com a gente</h2>
         <p className="sr-muted">{texto}</p>
       </div>
-      <div className="sr-cta-actions">
-        <Link href={`/contato?assunto=${assunto}`} className="sr-button">
-          Escrever para o Saracura
-        </Link>
-        <a href={`mailto:${CONTATO_EMAIL}`}>{CONTATO_EMAIL}</a>
-      </div>
+      <p className="sr-contact">
+        <a href={CONTATO_HREF}>
+          <strong>{CONTATO}</strong>
+        </a>
+      </p>
     </section>
   );
 }
