@@ -73,6 +73,15 @@ segredo() {
   SEGREDOS="${SEGREDOS:+$SEGREDOS,}$nome=$id:latest"
 }
 
+# leitura_build <membro>: deixa uma conta de build ler a URL e a chave pública do Supabase (se a conta existir)
+leitura_build() {
+  local id
+  for id in saracura-supabase-url saracura-supabase-anon-key; do
+    gcloud secrets add-iam-policy-binding "$id" --member "$1" --role roles/secretmanager.secretAccessor \
+      >/dev/null 2>&1 || true
+  done
+}
+
 worker() {
   local imagem="$REGISTRO/worker:$VERSAO"
   SEGREDOS=""
@@ -122,6 +131,12 @@ site() {
   segredo SUPABASE_SERVICE_ROLE_KEY sim "$(sa site)"
   segredo RESEND_API_KEY nao "$(sa site)"
 
+  # o build do site lê a URL e a chave pública do Supabase (as páginas pré-geradas consultam o banco)
+  local numero
+  numero="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
+  leitura_build "serviceAccount:$numero-compute@developer.gserviceaccount.com"
+  leitura_build "serviceAccount:$numero@cloudbuild.gserviceaccount.com"
+
   echo "== Imagem do site ($imagem)"
   gcloud builds submit "$RAIZ" --region "$REGION" --config "$RAIZ/infra/google/cloudbuild-site.yaml" \
     --substitutions "_IMAGEM=$imagem,_SITE_URL=$SITE_URL"
@@ -144,14 +159,21 @@ cd_main() {
   deploy="$(sa deploy)"
   gcloud iam service-accounts describe "$deploy" >/dev/null 2>&1 ||
     gcloud iam service-accounts create saracura-deploy --display-name "Saracura: deploy automático"
+  # conta recém-criada leva alguns segundos para valer em todo o IAM: tenta de novo antes de desistir
+  tentar() { local i; for i in 1 2 3 4 5 6; do "$@" >/dev/null 2>&1 && return 0; sleep 10; done; "$@" >/dev/null; }
   for papel in roles/run.developer roles/artifactregistry.writer roles/logging.logWriter; do
-    gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$deploy" --role "$papel" \
-      --condition None >/dev/null
+    tentar gcloud projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$deploy" --role "$papel" \
+      --condition None
   done
   for nome in site worker; do  # o deploy publica o Cloud Run "como" a conta do site e a do worker
-    gcloud iam service-accounts add-iam-policy-binding "$(sa "$nome")" --member "serviceAccount:$deploy" \
-      --role roles/iam.serviceAccountUser >/dev/null
+    tentar gcloud iam service-accounts add-iam-policy-binding "$(sa "$nome")" --member "serviceAccount:$deploy" \
+      --role roles/iam.serviceAccountUser
   done
+
+  tentar gcloud secrets add-iam-policy-binding saracura-supabase-url --member "serviceAccount:$deploy" \
+    --role roles/secretmanager.secretAccessor
+  tentar gcloud secrets add-iam-policy-binding saracura-supabase-anon-key --member "serviceAccount:$deploy" \
+    --role roles/secretmanager.secretAccessor
 
   repo="$(gcloud builds repositories list --connection "$conexao" --region "$REGION" --format 'value(name)' 2>/dev/null | head -1)"
   if [ -z "$repo" ]; then
