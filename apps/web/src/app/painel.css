@@ -1271,7 +1271,7 @@
   --sr-nav-w: 264px;
   transition: --sr-nav-w 0.25s ease;
 }
-.sr-app[data-nav-mini] {
+[data-nav-mini] .sr-app {
   --sr-nav-w: 68px;
 }
 .sr-app-body {
@@ -1395,14 +1395,14 @@
 .sr-nav-toggle .sr-nav-icon {
   transition: transform 0.25s ease;
 }
-.sr-app[data-nav-mini] .sr-nav-toggle .sr-nav-icon {
+[data-nav-mini] .sr-app .sr-nav-toggle .sr-nav-icon {
   transform: rotate(180deg);
 }
-.sr-app[data-nav-mini] .sr-nav-text,
-.sr-app[data-nav-mini] .sr-app-nav-label span {
+[data-nav-mini] .sr-app .sr-nav-text,
+[data-nav-mini] .sr-app .sr-app-nav-label span {
   opacity: 0;
 }
-.sr-app[data-nav-mini] .sr-app-nav-label::after {
+[data-nav-mini] .sr-app .sr-app-nav-label::after {
   opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1464,7 +1464,7 @@
     gap: var(--sr-space-2);
   }
   /* No celular o menu é a barra de cima: sempre com os nomes */
-  .sr-app[data-nav-mini] .sr-nav-text {
+  [data-nav-mini] .sr-app .sr-nav-text {
     opacity: 1;
   }
   .sr-nav-icon {
