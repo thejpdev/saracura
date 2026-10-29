@@ -60,6 +60,11 @@ segredo() {
       if [ "$2" = sim ]; then echo "$nome é obrigatório"; exit 1; fi
       return 0
     fi
+    # o valor não aparece na tela: confere o formato para não gravar outra coisa colada por engano
+    case "$nome:$valor" in
+      DATABASE_URL:postgres://*|DATABASE_URL:postgresql://*|SUPABASE_URL:https://*) ;;
+      DATABASE_URL:*|SUPABASE_URL:*) echo "$nome não parece válido: DATABASE_URL começa com postgresql:// e SUPABASE_URL com https://"; exit 1 ;;
+    esac
     printf '%s' "$valor" | gcloud secrets create "$id" --data-file=- --replication-policy automatic >/dev/null
   fi
   gcloud secrets add-iam-policy-binding "$id" --member "serviceAccount:$3" \
