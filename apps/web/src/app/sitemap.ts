@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absUrl("/agora"), changeFrequency: "hourly", priority: 0.8 },
     { url: absUrl("/para-prefeituras"), changeFrequency: "monthly", priority: 0.9 },
     { url: absUrl("/para-empresas"), changeFrequency: "monthly", priority: 0.9 },
+    { url: absUrl("/contato"), changeFrequency: "yearly", priority: 0.7 },
     { url: absUrl("/metodologia"), changeFrequency: "monthly", priority: 0.8 },
     { url: absUrl("/novidades"), lastModified: NOVIDADES[0]?.data, changeFrequency: "weekly", priority: 0.6 },
     { url: absUrl("/fontes"), changeFrequency: "daily", priority: 0.4 },

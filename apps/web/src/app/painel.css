@@ -1080,6 +1080,44 @@
   margin-top: var(--sr-space-4);
 }
 
+/* Contato */
+.sr-contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sr-space-6);
+  align-items: start;
+}
+@media (min-width: 860px) {
+  .sr-contact-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.sr-form.sr-contact-form {
+  margin-top: 0;
+}
+.sr-form.sr-contact-form textarea {
+  background: var(--sr-surface);
+  border-width: 1.5px;
+}
+.sr-contact-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sr-space-4);
+}
+.sr-contact-aside h2 {
+  margin: 0 0 var(--sr-space-2);
+  font-size: var(--sr-text-lg);
+}
+.sr-contact-aside ol {
+  margin: 0 0 var(--sr-space-4);
+  padding-left: var(--sr-space-6);
+  display: grid;
+  gap: var(--sr-space-2);
+}
+.sr-contact-aside p {
+  margin: 0 0 var(--sr-space-2);
+}
+
 /* Formulários */
 .sr-form {
   display: grid;

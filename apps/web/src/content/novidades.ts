@@ -31,6 +31,20 @@ export const AREA: Record<Area, string> = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-10-29",
+    id: "pagina-de-contato",
+    titulo: "Formulário de contato no site",
+    resumo:
+      "Prefeituras, Defesas Civis e empresas podem pedir o painel completo por um formulário no site, que chega direto à caixa de e-mail do Saracura.",
+    itens: [
+      "Fica em /contato e abre pelos botões da página inicial e das páginas Para prefeituras e Para empresas; nestas duas, o assunto já vem escolhido.",
+      "Pede nome, e-mail, a prefeitura ou a empresa e a mensagem; telefone e município são opcionais.",
+      "A resposta da equipe vai para o e-mail que a pessoa informou no formulário.",
+      "Quem preferir pode escrever para contato@saracura.app.br, que aparece na página e no fim das páginas de venda.",
+    ],
+    areas: ["site"],
+  },
+  {
+    data: "2026-10-29",
     id: "relevo-3d",
     titulo: "Relevo em 3D no mapa dos setores",
     resumo:

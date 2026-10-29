@@ -33,6 +33,7 @@ O site público é gratuito e mostra a situação de cada município. O painel p
 - [Status da coleta](${absUrl("/status")}): se a coleta está funcionando agora.
 - [Para prefeituras](${absUrl("/para-prefeituras")}): o painel da Defesa Civil.
 - [Para empresas](${absUrl("/para-empresas")}): monitoramento de ativos da empresa perto de áreas de risco.
+- [Fale com a gente](${absUrl("/contato")}): formulário para contratar o painel (prefeituras e empresas).
 - [Novidades](${absUrl("/novidades")}): cada funcionalidade nova e quando chegou.
 
 ## Fontes de dados

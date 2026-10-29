@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MunicipalitySearch } from "./municipality-search";
 import { CountUp, Reveal } from "./pitch";
+import { type Assunto, CONTATO_EMAIL } from "@/lib/contato";
 import { getNationalOverview, isConfigured } from "@/lib/data";
 
 /* Blocos das páginas de venda (Para prefeituras, Para empresas). Cada frase descreve o que já funciona; confira no
