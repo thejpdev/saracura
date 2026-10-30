@@ -25,7 +25,7 @@ docs/         índice em docs/README.md
 - **Site público:** página por município, estado e setor, busca, `/agora`, fontes, metodologia, `/status` e `/novidades`
   (lista completa do que foi entregue).
 - **Painel logado:** sala de situação, ocorrências com fotos e relatório, plano de contingência, alertas, locais, contatos e equipe.
-- **Banco:** 31 migrations no Supabase `saracura-br` (São Paulo), com teste de fumaça em `supabase/tests/10_smoke.sql`.
+- **Banco:** 32 migrations no Supabase `saracura-br` (São Paulo), com teste de fumaça em `supabase/tests/10_smoke.sql`.
 - **Worker:** CEMADEN, INMET (avisos e previsão), ANA, SGB, ECMWF (chuva prevista), IBGE/CNES (locais) e Atlas de desastres;
   validação, deduplicação, fonte reserva, motor de regras e batida de saúde para o monitor.
 

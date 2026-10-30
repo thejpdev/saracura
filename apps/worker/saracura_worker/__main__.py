@@ -99,6 +99,11 @@ def _cargas(conn: psycopg.Connection) -> None:
         except Exception:  # uma carga com erro nunca para as outras nem a coleta de chuva
             modulo.log.exception("%s falhou", nome)
             conn.rollback()
+    try:
+        sink.retencao(conn)
+    except psycopg.Error:  # a retenção nunca para as cargas; tenta de novo na próxima hora
+        logging.exception("retenção falhou")
+        conn.rollback()
 
 
 def _batida(conn: psycopg.Connection, iniciado_em: datetime, ciclos: int) -> None:
