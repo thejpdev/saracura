@@ -491,6 +491,8 @@ insert into stations (id, provedor, codigo, nome, ibge_code, geom, ultima_leitur
 insert into station_latest (station_id, variavel, ts, valor) values
   ('00000000-0000-0000-0000-00000000e002', 'chuva_acum_1h',  now() - interval '2 hours', 5),
   ('00000000-0000-0000-0000-00000000e002', 'chuva_acum_96h', now() - interval '10 minutes', 20);
+-- a chuva por estação é guardada a cada rodada do worker (migration 32)
+select private.atualizar_chuva_atual();
 do $$
 declare a station_rain_now; b station_rain_now;
 begin
@@ -933,4 +935,44 @@ begin
   update data_sources set enabled = true;
   delete from worker_heartbeat;
   raise notice 'monitor da coleta: ok';
+end $$;
+
+-- Migration 32: distâncias guardadas, chuva por estação guardada e só grava o que mudou
+do $$
+declare
+  d double precision;
+begin
+  if not exists (select 1 from area_station_dist where risk_area_id = '00000000-0000-0000-0000-0000000000a1'
+                                                   and station_id = '00000000-0000-0000-0000-0000000000b1') then
+    raise exception 'carga: distância setor-estação não foi guardada';
+  end if;
+  -- estação muda de lugar: a distância é recalculada; regravar a mesma posição não mexe em nada
+  select d_km into d from area_station_dist where station_id = '00000000-0000-0000-0000-0000000000b1'
+                                              and risk_area_id = '00000000-0000-0000-0000-0000000000a1';
+  update stations set geom = st_setsrid(st_point(-43.12, -22.47), 4326) where id = '00000000-0000-0000-0000-0000000000b1';
+  if (select d_km from area_station_dist where station_id = '00000000-0000-0000-0000-0000000000b1'
+                                            and risk_area_id = '00000000-0000-0000-0000-0000000000a1') = d then
+    raise exception 'carga: distância não mudou com a estação';
+  end if;
+  update stations set geom = geom where id = '00000000-0000-0000-0000-0000000000b1';
+  if not exists (select 1 from area_station_dist where station_id = '00000000-0000-0000-0000-0000000000b1') then
+    raise exception 'carga: regravar a mesma posição apagou as distâncias';
+  end if;
+  -- não pode deixar o anon ler a tabela interna
+  set local role anon;
+  if exists (select 1 from area_station_dist) then raise exception 'carga: anon leu area_station_dist'; end if;
+  reset role;
+end $$;
+
+do $$
+declare antes tid; depois tid;
+begin
+  perform refresh_area_metrics();
+  -- linha regravada ganha outro endereço (ctid), mesmo dentro da mesma transação
+  select ctid into antes from area_metrics_now where risk_area_id = '00000000-0000-0000-0000-0000000000a2';
+  perform refresh_area_metrics();
+  select ctid into depois from area_metrics_now where risk_area_id = '00000000-0000-0000-0000-0000000000a2';
+  if depois <> antes then raise exception 'carga: setor sem mudança foi regravado'; end if;
+  if (select count(*) from area_metrics_now) = 0 then raise exception 'carga: area_metrics_now vazia'; end if;
+  raise notice 'carga do banco: ok';
 end $$;

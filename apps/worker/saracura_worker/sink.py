@@ -39,13 +39,27 @@ def upsert_stations(conn: psycopg.Connection, stations: Sequence[StationRef]) ->
               ibge_code = coalesce(excluded.ibge_code, s.ibge_code),
               geom      = case when excluded.geom_precisao = 'exata' then excluded.geom else s.geom end,
               geom_precisao = case when excluded.geom_precisao = 'exata' then 'exata' else s.geom_precisao end
-            returning id, provedor, codigo
+            -- a cada rodada vêm as mesmas estações: só regrava a que mudou (escrita em disco do banco)
+            where (s.nome, s.tipo, s.ibge_code, s.geom, s.geom_precisao) is distinct from
+                  (coalesce(excluded.nome, s.nome), coalesce(excluded.tipo, s.tipo),
+                   coalesce(excluded.ibge_code, s.ibge_code),
+                   case when excluded.geom_precisao = 'exata' then excluded.geom else s.geom end,
+                   case when excluded.geom_precisao = 'exata' then 'exata' else s.geom_precisao end)
             """,
             (
                 [r.provedor for r in rows], [r.codigo for r in rows], [r.nome for r in rows],
                 [r.tipo for r in rows], [r.ibge_code for r in rows],
                 [r.lon for r in rows], [r.lat for r in rows],
             ),
+        )
+        # o upsert só devolve as linhas gravadas: os ids de todas vêm à parte
+        cur.execute(
+            """
+            select s.id, s.provedor, s.codigo
+            from unnest(%s::text[], %s::text[]) as t(provedor, codigo)
+            join stations s on s.provedor = t.provedor and s.codigo = t.codigo
+            """,
+            ([r.provedor for r in rows], [r.codigo for r in rows]),
         )
         ids = {(p, c): str(i) for i, p, c in cur.fetchall()}
         # Estação sem coordenada na fonte: posição aproximada no município, marcada como tal
@@ -223,29 +237,38 @@ def heartbeat(conn: psycopg.Connection, *, iniciado_em: datetime, ciclos: int) -
 _retencao_em = -RETENCAO_S
 
 
-def _retencao(cur: psycopg.Cursor) -> None:
-    """Apaga leituras velhas uma vez por hora: o banco fica abaixo do limite do plano grátis."""
+def retencao(conn: psycopg.Connection) -> None:
+    """Apaga leituras velhas uma vez por hora: o banco fica abaixo do limite do plano grátis.
+
+    Roda com as cargas (job de hora em hora). Na rodada de 5 min cada execução é um processo novo e o relógio
+    abaixo não segurava nada: a retenção rodava a cada 5 min.
+    """
     global _retencao_em
     if time.monotonic() - _retencao_em < RETENCAO_S:
         return
+    with conn.cursor() as cur:
+        cur.execute("select to_regprocedure('private.aplicar_retencao()') is not null")
+        if not cur.fetchone()[0]:
+            return
+        cur.execute("select private.aplicar_retencao()")
+        log.info("retenção: %s", cur.fetchone()[0])
+    conn.commit()
     _retencao_em = time.monotonic()
-    cur.execute("select private.aplicar_retencao()")
-    log.info("retenção: %s", cur.fetchone()[0])
 
 
 def refresh_state(conn: psycopg.Connection) -> None:
     """Recalcula o "estado atual" que as telas leem. Chamado depois de cada rodada de coleta."""
     with conn.cursor() as cur:
-        cur.execute("select refresh_station_latest()")
+        # Rodada a cada 5 min: o último dia de leituras basta (a função guarda só a leitura mais nova de cada uma)
+        cur.execute("select refresh_station_latest(now() - interval '1 day')")
         cur.execute("select refresh_area_metrics()")
         # Histórico por hora (as leituras brutas expiram); refaz as últimas horas a cada rodada.
         cur.execute("select rollup_hourly(date_trunc('hour', now()) - interval '3 hours', now() + interval '1 hour')")
-        # Total por dia de ontem e hoje e retenção (migration 30): só roda se a migration já foi aplicada.
+        # Total por dia de ontem e hoje (migration 30): só roda se a migration já foi aplicada.
         cur.execute("select to_regprocedure('rollup_daily(date, date)') is not null")
         if cur.fetchone()[0]:
             cur.execute("""select rollup_daily((now() at time zone 'America/Sao_Paulo')::date - 1,
                                               (now() at time zone 'America/Sao_Paulo')::date)""")
-            _retencao(cur)
         # "Acontecendo agora" (migration 15): só roda se a migration já foi aplicada no banco.
         cur.execute("select to_regprocedure('record_public_events()') is not null")
         if cur.fetchone()[0]:
