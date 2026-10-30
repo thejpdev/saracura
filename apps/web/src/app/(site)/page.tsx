@@ -88,14 +88,15 @@ async function Overview() {
   } catch (e) {
     console.error(e);
     return (
-      <p className="sr-empty" role="alert">
+      // data-saracura-falha: a borda (infra/cloudflare/proxy.js) não guarda esta página e mostra a última boa
+      <p className="sr-empty" role="alert" data-saracura-falha>
         Não foi possível carregar a situação do país agora. Recarregue a página em alguns segundos.
       </p>
     );
   }
   if (!o) {
     return (
-      <p className="sr-empty" role="status">
+      <p className="sr-empty" role="status" data-saracura-falha>
         Os números do país estão sendo atualizados. Recarregue a página em alguns segundos.
       </p>
     );
