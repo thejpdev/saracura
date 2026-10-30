@@ -24,9 +24,9 @@ import type {
 } from "./types";
 
 /*
- * Leituras públicas, todas em cache curto ('minutes'): o worker recalcula o estado a cada coleta
- * e a página não precisa ir ao banco a cada visita. As tags permitem invalidar por município
- * quando o worker avisar (revalidateTag) numa etapa futura.
+ * Leituras públicas, em cache no servidor ('coleta': 5 min, o ritmo do worker; ver docs/cache.md): o worker
+ * recalcula o estado a cada coleta e a página não precisa ir ao banco a cada visita. As tags permitem invalidar
+ * por município quando o worker avisar (revalidateTag) numa etapa futura.
  */
 
 /**
@@ -58,7 +58,7 @@ export async function getMunicipality(slug: string): Promise<Municipality | null
 
 export async function getSnapshot(ibge: string): Promise<Snapshot | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`estado:${ibge}`);
   const db = publicClient();
   if (!db) return null;
@@ -69,7 +69,7 @@ export async function getSnapshot(ibge: string): Promise<Snapshot | null> {
 
 export async function getAreaFeatures(ibge: string): Promise<AreaCollection | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`estado:${ibge}`);
   const db = publicClient();
   if (!db) return null;
@@ -81,7 +81,7 @@ export async function getAreaFeatures(ibge: string): Promise<AreaCollection | nu
 /** Avisos recebidos nas últimas 48 h que tocam o município: base do "o que mudou". */
 export async function getRecentAlerts(ibge: string): Promise<RecentAlert[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`estado:${ibge}`);
   const db = publicClient();
   if (!db) return [];
@@ -110,7 +110,7 @@ async function rpcPesada(db: NonNullable<ReturnType<typeof publicClient>>, fn: s
 /** Brasil agora: números nacionais, avisos, ranking e pontos do mapa. */
 export async function getNationalOverview(): Promise<NationalOverview | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag("brasil");
   const db = publicClient();
   if (!db) return null;
@@ -132,7 +132,7 @@ export async function searchMunicipalities(q: string, limit = 8): Promise<Munici
 
 export async function getMunicipalityStations(ibge: string): Promise<StationNow[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`estado:${ibge}`);
   const db = publicClient();
   if (!db) return [];
@@ -144,7 +144,7 @@ export async function getMunicipalityStations(ibge: string): Promise<StationNow[
 /** Setores do município sem geometria (lista e tabela), já com o nível e a chuva atuais. */
 export async function getMunicipalityAreas(ibge: string): Promise<AreaRow[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`estado:${ibge}`);
   const db = publicClient();
   if (!db) return [];
@@ -168,7 +168,7 @@ export async function getMunicipalityAreas(ibge: string): Promise<AreaRow[]> {
 
 export async function getRiskArea(id: string): Promise<RiskAreaDetail | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`setor:${id}`);
   const db = publicClient();
   if (!db || !/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -179,7 +179,7 @@ export async function getRiskArea(id: string): Promise<RiskAreaDetail | null> {
 
 export async function getSourcesStatus(): Promise<SourceStatus[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag("fontes");
   const db = publicClient();
   if (!db) return [];
@@ -205,7 +205,7 @@ export async function getSystemStatus(): Promise<SystemStatus | null> {
 /** Home: por estado, por tipo de risco e cobertura das estações (migration 14). */
 export async function getNationalBreakdown(): Promise<NationalBreakdown | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag("brasil");
   const db = publicClient();
   if (!db) return null;
@@ -217,7 +217,7 @@ export async function getNationalBreakdown(): Promise<NationalBreakdown | null> 
 /** Página do estado (migration 14). Nulo para UF inexistente. */
 export async function getUfOverview(uf: string): Promise<UfOverview | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag(`uf:${uf}`);
   const db = publicClient();
   if (!db) return null;
@@ -229,7 +229,7 @@ export async function getUfOverview(uf: string): Promise<UfOverview | null> {
 /** "Acontecendo agora" (migration 15). Cache curto: o feed muda a cada coleta. Vazio se a migration faltar. */
 export async function getRecentEvents(limit = 8, uf: string | null = null, horas = 48): Promise<PublicEvent[]> {
   "use cache";
-  cacheLife("seconds");
+  cacheLife("aovivo");
   cacheTag("eventos");
   const db = publicClient();
   if (!db) return [];
@@ -247,7 +247,7 @@ export async function getRainHistory(
   dias: 1 | 3 | 30 = 3,
 ): Promise<RainHistory | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await db.rpc("rain_history", {
@@ -271,7 +271,7 @@ export async function getRainHistory(
  */
 export async function getRainBetween(ibge: string, de: string, ate: string | null): Promise<RainHistory | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   const db = publicClient();
   if (!db) return null;
   const H = 3_600_000;
@@ -293,7 +293,7 @@ export async function getRainBetween(ibge: string, de: string, ate: string | nul
 /** Coletas das fontes públicas nas últimas 24 h, hora a hora. */
 export async function getSourceRuns24h(): Promise<SourceRuns24h | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   cacheTag("fontes");
   const db = publicClient();
   if (!db) return null;
@@ -308,7 +308,7 @@ export async function getSourceRuns24h(): Promise<SourceRuns24h | null> {
 /** Nível dos rios do município (estações da ANA), sem as cotas de cliente. */
 export async function getRiverLevels(ibge: string): Promise<RiverStation[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   const db = publicClient();
   if (!db) return [];
   const { data, error } = await db.rpc("river_levels", { p_ibge: ibge });
@@ -323,7 +323,7 @@ export async function getRiverLevels(ibge: string): Promise<RiverStation[]> {
 /** Previsão do INMET de hoje em diante (só para municípios acompanhados por algum cliente). */
 export async function getForecast(ibge: string): Promise<Forecast | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("coleta");
   const db = publicClient();
   if (!db) return null;
   const { data, error } = await db.rpc("municipality_forecast", { p_ibge: ibge });

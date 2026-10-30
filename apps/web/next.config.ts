@@ -24,6 +24,15 @@ loadRootEnv();
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Perfis de cache das leituras públicas (src/lib/data.ts). Ver docs/cache.md.
+  cacheLife: {
+    // O worker recalcula o estado a cada 5 min: ir ao banco mais vezes que isso só repete a mesma resposta.
+    // Passado o prazo, a página sai com o dado anterior e o novo é buscado em segundo plano; até 6 h sem
+    // conseguir (banco fora do ar), o site continua mostrando o último dado em vez de cair.
+    coleta: { stale: 300, revalidate: 300, expire: 6 * 3600 },
+    // "Acontecendo agora" (home e /api/eventos, que a home consulta de tempos em tempos)
+    aovivo: { stale: 30, revalidate: 60, expire: 600 },
+  },
   partialPrefetching: true,
   // fotos das ocorrências sobem por Server Action; já chegam reduzidas (~300 KB), o limite cobre a foto original
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
