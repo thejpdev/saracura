@@ -11,6 +11,8 @@
 
 // Páginas públicas: o worker recalcula o estado a cada 5 min, guardar mais que isso mostraria dado velho
 const TTL_PAGINA = 300;
+// Cópia de reserva: se o site falhar (banco fora do ar), a borda mostra a última página boa por até 24 h
+const TTL_RESERVA = 86400;
 // Arquivos que mudam só com deploy
 const TTL_ARQUIVO = 3600;
 // Teto para o que o site pedir com s-maxage (sitemap, busca de municípios)
@@ -40,20 +42,56 @@ export default {
     const guardada = await cache.match(chave);
     if (guardada) return marcar(guardada, "HIT");
 
-    const resposta = await fetch(pedido, { redirect: "manual" });
+    // cópia boa mais antiga, usada só quando o site falha (banco ou API do Supabase fora do ar)
+    const chaveReserva = new Request(chave.url + (chave.url.includes("?") ? "&" : "?") + "__reserva=1", { method: "GET" });
+    let resposta;
+    try {
+      resposta = await fetch(pedido, { redirect: "manual" });
+    } catch {
+      resposta = new Response("Site indisponível", { status: 502 });
+    }
+
+    const pagina = ehPagina(resposta);
+    let corpo = null;
+    if (pagina && resposta.status === 200) corpo = await resposta.text();
+    if (resposta.status >= 500 || (corpo !== null && falhou(corpo))) {
+      const reserva = await cache.match(chaveReserva);
+      if (reserva) return marcar(reserva, "STALE");
+      return marcar(corpo === null ? resposta : new Response(corpo, resposta), "BYPASS");
+    }
+    if (corpo !== null) resposta = new Response(corpo, resposta);
+
     const ttl = tempoNaBorda(recebido.pathname, resposta);
     if (ttl > 0) {
-      const copia = new Response(resposta.clone().body, resposta);
-      // o navegador continua recebendo o Cache-Control do site; a borda guarda pelo próprio prazo
-      copia.headers.set("X-Saracura-Cache-Control", resposta.headers.get("Cache-Control") ?? "");
-      copia.headers.set("Cache-Control", `public, max-age=${ttl}`);
-      // a variante (HTML ou RSC) já está na chave; o Vary do Next não deixaria guardar
-      copia.headers.delete("Vary");
-      ctx.waitUntil(cache.put(chave, copia));
+      ctx.waitUntil(cache.put(chave, paraGuardar(resposta, ttl)));
+      if (pagina) ctx.waitUntil(cache.put(chaveReserva, paraGuardar(resposta, TTL_RESERVA)));
     }
     return marcar(resposta, ttl > 0 ? "MISS" : "BYPASS");
   },
 };
+
+function ehPagina(resposta) {
+  const tipo = resposta.headers.get("Content-Type") ?? "";
+  return tipo.startsWith("text/html") || tipo.startsWith("text/x-component");
+}
+
+/**
+ * Página que saiu sem os dados: aviso de falha do próprio site (data-saracura-falha) ou erro de renderização
+ * que o React manda dentro da página já iniciada (data-dgst no HTML, linha "E{" no RSC).
+ */
+function falhou(corpo) {
+  return corpo.includes("data-saracura-falha") || corpo.includes("data-dgst=") || /(^|\n)[0-9a-f]+:E\{/.test(corpo);
+}
+
+/** Cópia para a borda: o navegador continua recebendo o Cache-Control do site; a borda guarda pelo próprio prazo. */
+function paraGuardar(resposta, ttl) {
+  const copia = new Response(resposta.clone().body, resposta);
+  copia.headers.set("X-Saracura-Cache-Control", resposta.headers.get("Cache-Control") ?? "");
+  copia.headers.set("Cache-Control", `public, max-age=${ttl}`);
+  // a variante (HTML ou RSC) já está na chave; o Vary do Next não deixaria guardar
+  copia.headers.delete("Vary");
+  return copia;
+}
 
 /** Chave do cache ou null quando o pedido nunca vem da borda. */
 function chaveDeCache(request, url) {

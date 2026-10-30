@@ -21,6 +21,11 @@ navegador ──► Cloudflare (proxy.js + cache da borda, 5 min) ──► Clou
      `Set-Cookie` ou status diferente de 200, e a navegação RSC que não é pré-busca.
    - A chave inclui a variante (HTML ou RSC) e os cabeçalhos de roteamento do Next, para um pedido forjado não
      gravar uma variante que outro navegador receba. Parâmetros `utm_*`, `fbclid` e `gclid` saem da chave.
+   - **Cópia de reserva (24 h):** cada página boa também fica guardada por 24 h. Se o site falhar (erro 5xx,
+     sem resposta, aviso de falha marcado com `data-saracura-falha` ou erro de renderização do React), a borda
+     mostra essa última cópia boa (`X-Saracura-Cache: STALE`) em vez da mensagem de erro, e não guarda a página
+     com falha. Cobre queda da API do Supabase (como em 30/10, erro 521 por horas). O painel não tem reserva:
+     depende do login do Supabase.
    - O navegador continua recebendo o `Cache-Control` original do site (o Next manda `no-store` nas páginas com
      parte dinâmica); só a borda guarda.
 2. **Cache do Next** (`"use cache"` em `apps/web/src/lib/data.ts`, perfis em `apps/web/next.config.ts`).
