@@ -34,7 +34,7 @@ export default {
     }
 
     const chave = chaveDeCache(request, recebido);
-    if (!chave) return fetch(pedido, { redirect: "manual" });
+    if (!chave) return marcar(await fetch(pedido, { redirect: "manual" }), "BYPASS");
 
     const cache = caches.default;
     const guardada = await cache.match(chave);
@@ -67,8 +67,18 @@ function chaveDeCache(request, url) {
   const rsc = request.headers.get("RSC") === "1";
   if (rsc && (!url.searchParams.has("_rsc") || !request.headers.has("Next-Router-Prefetch"))) return null;
   const chave = new URL(url);
+  // parâmetros de campanha não mudam a página: sem eles, links compartilhados caem na mesma cópia
+  for (const p of [...chave.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/.test(p)) chave.searchParams.delete(p);
   chave.searchParams.sort();
-  if (rsc) chave.searchParams.set("__variante", "rsc");
+  if (rsc) {
+    // o _rsc já resume estes cabeçalhos, mas não confiamos nele: um pedido com _rsc forjado não pode
+    // gravar uma variante que outro navegador receba
+    chave.searchParams.set("__variante", "rsc");
+    for (const h of ["Next-Router-Prefetch", "Next-Router-Segment-Prefetch", "Next-Router-State-Tree", "Next-Url"]) {
+      const v = request.headers.get(h);
+      if (v !== null) chave.searchParams.set(`__${h.toLowerCase()}`, v);
+    }
+  }
   return new Request(chave.toString(), { method: "GET" });
 }
 
