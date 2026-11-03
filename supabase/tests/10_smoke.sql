@@ -1026,3 +1026,68 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin raise notice 'resumo por IA: ok'; end $$;
+
+-- Botão do resumo por IA (migration 35): quem pode pedir, limite por ocorrência e por cliente, gravação só pelo site
+-- o grant geral do começo deste arquivo vem depois da migration; no Supabase o revoke dela vale (refaz aqui)
+revoke execute on function save_incident_summary(uuid, text, text, text[], text, jsonb, uuid) from anon, authenticated;
+update incident_summaries set gerado_em = now() - interval '1 hour';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+do $$
+declare inc uuid := (select incident_id from incident_summaries limit 1);
+begin
+  begin
+    perform request_incident_summary(inc);
+    raise exception 'resumo IA botão: outra org pediu o resumo';
+  exception when sqlstate 'P0001' then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare inc uuid := (select incident_id from incident_summaries limit 1); r jsonb;
+begin
+  r := request_incident_summary(inc);
+  if r ->> 'nivel' is null or r -> 'contexto' -> 'municipio' ->> 'nome' is null then
+    raise exception 'resumo IA botão: pedido sem contexto: %', r;
+  end if;
+  begin
+    perform request_incident_summary(inc);
+    raise exception 'resumo IA botão: aceitou dois pedidos seguidos';
+  exception when sqlstate 'P0001' then null;
+  end;
+  begin
+    perform save_incident_summary(inc, 'alerta', 'falso', '{}', 'x', '{}', null);
+    raise exception 'resumo IA botão: a equipe gravou um resumo direto';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+do $$
+declare inc uuid := (select incident_id from incident_summaries limit 1); n int;
+begin
+  set local role service_role;
+  perform save_incident_summary(inc, 'alerta', 'Resumo pedido.', '{"Passo"}', 'teste', '{}',
+                                '00000000-0000-0000-0000-00000000c001');
+  reset role;
+  if (select resumo from incident_summaries where incident_id = inc and nivel = 'alerta') <> 'Resumo pedido.' then
+    raise exception 'resumo IA botão: não regravou o resumo do nível';
+  end if;
+  select count(*) into n from incident_events where incident_id = inc and tipo = 'resumo_ia' and autor is not null;
+  if n <> 1 then raise exception 'resumo IA botão: evento da linha do tempo sem autor (%)', n; end if;
+  -- limite do cliente: 20 em 24 horas
+  insert into incident_summary_requests (org_id, incident_id, pedido_em)
+  select s.org_id, s.incident_id, now() - interval '2 hours'
+  from (select * from incident_summaries where incident_id = inc limit 1) s cross join generate_series(1, 20);
+  update incident_summaries set gerado_em = now() - interval '1 hour';
+  update incident_summary_requests set pedido_em = now() - interval '2 hours';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$ begin
+  perform request_incident_summary((select incident_id from incident_summaries limit 1));
+  raise exception 'resumo IA botão: passou do limite diário';
+exception when sqlstate 'P0001' then
+  if sqlerrm not like '%limite de 20%' then raise; end if;
+end $$;
+reset role;
+do $$ begin raise notice 'botão do resumo por IA: ok'; end $$;

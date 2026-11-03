@@ -14,7 +14,8 @@ import { compact, dateTime, num } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
 import { painelContext, rpc } from "@/lib/painel";
 import type { IncidentDetail, ThresholdLevel } from "@/lib/types";
-import { anotar, apagarFoto, marcarAcao, mudarOcorrencia } from "../../actions";
+import { iaConfigurada } from "@/lib/resumo-ia";
+import { anotar, apagarFoto, marcarAcao, mudarOcorrencia, pedirResumoIa } from "../../actions";
 
 export const metadata: Metadata = { title: "Ocorrência" };
 
@@ -55,6 +56,8 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
 
   const feitas = o.acoes.filter((a) => a.status !== "pendente").length;
   const encerrada = o.status === "encerrada";
+  // o banco confere de novo quem pede e os limites; aqui só esconde o botão quando não faz sentido
+  const podePedirResumo = !encerrada && o.nivel !== "normal" && iaConfigurada();
 
   return (
     <>
@@ -94,10 +97,24 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
 
       <div className="sr-incident-grid">
         <div className="sr-incident-col">
-          {(o.resumos_ia?.length ?? 0) > 0 && (
+          {((o.resumos_ia?.length ?? 0) > 0 || podePedirResumo) && (
             <section className="sr-card" aria-labelledby="resumo-ia">
-              <h2 id="resumo-ia">Resumo da situação</h2>
-              <AiSummary resumos={o.resumos_ia!} />
+              <AiSummary
+                resumos={o.resumos_ia ?? []}
+                acao={
+                  podePedirResumo && (
+                    <ActionForm
+                      action={pedirResumoIa}
+                      submit={(o.resumos_ia?.length ?? 0) > 0 ? "Atualizar resumo" : "Gerar resumo agora"}
+                      pending="Escrevendo o resumo…"
+                      ghost
+                      className="sr-form sr-form-inline"
+                    >
+                      <input type="hidden" name="id" value={o.id} />
+                    </ActionForm>
+                  )
+                }
+              />
             </section>
           )}
           <section className="sr-card" aria-labelledby="checklist">

@@ -66,6 +66,14 @@ e rode o script de novo.
    Na primeira vez ele ativa as APIs (o Google pode pedir confirmação), cria as contas de serviço e os segredos,
    gera as duas imagens (a do site leva alguns minutos), cria os jobs, os agendamentos e o serviço do site.
    No fim mostra o **endereço do Cloud Run** (`https://saracura-site-...run.app`). Anote: ele é a origem do passo 5.
+
+   **Do seu computador, sem o Cloud Shell:** instale o [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
+   e rode `gcloud auth login` uma vez. No Windows, também precisa do Git para Windows, que traz o Git Bash. Depois,
+   ponha `GOOGLE_CLOUD_PROJECT=<id do projeto>` no `.env` e rode `npm run deploy`. Para publicar só uma parte, use
+   `npm run deploy -- worker` ou `npm run deploy -- site`. O script cria no Secret Manager só os segredos que ainda
+   não existem, com os valores do `.env`, e não mostra nenhum deles. Um segredo que já existe não muda. O `.env`
+   local costuma ter `SARACURA_SITE_URL=http://localhost`, então esse valor não vai para o deploy. Para o domínio de
+   produção, use `DEPLOY_SARACURA_SITE_URL`.
 4. Confira o worker:
    ```bash
    gcloud run jobs execute saracura-ciclo --region southamerica-east1 --wait
