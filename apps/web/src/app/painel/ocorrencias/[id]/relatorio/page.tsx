@@ -175,7 +175,6 @@ async function Relatorio({ params }: Pick<PageProps<"/painel/ocorrencias/[id]/re
 
       {(o.resumos_ia?.length ?? 0) > 0 && (
         <section className="sr-report-section sr-report-keep" aria-labelledby="resumo-ia">
-          <h2 id="resumo-ia">Resumo da situação</h2>
           <AiSummary resumos={o.resumos_ia!} todos />
         </section>
       )}

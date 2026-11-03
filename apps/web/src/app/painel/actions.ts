@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ORG_COOKIE, adminClient, getMyOrgs, requireUser, siteUrl, userClient } from "@/lib/auth";
 import { friendlyError } from "@/lib/painel";
+import { gerarResumo, iaConfigurada } from "@/lib/resumo-ia";
 import type { MemberRole, PlaceHit } from "@/lib/types";
 
 export type ActionState = { erro?: string; aviso?: string } | null;
@@ -326,6 +327,43 @@ export async function abrirOcorrencia(_: ActionState, form: FormData): Promise<A
   if (error || !data) return { erro: friendlyError(error) };
   revalidatePath("/painel", "layout");
   redirect(`/painel/ocorrencias/${data}`);
+}
+
+/**
+ * Botão "Gerar resumo agora": o banco confere quem pede e os limites (10 min por ocorrência, 20 por dia por
+ * cliente) e devolve os dados; o modelo escreve; a gravação usa a chave de serviço, que a equipe não tem.
+ */
+export async function pedirResumoIa(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("id") ?? "");
+  const admin = adminClient();
+  if (!iaConfigurada() || !admin) return { erro: "O resumo por IA não está ligado neste servidor." };
+  const user = await requireUser(`/painel/ocorrencias/${id}`);
+  const db = await userClient();
+  const { data, error } = await db.rpc("request_incident_summary", { p_id: id });
+  if (error || !data) return { erro: friendlyError(error) };
+  const pedido = data as { nivel: string; contexto: unknown };
+  let r: Awaited<ReturnType<typeof gerarResumo>>;
+  try {
+    r = await gerarResumo(pedido.contexto);
+  } catch (e) {
+    console.error("resumo IA:", e instanceof Error ? e.message : e);
+    return { erro: "A IA não respondeu agora. Tente de novo em alguns minutos." };
+  }
+  const { error: erroGravar } = await admin.rpc("save_incident_summary", {
+    p_id: id,
+    p_nivel: pedido.nivel,
+    p_resumo: r.resumo,
+    p_passos: r.passos,
+    p_modelo: r.modelo,
+    p_contexto: pedido.contexto,
+    p_pedido_por: user.id,
+  });
+  if (erroGravar) {
+    console.error("save_incident_summary:", erroGravar.message);
+    return { erro: "Não foi possível salvar o resumo. Tente de novo." };
+  }
+  revalidatePath(`/painel/ocorrencias/${id}`);
+  return { aviso: "Resumo atualizado." };
 }
 
 export async function mudarOcorrencia(_: ActionState, form: FormData): Promise<ActionState> {

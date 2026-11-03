@@ -139,6 +139,9 @@ site() {
   segredo SUPABASE_ANON_KEY sim "$(sa site)"
   segredo SUPABASE_SERVICE_ROLE_KEY sim "$(sa site)"
   segredo RESEND_API_KEY nao "$(sa site)"
+  segredo CLOUDFLARE_AI_ACCOUNT_ID nao "$(sa site)"  # botão "Gerar resumo agora" da ocorrência
+  segredo CLOUDFLARE_AI_TOKEN nao "$(sa site)"
+  segredo GEMINI_API_KEY nao "$(sa site)"
 
   # o build do site lê a URL e a chave pública do Supabase (as páginas pré-geradas consultam o banco)
   local numero

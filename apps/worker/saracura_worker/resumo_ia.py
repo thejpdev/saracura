@@ -13,6 +13,8 @@ Dois provedores, escolhidos pelas variáveis de ambiente (sem nenhuma, nada é g
 SARACURA_IA_MODELO troca o modelo do provedor em uso.
 
 O texto da IA é apoio para a equipe, nunca alerta oficial: o painel diz isso junto do resumo.
+O botão "Gerar resumo agora" do painel faz o mesmo pedido em apps/web/src/lib/resumo-ia.ts: mudou as instruções ou
+o provedor aqui, mude lá também.
 """
 
 from __future__ import annotations
