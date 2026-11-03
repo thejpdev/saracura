@@ -42,7 +42,7 @@ baixar schema.sql
 # risk_areas (polígonos dos setores) derruba a conexão quando vai inteira: sai do dump e vem em lotes de 1.000
 baixar data.sql --use-copy --data-only -x public.risk_areas
 TOTAL="$(psql "$ANTIGO" -Atc 'select count(*) from public.risk_areas')"
-: >"$PASTA/setores.sql"
+echo "set session_replication_role = replica;" >"$PASTA/setores.sql"
 for ((ini = 0; ini < TOTAL; ini += 1000)); do
   arq="$PASTA/setores-$ini.csv"
   echo "\\copy public.risk_areas from '$arq' csv" >>"$PASTA/setores.sql"
@@ -59,10 +59,30 @@ done
 echo "3/4 Gravando no projeto novo (tudo ou nada)"
 # O dump zera o search_path e aí o "geom is distinct from" dos gatilhos não acha o operador do PostGIS
 sed -i "s/set_config('search_path', '', false)/set_config('search_path', 'public, extensions', false)/" "$PASTA/schema.sql"
+# Do dump de dados ficam só public e auth (usuários). storage, vault, realtime etc. são do próprio Supabase:
+# o projeto novo já os tem e o usuário postgres não pode gravar neles (ex.: storage.buckets_vectors)
+python3 - "$PASTA/data.sql" "$PASTA/dados.sql" <<'PY'
+import re, sys
+manter = {"public", "auth"}
+pular = False
+with open(sys.argv[1]) as ent, open(sys.argv[2], "w") as sai:
+    for linha in ent:
+        if pular:
+            pular = linha.rstrip("\n") != "\\."
+            continue
+        m = re.match(r'COPY "([^"]+)"\.', linha)
+        if m and m.group(1) not in manter:
+            pular = True
+            continue
+        m = re.search(r"setval\('\"?([^\".']+)\"?\.", linha)
+        if m and m.group(1) not in manter:
+            continue
+        sai.write(linha)
+PY
 psql --single-transaction --variable ON_ERROR_STOP=1 \
   --file "$PASTA/roles.sql" --file "$PASTA/schema.sql" \
   --command 'set session_replication_role = replica' \
-  --file "$PASTA/data.sql" --file "$PASTA/setores.sql" --dbname "$NOVO"
+  --file "$PASTA/dados.sql" --file "$PASTA/setores.sql" --dbname "$NOVO"
 
 echo "4/4 Trocando os segredos no Google Cloud (Supabase > Project Settings > API do projeto NOVO)"
 URL="$(ler 'URL do projeto novo (https://<ref>.supabase.co)')"
