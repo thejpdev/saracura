@@ -11,6 +11,7 @@
 #   PROJECT_ID=meu-projeto bash infra/google/implantar.sh            # worker e site
 #   PROJECT_ID=meu-projeto bash infra/google/implantar.sh worker     # só um dos dois
 #   PROJECT_ID=meu-projeto bash infra/google/implantar.sh cd         # deploy automático a cada push na main
+# Ou, no seu computador, com o gcloud instalado e logado: npm run deploy (lê PROJECT_ID e os segredos do .env).
 # Pode rodar de novo quantas vezes quiser: cria o que falta e atualiza o resto (é assim que se publica versão nova).
 set -euo pipefail
 
@@ -56,7 +57,12 @@ segredo() {
   local nome="$1" id valor
   id="saracura-$(echo "$1" | tr 'A-Z_' 'a-z-')"
   if ! gcloud secrets describe "$id" >/dev/null 2>&1; then
-    read -r -s -p "Valor de $nome (Enter para pular): " valor; echo
+    local doenv="SEGREDO_$nome"
+    if [ -n "${!doenv:-}" ]; then  # o npm run deploy passa o valor do .env assim; nunca mostra na tela
+      valor="${!doenv}"; echo "$nome: usando o valor do .env"
+    else
+      read -r -s -p "Valor de $nome (Enter para pular): " valor; echo
+    fi
     if [ -z "$valor" ]; then
       if [ "$2" = sim ]; then echo "$nome é obrigatório"; exit 1; fi
       return 0
