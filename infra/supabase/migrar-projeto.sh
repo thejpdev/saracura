@@ -9,8 +9,9 @@ set -euo pipefail
 : "${PROJECT_ID:?defina PROJECT_ID (o ID do projeto no Google Cloud)}"
 REGION="${REGION:-southamerica-east1}"
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-PASTA="$(mktemp -d)"
-trap 'rm -rf "$PASTA"' EXIT
+# Arquivos ficam em ~/saracura-copia: se a cópia cair no meio, rodar de novo reaproveita o que já baixou
+PASTA="${PASTA:-$HOME/saracura-copia}"
+mkdir -p "$PASTA"
 
 ler() { local v; read -rsp "$1: " v; echo >&2; printf '%s' "$v"; }
 ANTIGO="$(ler 'Connection string do projeto ANTIGO')"
@@ -22,9 +23,23 @@ for j in saracura-ciclo saracura-cargas; do
 done
 
 echo "2/4 Copiando papéis, estrutura e dados do projeto antigo"
-npx -y supabase@latest db dump --db-url "$ANTIGO" -f "$PASTA/roles.sql" --role-only
-npx -y supabase@latest db dump --db-url "$ANTIGO" -f "$PASTA/schema.sql"
-npx -y supabase@latest db dump --db-url "$ANTIGO" -f "$PASTA/data.sql" --use-copy --data-only
+# --loglevel=error: o npm não repete o comando na tela (a connection string tem a senha)
+# Até 3 tentativas por arquivo: o banco antigo derruba a conexão de vez em quando no meio da cópia
+baixar() {
+  local arq="$PASTA/$1"; shift
+  [ -s "$arq" ] && { echo "  $(basename "$arq") já baixado"; return 0; }
+  for t in 1 2 3; do
+    local ok=0
+    npx --loglevel=error -y supabase@latest db dump --db-url "$ANTIGO" -f "$arq.parcial" "$@" >"$arq.log" 2>&1 || ok=$?
+    grep -v 'postgres\(ql\)\?://' "$arq.log" || true
+    [ "$ok" -eq 0 ] && { mv "$arq.parcial" "$arq"; return 0; }
+    echo "  tentativa $t falhou; nova tentativa em 20 s"; sleep 20
+  done
+  echo "Não consegui copiar $(basename "$arq") depois de 3 tentativas"; exit 1
+}
+baixar roles.sql --role-only
+baixar schema.sql
+baixar data.sql --use-copy --data-only
 
 echo "3/4 Gravando no projeto novo (tudo ou nada)"
 psql --single-transaction --variable ON_ERROR_STOP=1 \
@@ -48,5 +63,6 @@ PROJECT_ID="$PROJECT_ID" REGION="$REGION" bash "$RAIZ/infra/google/implantar.sh"
 for j in saracura-ciclo saracura-cargas; do
   gcloud scheduler jobs resume "$j" --location "$REGION" --project "$PROJECT_ID" >/dev/null
 done
+rm -rf "$PASTA"
 echo "Pronto. Falta no painel do Supabase novo: Auth > URL Configuration (Site URL e redirects),"
 echo "Auth > SMTP (Resend) e os modelos de e-mail, que não vão junto na cópia."
