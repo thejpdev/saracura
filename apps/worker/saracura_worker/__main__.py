@@ -81,7 +81,7 @@ def _preview(slug: str, limit: int) -> None:
 
 def _coleta(conn: psycopg.Connection) -> None:
     """A parte de tempo real de uma volta: fontes vencidas, previsão do INMET e e-mails de alerta."""
-    run_due(conn)
+    run_due(conn, cargas=False)
     try:
         previsao.coletar(conn)
     except Exception:  # a previsão nunca para a coleta de chuva
@@ -91,7 +91,12 @@ def _coleta(conn: psycopg.Connection) -> None:
 
 
 def _cargas(conn: psycopg.Connection) -> None:
-    """Os arquivos grandes, que cada módulo só baixa quando venceu: ECMWF, escolas e saúde, Atlas."""
+    """Os arquivos grandes, que cada módulo só baixa quando venceu: setores do SGB, ECMWF, escolas e saúde, Atlas."""
+    try:
+        run_due(conn, cargas=True)
+    except Exception:  # uma carga com erro nunca para as outras nem a coleta de chuva
+        logging.exception("fontes de carga falharam")
+        conn.rollback()
     for modulo, nome in ((chuva_prevista, "chuva prevista do ECMWF"), (locais, "carga de locais"),
                          (desastres, "carga do Atlas de desastres")):
         try:

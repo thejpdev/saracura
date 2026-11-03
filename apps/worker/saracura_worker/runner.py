@@ -139,24 +139,33 @@ where s.enabled
   and (h.last_run_at is null or h.last_run_at < now() - make_interval(secs => s.interval_seconds))
   -- fonte reserva só roda quando a principal está atrasada ou falhando
   and (s.fallback_of is null or main.saude in ('atrasada', 'sem_dados') or main.last_status = 'erro')
+  and s.interval_seconds between %(de)s and %(ate)s
 order by s.interval_seconds
 """
 
 
-def load_sources(conn: psycopg.Connection, *, slug: str | None = None, due_only: bool = False) -> list[Source]:
+# Fonte com intervalo de 1 dia ou mais (setores do SGB, semanal) é carga pesada: vai no job de cargas (50 min),
+# não no ciclo de 5 min, que ela estourava e travava a chuva (a fonte vencida tentava de novo a cada ciclo)
+CARGA_S = 86400
+
+
+def load_sources(conn: psycopg.Connection, *, slug: str | None = None, due_only: bool = False,
+                 de: int = 0, ate: int = 2**31 - 1) -> list[Source]:
     with conn.cursor(row_factory=dict_row) as cur:
         if slug:
             cur.execute("select * from data_sources where slug = %s", (slug,))
         elif due_only:
-            cur.execute(DUE_SQL)
+            cur.execute(DUE_SQL, {"de": de, "ate": ate})
         else:
             cur.execute("select * from data_sources where enabled order by slug")
         return [Source.from_row(r) for r in cur.fetchall()]
 
 
-def run_due(conn: psycopg.Connection, fetcher: Fetcher = fetch) -> list[RunReport]:
+def run_due(conn: psycopg.Connection, fetcher: Fetcher = fetch, *, cargas: bool | None = None) -> list[RunReport]:
+    """cargas=False: só tempo real (ciclo); True: só as de 1 dia ou mais (job de cargas); None: todas."""
+    de, ate = (0, CARGA_S - 1) if cargas is False else (CARGA_S, 2**31 - 1) if cargas else (0, 2**31 - 1)
     reports = []
-    for source in load_sources(conn, due_only=True):
+    for source in load_sources(conn, due_only=True, de=de, ate=ate):
         report = run_source(conn, source, fetcher=fetcher)
         log.info("%s: %s (%s registros, %s rejeitados)", report.slug, report.status, report.records,
                  report.rejected)
