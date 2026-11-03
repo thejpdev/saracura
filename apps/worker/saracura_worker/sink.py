@@ -148,10 +148,9 @@ def upsert_alerts(conn: psycopg.Connection, alerts: Sequence[ExternalAlert], sou
 def upsert_risk_areas(conn: psycopg.Connection, areas: Sequence[RiskAreaRecord], source_id: str) -> tuple[int, int]:
     """Retorna (gravadas, sem_municipio). Resolve o IBGE por nome + UF quando a fonte não traz o código e,
     se o nome não bate com o IBGE, pelo município que contém o setor."""
-    written = unresolved = 0
+    # executemany manda tudo em pipeline: uma ida e volta ao banco por lote, não por setor (são ~18 mil)
     with conn.cursor() as cur:
-        for a in areas:
-            cur.execute(
+        cur.executemany(
                 """
                 with g as (
                   select st_multi(st_collectionextract(st_makevalid(st_setsrid(st_geomfromgeojson(%(geom)s), 4326)), 3))
@@ -181,20 +180,17 @@ def upsert_risk_areas(conn: psycopg.Connection, areas: Sequence[RiskAreaRecord],
                   tipologia = excluded.tipologia, cobrade = excluded.cobrade, descricao = excluded.descricao,
                   geom = excluded.geom, ativo = true
                 """,
-                {
+                [{
                     "ibge": a.ibge_code, "uf": a.uf, "municipio": a.municipio, "origem_id": a.origem_id,
                     "source_id": source_id, "grau": a.grau, "pessoas": a.pessoas, "domicilios": a.domicilios,
                     "edificacoes": a.edificacoes,
                     "data_referencia": a.data_referencia.date() if a.data_referencia else None,
                     "tipologia": a.tipologia, "cobrade": list(a.cobrade), "descricao": a.descricao,
                     "geom": json.dumps(a.geometry),
-                },
+                } for a in areas],
             )
-            if cur.rowcount:
-                written += 1
-            else:
-                unresolved += 1
-    return written, unresolved
+        written = max(cur.rowcount, 0)  # setor sem município não grava linha
+    return written, len(areas) - written
 
 
 def record_run(conn: psycopg.Connection, *, source_id: str, started_at: datetime, status: str,
