@@ -57,6 +57,8 @@ for ((ini = 0; ini < TOTAL; ini += 1000)); do
 done
 
 echo "3/4 Gravando no projeto novo (tudo ou nada)"
+# O dump zera o search_path e aí o "geom is distinct from" dos gatilhos não acha o operador do PostGIS
+sed -i "s/set_config('search_path', '', false)/set_config('search_path', 'public, extensions', false)/" "$PASTA/schema.sql"
 psql --single-transaction --variable ON_ERROR_STOP=1 \
   --file "$PASTA/roles.sql" --file "$PASTA/schema.sql" \
   --command 'set session_replication_role = replica' \
