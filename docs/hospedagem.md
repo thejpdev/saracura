@@ -40,6 +40,8 @@ Pegue antes, no Supabase (*Project Settings*):
 | `DATABASE_URL` | *Database* → *Connection string* → **Session pooler** (porta 5432). Não use a "Direct connection": ela só tem IPv6, e o Cloud Run sai por IPv4 |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | *API* |
 | `RESEND_API_KEY` | painel do Resend (pode pular: aí os e-mails de alerta e o formulário de contato do site não saem) |
+| `CLOUDFLARE_AI_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN` | Cloudflare Workers AI, plano grátis: Account ID do painel e um token de API com a permissão "Workers AI: Read". Liga o resumo da situação por IA nas ocorrências; pode pular |
+| `GEMINI_API_KEY` | Alternativa à Cloudflare para o resumo por IA (Google AI Studio). Só é usada quando a Cloudflare não está configurada; pode pular |
 | `CEMADEN_PED_TOKEN`, `ANA_HIDROWEB_PASSWORD` | só se já tiver; Enter pula |
 
 O script pede cada valor **uma vez**, sem mostrar na tela, e guarda no Secret Manager do Google. Nas próximas vezes

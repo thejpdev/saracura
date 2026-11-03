@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AiSummary } from "@/components/ai-summary";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
 import { PrintButton } from "@/components/print-button";
@@ -169,6 +170,13 @@ async function Relatorio({ params }: Pick<PageProps<"/painel/ocorrencias/[id]/re
             marcos={marcos}
             label={`Chuva em ${o.municipio.nome} durante a ocorrência`}
           />
+        </section>
+      )}
+
+      {(o.resumos_ia?.length ?? 0) > 0 && (
+        <section className="sr-report-section sr-report-keep" aria-labelledby="resumo-ia">
+          <h2 id="resumo-ia">Resumo da situação</h2>
+          <AiSummary resumos={o.resumos_ia!} todos />
         </section>
       )}
 

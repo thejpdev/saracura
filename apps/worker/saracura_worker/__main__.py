@@ -9,10 +9,13 @@
   saracura-worker cargas                  arquivos grandes que venceram: ECMWF, locais, Atlas (Cloud Run Job a cada hora)
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
+  saracura-worker resumo-ia               escreve agora os resumos por IA que faltam nas ocorrências abertas
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
   saracura-worker desastres               recarrega agora o histórico de desastres (Atlas Digital, MIDR)
 
 Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
+Resumo das ocorrências por IA: CLOUDFLARE_AI_ACCOUNT_ID e CLOUDFLARE_AI_TOKEN, ou GEMINI_API_KEY
+(e, se quiser, SARACURA_IA_MODELO).
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import ana, catalog, chuva_prevista, desastres, locais, notify, previsao, sink
+from . import ana, catalog, chuva_prevista, desastres, locais, notify, previsao, resumo_ia, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -88,6 +91,11 @@ def _coleta(conn: psycopg.Connection) -> None:
         previsao.log.exception("previsão do INMET falhou")
         conn.rollback()
     notify.send_pending(conn)
+    try:
+        resumo_ia.gerar_pendentes(conn)
+    except Exception:  # o resumo por IA nunca para a coleta nem os e-mails
+        resumo_ia.log.exception("resumo das ocorrências falhou")
+        conn.rollback()
 
 
 def _cargas(conn: psycopg.Connection) -> None:
@@ -128,6 +136,7 @@ def main() -> None:
     sub.add_parser("cargas", help="baixa os arquivos grandes que venceram: ECMWF, escolas e saúde, Atlas")
     sub.add_parser("refresh")
     sub.add_parser("notify")
+    sub.add_parser("resumo-ia")
     p_run = sub.add_parser("run")
     p_run.add_argument("--source", required=True)
     p_prev = sub.add_parser("preview")
@@ -166,6 +175,11 @@ def main() -> None:
     elif args.cmd == "notify":
         with _connect() as conn:
             print("e-mails enviados:", notify.send_pending(conn))
+    elif args.cmd == "resumo-ia":
+        with _connect() as conn:
+            if not resumo_ia.configurado():
+                print("sem CLOUDFLARE_AI_ACCOUNT_ID/CLOUDFLARE_AI_TOKEN nem GEMINI_API_KEY: o resumo por IA está desligado")
+            print("resumos gerados:", resumo_ia.gerar_pendentes(conn, limit=20))
     elif args.cmd == "ana-estacoes":
         with _connect() as conn:
             print(json.dumps(ana.sync_estacoes(conn), ensure_ascii=False))
