@@ -5,9 +5,12 @@ chuva, aviso oficial, escolas, unidades de saúde e abrigos, e os itens pendente
 (private.incident_ai_context). O worker manda esses dados para um modelo de linguagem e grava a resposta: um resumo
 de até 3 frases e até 5 próximos passos, tirados do plano. Um resumo por ocorrência e nível.
 
-O modelo roda na API Gemini do Google (Google AI Studio), que tem uso gratuito com limite diário. GEMINI_API_KEY
-liga a função; sem ela, nada é gerado e o resto do worker segue igual. SARACURA_IA_MODELO troca o modelo: o padrão
-é o Gemini Flash-Lite; "gemma-4-31b-it" usa o Gemma, modelo de pesos abertos do Google, na mesma chave.
+Dois provedores, escolhidos pelas variáveis de ambiente (sem nenhuma, nada é gerado e o resto do worker segue igual):
+- Cloudflare Workers AI (CLOUDFLARE_AI_ACCOUNT_ID e CLOUDFLARE_AI_TOKEN): plano gratuito com cota diária e modelos de
+  pesos abertos; o padrão é o Llama 3.3 70B, da Meta. Tem preferência quando as duas configurações existem.
+- API Gemini do Google (GEMINI_API_KEY): o padrão é o Gemini Flash-Lite; "gemma-4-31b-it" usa o Gemma, de pesos
+  abertos, na mesma chave.
+SARACURA_IA_MODELO troca o modelo do provedor em uso.
 
 O texto da IA é apoio para a equipe, nunca alerta oficial: o painel diz isso junto do resumo.
 """
@@ -27,6 +30,8 @@ log = logging.getLogger("saracura.resumo_ia")
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
 MODELO_PADRAO = "gemini-flash-lite-latest"
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{conta}/ai/run/{modelo}"
+MODELO_CLOUDFLARE = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 MAX_TENTATIVAS = 3
 POR_RODADA = 3  # cada chamada leva alguns segundos: não atrasa a coleta de chuva
 MAX_RESUMO = 600
@@ -61,9 +66,8 @@ PASSOS:
 
 
 def _gemini(prompt: str) -> str:
-    modelo = os.environ.get("SARACURA_IA_MODELO") or MODELO_PADRAO
     r = httpx.post(
-        GEMINI_URL.format(modelo=modelo),
+        GEMINI_URL.format(modelo=_nome_modelo()),
         headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
         json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
               "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600}},
@@ -76,6 +80,33 @@ def _gemini(prompt: str) -> str:
     if not texto:
         raise RuntimeError("Gemini respondeu sem texto")
     return texto
+
+
+def _cloudflare(prompt: str) -> str:
+    r = httpx.post(
+        CLOUDFLARE_URL.format(conta=os.environ["CLOUDFLARE_AI_ACCOUNT_ID"], modelo=_nome_modelo()),
+        headers={"Authorization": f"Bearer {os.environ['CLOUDFLARE_AI_TOKEN']}"},
+        json={"messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 600},
+        timeout=40,
+    )
+    if r.status_code >= 300:
+        raise RuntimeError(f"Cloudflare {r.status_code}: {r.text[:300]}")
+    texto = str((r.json().get("result") or {}).get("response") or "").strip()
+    if not texto:
+        raise RuntimeError("Cloudflare respondeu sem texto")
+    return texto
+
+
+def _usa_cloudflare() -> bool:
+    return bool(os.environ.get("CLOUDFLARE_AI_ACCOUNT_ID") and os.environ.get("CLOUDFLARE_AI_TOKEN"))
+
+
+def _nome_modelo() -> str:
+    return os.environ.get("SARACURA_IA_MODELO") or (MODELO_CLOUDFLARE if _usa_cloudflare() else MODELO_PADRAO)
+
+
+def configurado() -> bool:
+    return _usa_cloudflare() or bool(os.environ.get("GEMINI_API_KEY"))
 
 
 def montar_prompt(contexto: dict) -> str:
@@ -127,10 +158,10 @@ def gerar_pendentes(conn: psycopg.Connection, modelo: Modelo | None = None, limi
         if not cur.fetchone()[0]:  # banco sem a migration 34
             return 0
         if modelo is None:
-            if not os.environ.get("GEMINI_API_KEY"):
+            if not configurado():
                 return 0  # função desligada: não é erro
-            modelo = _gemini
-        nome_modelo = os.environ.get("SARACURA_IA_MODELO") or MODELO_PADRAO
+            modelo = _cloudflare if _usa_cloudflare() else _gemini
+        nome_modelo = _nome_modelo()
 
         feitos = 0
         for inc_id, org_id, nivel in _pendentes(cur, limit):

@@ -87,6 +87,8 @@ worker() {
   SEGREDOS=""
   segredo DATABASE_URL sim "$(sa worker)"
   segredo RESEND_API_KEY nao "$(sa worker)"
+  segredo CLOUDFLARE_AI_ACCOUNT_ID nao "$(sa worker)"
+  segredo CLOUDFLARE_AI_TOKEN nao "$(sa worker)"
   segredo GEMINI_API_KEY nao "$(sa worker)"
   segredo CEMADEN_PED_TOKEN nao "$(sa worker)"
   segredo ANA_HIDROWEB_PASSWORD nao "$(sa worker)"

@@ -44,7 +44,8 @@ def test_prompt_leva_os_dados_e_as_regras():
 
 
 def test_sem_chave_nao_gera(monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    for v in ("GEMINI_API_KEY", "CLOUDFLARE_AI_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN"):
+        monkeypatch.delenv(v, raising=False)
 
     class Cur:
         def __enter__(self):
@@ -138,3 +139,36 @@ def test_falha_registra_e_tenta_de_novo_depois(conn):
                     (inc,))
     c.commit()
     assert resumo_ia.gerar_pendentes(c, modelo=lambda p: RESPOSTA) == 1
+
+
+def test_cloudflare_tem_preferencia(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    monkeypatch.setenv("CLOUDFLARE_AI_ACCOUNT_ID", "conta")
+    monkeypatch.setenv("CLOUDFLARE_AI_TOKEN", "t")
+    monkeypatch.delenv("SARACURA_IA_MODELO", raising=False)
+    assert resumo_ia.configurado()
+    assert resumo_ia._nome_modelo() == resumo_ia.MODELO_CLOUDFLARE
+    monkeypatch.delenv("CLOUDFLARE_AI_TOKEN")
+    assert resumo_ia._nome_modelo() == resumo_ia.MODELO_PADRAO
+
+
+def test_cloudflare_le_a_resposta(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_AI_ACCOUNT_ID", "conta")
+    monkeypatch.setenv("CLOUDFLARE_AI_TOKEN", "t")
+    monkeypatch.delenv("SARACURA_IA_MODELO", raising=False)
+    visto = {}
+
+    class R:
+        status_code = 200
+
+        def json(self):
+            return {"success": True, "result": {"response": "RESUMO: ok\nPASSOS:\n- a"}}
+
+    def post(url, **kw):
+        visto["url"], visto["auth"] = url, kw["headers"]["Authorization"]
+        return R()
+
+    monkeypatch.setattr(resumo_ia.httpx, "post", post)
+    assert resumo_ia._cloudflare("p").startswith("RESUMO")
+    assert visto["url"].endswith("/accounts/conta/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast")
+    assert visto["auth"] == "Bearer t"

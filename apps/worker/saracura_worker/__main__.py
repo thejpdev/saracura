@@ -14,7 +14,8 @@
   saracura-worker desastres               recarrega agora o histórico de desastres (Atlas Digital, MIDR)
 
 Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
-Resumo das ocorrências por IA: GEMINI_API_KEY (e, se quiser, SARACURA_IA_MODELO).
+Resumo das ocorrências por IA: CLOUDFLARE_AI_ACCOUNT_ID e CLOUDFLARE_AI_TOKEN, ou GEMINI_API_KEY
+(e, se quiser, SARACURA_IA_MODELO).
 """
 
 from __future__ import annotations
@@ -176,8 +177,8 @@ def main() -> None:
             print("e-mails enviados:", notify.send_pending(conn))
     elif args.cmd == "resumo-ia":
         with _connect() as conn:
-            if not os.environ.get("GEMINI_API_KEY"):
-                print("GEMINI_API_KEY não definida: o resumo por IA está desligado")
+            if not resumo_ia.configurado():
+                print("sem CLOUDFLARE_AI_ACCOUNT_ID/CLOUDFLARE_AI_TOKEN nem GEMINI_API_KEY: o resumo por IA está desligado")
             print("resumos gerados:", resumo_ia.gerar_pendentes(conn, limit=20))
     elif args.cmd == "ana-estacoes":
         with _connect() as conn:
