@@ -7,7 +7,7 @@ de até 3 frases e até 5 próximos passos, tirados do plano. Um resumo por ocor
 
 O modelo roda na API Gemini do Google (Google AI Studio), que tem uso gratuito com limite diário. GEMINI_API_KEY
 liga a função; sem ela, nada é gerado e o resto do worker segue igual. SARACURA_IA_MODELO troca o modelo: o padrão
-é o Gemini Flash-Lite; "gemma-3-27b-it" usa o Gemma, modelo de pesos abertos do Google, na mesma chave.
+é o Gemini Flash-Lite; "gemma-4-31b-it" usa o Gemma, modelo de pesos abertos do Google, na mesma chave.
 
 O texto da IA é apoio para a equipe, nunca alerta oficial: o painel diz isso junto do resumo.
 """
