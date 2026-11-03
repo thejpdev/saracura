@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Copia o banco do projeto Supabase atual para um projeto novo e aponta o Google Cloud para ele.
+# Rode no Cloud Shell (já vem com gcloud, psql, node e docker), na raiz do repositório:
+#   PROJECT_ID=meu-projeto bash infra/supabase/migrar-projeto.sh
+# Pede as duas connection strings sem mostrar na tela (Supabase > Connect > Session pooler, porta 5432).
+# O projeto antigo não é alterado: dá para voltar trocando os segredos de novo.
+set -euo pipefail
+
+: "${PROJECT_ID:?defina PROJECT_ID (o ID do projeto no Google Cloud)}"
+REGION="${REGION:-southamerica-east1}"
+RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+PASTA="$(mktemp -d)"
+trap 'rm -rf "$PASTA"' EXIT
+
+ler() { local v; read -rsp "$1: " v; echo >&2; printf '%s' "$v"; }
+ANTIGO="$(ler 'Connection string do projeto ANTIGO')"
+NOVO="$(ler 'Connection string do projeto NOVO')"
+
+echo "1/4 Pausando os workers durante a cópia"
+for j in saracura-ciclo saracura-cargas; do
+  gcloud scheduler jobs pause "$j" --location "$REGION" --project "$PROJECT_ID" >/dev/null 2>&1 || true
+done
+
+echo "2/4 Copiando papéis, estrutura e dados do projeto antigo"
+npx -y supabase@latest db dump --db-url "$ANTIGO" -f "$PASTA/roles.sql" --role-only
+npx -y supabase@latest db dump --db-url "$ANTIGO" -f "$PASTA/schema.sql"
+npx -y supabase@latest db dump --db-url "$ANTIGO" -f "$PASTA/data.sql" --use-copy --data-only
+
+echo "3/4 Gravando no projeto novo (tudo ou nada)"
+psql --single-transaction --variable ON_ERROR_STOP=1 \
+  --file "$PASTA/roles.sql" --file "$PASTA/schema.sql" \
+  --command 'set session_replication_role = replica' \
+  --file "$PASTA/data.sql" --dbname "$NOVO"
+
+echo "4/4 Trocando os segredos no Google Cloud (Supabase > Project Settings > API do projeto NOVO)"
+URL="$(ler 'URL do projeto novo (https://<ref>.supabase.co)')"
+ANON="$(ler 'Chave anon (pública) do projeto novo')"
+SERVICE="$(ler 'Chave service_role do projeto novo')"
+add() { printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- --project "$PROJECT_ID" >/dev/null; }
+add saracura-database-url "$NOVO"
+add saracura-supabase-url "$URL"
+add saracura-supabase-anon-key "$ANON"
+add saracura-supabase-service-role-key "$SERVICE"
+
+echo "Publicando o site com o endereço novo"
+PROJECT_ID="$PROJECT_ID" REGION="$REGION" bash "$RAIZ/infra/google/implantar.sh" site
+
+for j in saracura-ciclo saracura-cargas; do
+  gcloud scheduler jobs resume "$j" --location "$REGION" --project "$PROJECT_ID" >/dev/null
+done
+echo "Pronto. Falta no painel do Supabase novo: Auth > URL Configuration (Site URL e redirects),"
+echo "Auth > SMTP (Resend) e os modelos de e-mail, que não vão junto na cópia."
