@@ -987,3 +987,42 @@ begin
   end if;
   raise notice 'limite de disco: ok';
 end $$;
+
+-- Resumo por IA (migration 34): contexto da ocorrência, gravação e leitura só pelo cliente
+do $$
+declare inc uuid; c jsonb;
+begin
+  select id into inc from incidents where org_id = '00000000-0000-0000-0000-00000000d001' order by aberta_em desc limit 1;
+  c := private.incident_ai_context(inc);
+  if c -> 'municipio' ->> 'nome' is null or c -> 'ocorrencia' ->> 'nivel' is null
+     or jsonb_typeof(c -> 'plano_pendente') <> 'array' or jsonb_typeof(c -> 'setores_em_nivel' -> 'maiores') <> 'array' then
+    raise exception 'resumo IA: contexto incompleto: %', c;
+  end if;
+  insert into incident_summaries (incident_id, org_id, nivel, resumo, passos, modelo, contexto)
+  values (inc, '00000000-0000-0000-0000-00000000d001', 'alerta', 'Chuva forte no setor.', '{"Abrir o abrigo"}', 'teste', c);
+  begin
+    insert into incident_summaries (incident_id, org_id, nivel, status) values (inc, '00000000-0000-0000-0000-00000000d001', 'atencao', 'ok');
+    raise exception 'resumo IA: aceitou resumo ok sem texto';
+  exception when check_violation then null;
+  end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+do $$
+declare d jsonb := incident_detail((select incident_id from incident_summaries limit 1));
+begin
+  if d -> 'resumos_ia' -> 0 ->> 'resumo' <> 'Chuva forte no setor.' or d -> 'resumos_ia' -> 0 -> 'passos' ->> 0 <> 'Abrir o abrigo' then
+    raise exception 'resumo IA: detalhe sem o resumo: %', d -> 'resumos_ia';
+  end if;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+do $$ begin
+  if exists (select 1 from incident_summaries) then raise exception 'resumo IA: outra org leu o resumo'; end if;
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  if exists (select 1 from incident_summaries) then raise exception 'resumo IA: anon leu a tabela'; end if;
+end $$;
+reset role;
+do $$ begin raise notice 'resumo por IA: ok'; end $$;

@@ -40,6 +40,7 @@ Pegue antes, no Supabase (*Project Settings*):
 | `DATABASE_URL` | *Database* → *Connection string* → **Session pooler** (porta 5432). Não use a "Direct connection": ela só tem IPv6, e o Cloud Run sai por IPv4 |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | *API* |
 | `RESEND_API_KEY` | painel do Resend (pode pular: aí os e-mails de alerta e o formulário de contato do site não saem) |
+| `GEMINI_API_KEY` | Google AI Studio (aistudio.google.com/apikey), grátis. Liga o resumo da situação por IA nas ocorrências; pode pular |
 | `CEMADEN_PED_TOKEN`, `ANA_HIDROWEB_PASSWORD` | só se já tiver; Enter pula |
 
 O script pede cada valor **uma vez**, sem mostrar na tela, e guarda no Secret Manager do Google. Nas próximas vezes

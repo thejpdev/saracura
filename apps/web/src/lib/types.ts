@@ -389,6 +389,16 @@ export type IncidentDetail = {
   }[];
   /** Fotos da ocorrência (migration 18; ausente antes dela). */
   fotos?: IncidentPhoto[];
+  /** Resumos da situação escritos por IA, o mais novo primeiro (migration 34; ausente antes dela). */
+  resumos_ia?: IncidentAiSummary[];
+};
+
+export type IncidentAiSummary = {
+  nivel: AlertLevel;
+  resumo: string;
+  passos: string[];
+  modelo: string | null;
+  gerado_em: string;
 };
 
 export type IncidentPhoto = {

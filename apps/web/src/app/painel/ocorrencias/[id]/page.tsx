@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
+import { AiSummary } from "@/components/ai-summary";
 import { LevelBadge } from "@/components/level-badge";
 import { PhotoUpload } from "@/components/photo-upload";
 import { RainChart } from "@/components/rain-chart";
@@ -93,6 +94,12 @@ async function Ocorrencia({ params }: Pick<PageProps<"/painel/ocorrencias/[id]">
 
       <div className="sr-incident-grid">
         <div className="sr-incident-col">
+          {(o.resumos_ia?.length ?? 0) > 0 && (
+            <section className="sr-card" aria-labelledby="resumo-ia">
+              <h2 id="resumo-ia">Resumo da situação</h2>
+              <AiSummary resumos={o.resumos_ia!} />
+            </section>
+          )}
           <section className="sr-card" aria-labelledby="checklist">
             <div className="sr-row">
               <h2 id="checklist">Checklist do plano</h2>

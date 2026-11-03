@@ -30,6 +30,21 @@ export const AREA: Record<Area, string> = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-11-03",
+    id: "resumo-da-situacao-ia",
+    titulo: "Resumo da situação escrito por IA",
+    resumo:
+      "Quando uma ocorrência abre ou chega a um nível novo, o painel mostra um resumo curto do que está acontecendo e os próximos passos sugeridos, escritos por inteligência artificial a partir dos dados da própria ocorrência.",
+    itens: [
+      "O resumo diz onde está chovendo, em que nível e quantas pessoas vivem nos setores de risco afetados, com a chuva medida e o aviso do INMET quando houver.",
+      "Os próximos passos vêm dos itens ainda pendentes do plano de contingência e podem citar pelo nome escolas, unidades de saúde e abrigos em risco.",
+      "Aparece no alto da página da ocorrência, na linha do tempo e no relatório em PDF, com a data e o nível em que foi escrito. Fica de fora a ocorrência que voltou ao normal.",
+      "Usa o modelo Gemini, do Google, pela API gratuita; os dados enviados ao modelo ficam guardados junto do resumo para conferência.",
+      "É apoio para a equipe, não alerta oficial: o texto pode errar e vem sempre com esse aviso.",
+    ],
+    areas: ["painel"],
+  },
+  {
     data: "2026-10-29",
     id: "pagina-de-contato",
     titulo: "Formulário de contato no site",
