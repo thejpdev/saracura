@@ -25,6 +25,10 @@ const SITUACAO: Record<SystemStatus["situacao"], { titulo: string; texto: string
     titulo: "Coleta atrasada",
     texto: "Nenhuma fonte de tempo real foi coletada com sucesso nos últimos 30 minutos. Os números nas páginas podem estar desatualizados.",
   },
+  banco_cheio: {
+    titulo: "Coleta funcionando, banco perto do limite",
+    texto: "A coleta está no ar, mas o banco de dados passou de 80% do espaço do plano. A equipe já foi avisada.",
+  },
   worker_parado: {
     titulo: "Coleta parada",
     texto: "O processo que coleta os dados não dá sinal há mais de 10 minutos. Os números nas páginas podem estar desatualizados.",

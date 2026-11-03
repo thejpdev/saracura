@@ -976,3 +976,14 @@ begin
   if (select count(*) from area_metrics_now) = 0 then raise exception 'carga: area_metrics_now vazia'; end if;
   raise notice 'carga do banco: ok';
 end $$;
+
+do $$
+begin
+  -- limite de disco (migration 33): retenção roda inteira e o status informa o tamanho do banco
+  perform private.aplicar_retencao();
+  if (system_status() ->> 'banco_mb') is null then raise exception 'limite: system_status sem banco_mb'; end if;
+  if to_regclass(format('observations_%s', to_char(now() + interval '1 month', 'YYYY_MM'))) is null then
+    raise exception 'limite: partição do mês que vem não foi criada';
+  end if;
+  raise notice 'limite de disco: ok';
+end $$;

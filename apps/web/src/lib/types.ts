@@ -202,7 +202,7 @@ export type SourceStatus = {
 /** Saúde da coleta como um todo (migration 31): o que a página /status e o monitor externo leem. */
 export type SystemStatus = {
   ok: boolean;
-  situacao: "ok" | "fonte_atrasada" | "coleta_atrasada" | "worker_parado";
+  situacao: "ok" | "fonte_atrasada" | "coleta_atrasada" | "banco_cheio" | "worker_parado";
   agora: string;
   worker_batida: string | null;
   worker_desde: string | null;
@@ -212,6 +212,9 @@ export type SystemStatus = {
   fontes: number;
   fontes_em_dia: number;
   fontes_atrasadas: string[];
+  /** migration 33: tamanho do banco e o limite do plano */
+  banco_mb?: number;
+  banco_limite_mb?: number;
 };
 
 export type MemberRole = "admin" | "coordenador" | "tecnico" | "leitura";
