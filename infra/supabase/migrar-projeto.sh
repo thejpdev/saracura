@@ -39,13 +39,28 @@ baixar() {
 }
 baixar roles.sql --role-only
 baixar schema.sql
-baixar data.sql --use-copy --data-only
+# risk_areas (polígonos dos setores) derruba a conexão quando vai inteira: sai do dump e vem em lotes de 1.000
+baixar data.sql --use-copy --data-only -x public.risk_areas
+TOTAL="$(psql "$ANTIGO" -Atc 'select count(*) from public.risk_areas')"
+: >"$PASTA/setores.sql"
+for ((ini = 0; ini < TOTAL; ini += 1000)); do
+  arq="$PASTA/setores-$ini.csv"
+  echo "\\copy public.risk_areas from '$arq' csv" >>"$PASTA/setores.sql"
+  [ -s "$arq" ] && continue
+  for t in 1 2 3; do
+    psql "$ANTIGO" -qc "\\copy (select * from public.risk_areas order by id offset $ini limit 1000) to '$arq.parcial' csv" \
+      && { mv "$arq.parcial" "$arq"; break; }
+    [ "$t" -eq 3 ] && { echo "Não consegui copiar os setores a partir do $ini"; exit 1; }
+    echo "  lote $ini falhou; nova tentativa em 20 s"; sleep 20
+  done
+  echo "  setores: $((ini + 1000 < TOTAL ? ini + 1000 : TOTAL)) de $TOTAL"
+done
 
 echo "3/4 Gravando no projeto novo (tudo ou nada)"
 psql --single-transaction --variable ON_ERROR_STOP=1 \
   --file "$PASTA/roles.sql" --file "$PASTA/schema.sql" \
   --command 'set session_replication_role = replica' \
-  --file "$PASTA/data.sql" --dbname "$NOVO"
+  --file "$PASTA/data.sql" --file "$PASTA/setores.sql" --dbname "$NOVO"
 
 echo "4/4 Trocando os segredos no Google Cloud (Supabase > Project Settings > API do projeto NOVO)"
 URL="$(ler 'URL do projeto novo (https://<ref>.supabase.co)')"
