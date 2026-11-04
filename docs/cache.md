@@ -56,7 +56,8 @@ Cloudflare → *Caching* → *Configuration* → *Purge Everything*.
 
 No Supabase → *Reports* → *Query performance*, ordenar por tempo total. As que mais pesam, nesta ordem:
 
-1. `national_overview` (home): a mais lenta. Se passar de 3 s, a home cai no tempo do papel anônimo.
+1. `national_overview` e `national_breakdown` (home): desde a migration 36 o worker calcula e a função só lê a linha
+   guardada (~1 ms). Se voltarem a demorar, o worker parou de gravar (`private.brasil_pronto`, coluna `gerado_em`).
 2. `rain_history` (município e setor): uma por página, muitas páginas diferentes.
 3. `municipality_snapshot` e `risk_area_features` (município).
 4. `uf_overview` (estado e sitemap).

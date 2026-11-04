@@ -27,11 +27,13 @@ def upsert_stations(conn: psycopg.Connection, stations: Sequence[StationRef]) ->
             """
             insert into stations as s (provedor, codigo, nome, tipo, ibge_code, geom, geom_precisao)
             select t.provedor, t.codigo, t.nome, t.tipo,
+                   -- ibge_code vem como char(7), o tipo da coluna: comparado como texto, o índice não serve e
+                   -- cada estação varria os 5.570 municípios (5 s por rodada; com o tipo certo, 45 ms)
                    (select m.ibge_code from municipalities m where m.ibge_code = t.ibge_code),
                    case when t.lon is not null and t.lat is not null
                         then st_setsrid(st_point(t.lon, t.lat), 4326) end,
                    case when t.lon is not null and t.lat is not null then 'exata' else 'desconhecida' end
-            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::text[], %s::float8[], %s::float8[])
+            from unnest(%s::text[], %s::text[], %s::text[], %s::text[], %s::char(7)[], %s::float8[], %s::float8[])
                  as t(provedor, codigo, nome, tipo, ibge_code, lon, lat)
             on conflict (provedor, codigo) do update set
               nome      = coalesce(excluded.nome, s.nome),
@@ -156,17 +158,19 @@ def upsert_risk_areas(conn: psycopg.Connection, areas: Sequence[RiskAreaRecord],
                   select st_multi(st_collectionextract(st_makevalid(st_setsrid(st_geomfromgeojson(%(geom)s), 4326)), 3))
                          as geom
                 ), mun as (
-                  -- pelo código ou pelo nome; sem acerto, pelo município onde o setor está no mapa
-                  select x.ibge_code from (
-                    select ibge_code, 1 as ordem from municipalities
-                    where ibge_code = %(ibge)s
-                       or (%(ibge)s is null and uf = upper(%(uf)s) and norm_name(nome) = norm_name(%(municipio)s))
-                    union all
-                    select m.ibge_code, 2 from municipalities m, g
-                    where m.geom is not null and st_intersects(m.geom, st_pointonsurface(g.geom))
-                  ) x
-                  order by x.ordem
-                  limit 1
+                  -- pelo código ou pelo nome; sem acerto, pelo município onde o setor está no mapa. Cada busca só
+                  -- roda se a anterior não achou, e cada uma usa um índice (o código vai como char(7), o tipo da
+                  -- coluna): antes o OR e o código em texto varriam os 5.570 municípios a cada setor.
+                  select ibge_code from (select coalesce(
+                    (select ibge_code from municipalities where ibge_code = %(ibge)s::char(7)),
+                    (select ibge_code from municipalities
+                     where %(ibge)s::text is null and uf = upper(%(uf)s) and norm_name(nome) = norm_name(%(municipio)s)
+                     limit 1),
+                    (select m.ibge_code from municipalities m, g
+                     where m.geom is not null and st_intersects(m.geom, st_pointonsurface(g.geom))
+                     limit 1)
+                  ) as ibge_code) x
+                  where ibge_code is not null
                 )
                 insert into risk_areas as r (origem, origem_id, source_id, ibge_code, grau, pessoas, domicilios,
                                              edificacoes, data_referencia, tipologia, cobrade, descricao, geom)
