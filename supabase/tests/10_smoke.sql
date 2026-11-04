@@ -172,6 +172,7 @@ do $$ begin
   end if;
 end $$;
 
+select private.atualizar_brasil();  -- o worker faz isto no fim de cada rodada (migration 36)
 set role anon;
 do $$
 declare s jsonb; n jsonb; d jsonb;
@@ -277,6 +278,7 @@ do $$ begin
 end $$;
 reset role;
 
+select private.atualizar_brasil();  -- o worker faz isto no fim de cada rodada (migration 36)
 set role anon;
 do $$
 declare b jsonb; u jsonb;
@@ -1091,3 +1093,25 @@ exception when sqlstate 'P0001' then
 end $$;
 reset role;
 do $$ begin raise notice 'botão do resumo por IA: ok'; end $$;
+
+-- Números do Brasil guardados pelo worker (migration 36)
+select private.atualizar_brasil();
+do $$ begin
+  if (national_overview() - 'gerado_em') <> (private.calc_national_overview() - 'gerado_em')
+     or (national_breakdown() - 'gerado_em') <> (private.calc_national_breakdown() - 'gerado_em') then
+    raise exception 'brasil pronto: a linha guardada difere do cálculo';
+  end if;
+end $$;
+set role anon;
+do $$ begin
+  perform private.atualizar_brasil();
+  raise exception 'brasil pronto: anon conseguiu recalcular';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  if national_overview() -> 'totais' is null or national_breakdown() -> 'por_uf' is null then
+    raise exception 'brasil pronto: anon não lê os números';
+  end if;
+end $$;
+reset role;
+do $$ begin raise notice 'números do Brasil guardados: ok'; end $$;

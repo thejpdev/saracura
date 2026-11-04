@@ -277,3 +277,7 @@ def refresh_state(conn: psycopg.Connection) -> None:
         cur.execute("select to_regprocedure('evaluate_river_alerts()') is not null")
         if cur.fetchone()[0]:
             cur.execute("select evaluate_river_alerts()")
+        # Números do Brasil (página inicial): calculados aqui, uma vez por rodada, e o site só lê (migration 36)
+        cur.execute("select to_regprocedure('private.atualizar_brasil()') is not null")
+        if cur.fetchone()[0]:
+            cur.execute("select private.atualizar_brasil()")
