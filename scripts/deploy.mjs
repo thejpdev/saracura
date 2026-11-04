@@ -1,7 +1,7 @@
 // npm run deploy [worker|site|cd]: roda infra/google/implantar.sh a partir do seu computador.
 // Lê do .env da raiz o GOOGLE_CLOUD_PROJECT e os segredos. Um segredo só é criado no Google quando ainda não existe;
 // os que já existem não mudam (para trocar um, apague no Secret Manager e rode de novo). Nada do .env é mostrado.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,7 +48,7 @@ const projeto = process.env.PROJECT_ID || env.GOOGLE_CLOUD_PROJECT;
 if (!projeto) sair("defina GOOGLE_CLOUD_PROJECT no .env (o PROJECT_ID que aparece em gcloud projects list)");
 
 try {
-  execFileSync(process.platform === "win32" ? "gcloud.cmd" : "gcloud", ["--version"], { stdio: "ignore" });
+  execSync("gcloud --version", { stdio: "ignore" }); // via shell: no Windows o Node recusa .cmd em execFile (EINVAL)
 } catch {
   sair("gcloud não encontrado. Instale o Google Cloud CLI (cloud.google.com/sdk) e rode gcloud auth login.");
 }
