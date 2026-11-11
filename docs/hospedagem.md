@@ -177,6 +177,23 @@ O plano grátis do Cloud Run é por conta de faturamento, por mês: 180 mil vCPU
 - **Proxy na Cloudflare:** o plano grátis aceita 100 mil pedidos por dia, contando página e arquivo. Num pico de
   acessos (um dia de desastre) isso pode faltar; o plano pago dos Workers (US$ 5 por mês) resolve.
 
+### Supabase (plano grátis)
+
+- **Tamanho do banco (limite 500 MB):** fica em torno de 300 MB e não cresce, porque cada série tem prazo:
+  leituras brutas das janelas de chuva do CEMADEN 6 h, demais leituras brutas 8 dias, chuva por hora 4 dias,
+  rio por hora 35 dias, chuva por dia 90 dias, registro das coletas 30 dias, eventos públicos 7 dias. O worker
+  aplica a retenção de hora em hora. Acima de 400 MB o `/api/status` responde 503 (`banco_cheio`) e o monitor
+  externo avisa. Apagar linhas não devolve espaço ao disco: depois de mudar uma retenção, rode `vacuum full` na
+  tabela (comandos no topo da migration 37).
+- **Log Query (limite 100 GB por mês):** conta os GB de log **lidos**, não gravados. O site e o worker nunca leem
+  log. Quem lê: as telas do painel do Supabase (página inicial do projeto com os gráficos de pedidos, *Logs*,
+  *Reports*, *Query Performance*, *Advisors*), que reconsultam sozinhas enquanto a aba fica aberta, e qualquer
+  ferramenta ou assistente de IA que consulte logs pela API. Não deixe essas telas abertas e, para diagnosticar o
+  banco, use SQL (`pg_stat_statements`, `pg_stat_user_tables`) no SQL Editor, que não conta como Log Query.
+  Estourar essa cota não deixa o banco lento nem fora do ar; o Supabase manda um aviso por e-mail.
+- **Disco e processador (instância Nano):** o que pesa é a rodada do worker (cerca de 20 s de banco a cada 5 min).
+  Veja em *Database* → *Query Performance* só quando precisar, ou com `pg_stat_statements` pelo SQL.
+
 ## Desenvolvimento local
 
 Nada muda: `npm run dev` sobe o site e o `saracura-worker loop`, que faz o ciclo e as cargas a cada 30 s.

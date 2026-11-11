@@ -43,3 +43,4 @@ Como escrever:
 - Cores e tamanhos vêm dos tokens `--sr-*` (`apps/web/src/app/globals.css`); não escreva cor solta em componente ou página.
 - Migrations novas em `supabase/migrations/`, com teste em `supabase/tests/10_smoke.sql`; quem aplica no banco é o responsável pelo projeto.
 - Nunca leia, mostre ou registre o conteúdo de `.env` ou a `DATABASE_URL`.
+- Diagnóstico do banco Supabase só por SQL (`pg_stat_statements`, `pg_stat_user_tables`, tamanhos). Não consulte os logs do Supabase (ferramentas `get_logs`/`query_logs`, Logs Explorer, API de analytics): cada leitura conta na cota de Log Query do plano grátis (100 GB/mês) e foi o que a estourou em novembro. Toda tabela que recebe dados automáticos precisa de prazo de retenção em `private.aplicar_retencao()`.
