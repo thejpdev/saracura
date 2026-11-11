@@ -1115,3 +1115,69 @@ do $$ begin
 end $$;
 reset role;
 do $$ begin raise notice 'números do Brasil guardados: ok'; end $$;
+
+-- Retenção enxuta (migration 37): janelas brutas 6 h, chuva por hora 4 dias, por dia 90 dias, coletas 30 dias
+do $$
+declare
+  st uuid := '00000000-0000-0000-0000-00000000e001';
+  src uuid;
+  velho bigint; ultimo_ok bigint;
+  j jsonb;
+begin
+  insert into observations (station_id, variavel, ts, valor)
+  values (st, 'chuva_acum_24h', now() - interval '7 hours', 1), (st, 'chuva_acum_24h', now() - interval '2 hours', 2);
+  insert into obs_hourly (station_id, variavel, hora, soma, minimo, maximo, ultimo, n)
+  values (st, 'chuva_acum_1h', date_trunc('hour', now()) - interval '5 days', null, 0, 1, 1, 1),
+         (st, 'chuva_acum_1h', date_trunc('hour', now()) - interval '3 days', null, 0, 1, 1, 1)
+  on conflict do nothing;
+  insert into obs_daily (station_id, dia, mm, horas)
+  values (st, current_date - 120, 1, 1), (st, current_date - 30, 1, 1) on conflict do nothing;
+
+  insert into data_sources (slug, nome, provedor, kind, target, endpoint, mapping, interval_seconds)
+  values ('retencao-teste', 'Teste da retenção', 'cemaden', 'rest_json', 'observations', 'https://exemplo', '{}', 600)
+  returning id into src;
+  -- a última coleta boa é velha e a mais nova deu erro: as duas ficam
+  insert into source_runs (source_id, started_at, status) values (src, now() - interval '50 days', 'ok')
+  returning id into ultimo_ok;
+  insert into source_runs (source_id, started_at, status) values (src, now() - interval '45 days', 'erro')
+  returning id into velho;
+  insert into source_runs (source_id, started_at, status) values (src, now() - interval '40 days', 'erro');
+
+  j := private.aplicar_retencao();
+
+  if exists (select 1 from observations where station_id = st and variavel = 'chuva_acum_24h' and ts < now() - interval '6 hours')
+     or not exists (select 1 from observations where station_id = st and variavel = 'chuva_acum_24h') then
+    raise exception 'retenção 37: janelas brutas deveriam ficar 6 h: %', j;
+  end if;
+  if exists (select 1 from obs_hourly where station_id = st and hora < now() - interval '4 days')
+     or not exists (select 1 from obs_hourly where station_id = st and hora = date_trunc('hour', now()) - interval '3 days') then
+    raise exception 'retenção 37: chuva por hora deveria ficar 4 dias: %', j;
+  end if;
+  if exists (select 1 from obs_daily where station_id = st and dia = current_date - 120)
+     or not exists (select 1 from obs_daily where station_id = st and dia = current_date - 30) then
+    raise exception 'retenção 37: total por dia deveria ficar 90 dias: %', j;
+  end if;
+  if exists (select 1 from source_runs where id = velho)
+     or (select count(*) from source_runs where source_id = src) <> 2
+     or not exists (select 1 from source_runs where id = ultimo_ok) then
+    raise exception 'retenção 37: coletas velhas saem, mas a última e a última boa ficam: %', j;
+  end if;
+
+  -- período de 5 dias já sai por dia (a chuva por hora só tem 4)
+  if rain_history(p_ibge => '4321600', p_de => now() - interval '5 days') ->> 'resolucao' <> 'dia'
+     or rain_history(p_ibge => '4321600', p_de => now() - interval '48 hours') ->> 'resolucao' <> 'hora' then
+    raise exception 'retenção 37: resolução do histórico errada';
+  end if;
+
+  delete from data_sources where id = src;
+
+  -- aviso que acabou há mais de 7 dias perde só a resposta original da fonte
+  insert into external_alerts (provedor, codigo_externo, evento, severidade, inicio, fim, raw)
+  values ('inmet', 'retencao-37', 'Teste', 'atencao', now() - interval '10 days', now() - interval '8 days', '{"x": 1}');
+  perform private.aplicar_retencao();
+  if (select raw from external_alerts where codigo_externo = 'retencao-37') is not null then
+    raise exception 'retenção 37: aviso encerrado manteve a resposta original';
+  end if;
+  delete from external_alerts where codigo_externo = 'retencao-37';
+  raise notice 'retenção enxuta: ok';
+end $$;
