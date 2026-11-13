@@ -13,7 +13,7 @@ import { compact, dateTime, mm, num, pct } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/incidents";
 import { FILTRO_NIVEL, NIVEL_ORDEM, celulas } from "@/lib/table";
 import { painelContext, rpc } from "@/lib/painel";
-import type { OrgEvent, OrgOverview } from "@/lib/types";
+import type { AparelhoPush, InscritosMunicipio, OrgEvent, OrgOverview } from "@/lib/types";
 
 export default function PainelPage(props: PageProps<"/painel">) {
   return (
@@ -45,7 +45,12 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
     );
   }
 
-  const o = await rpc<OrgOverview>(db, "org_overview", { p_org: org.id });
+  const [o, inscritos, aparelhos] = await Promise.all([
+    rpc<OrgOverview>(db, "org_overview", { p_org: org.id }),
+    // notificações no aparelho (migration 39); antes dela as duas voltam nulas e o painel segue sem elas
+    rpc<InscritosMunicipio[]>(db, "org_push_inscritos", { p_org: org.id }),
+    rpc<AparelhoPush[]>(db, "push_equipe_minhas", { p_org: org.id }),
+  ]);
   if (!o) {
     return (
       <p className="sr-empty" role="alert">
@@ -91,6 +96,15 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
       href: "/painel/plano",
       texto: "Escrever o plano de contingência de cada nível",
     },
+    ...(aparelhos
+      ? [
+          {
+            feito: aparelhos.length > 0,
+            href: "/painel/notificacoes",
+            texto: "Ativar os avisos no seu celular ou computador",
+          },
+        ]
+      : []),
     {
       feito: o.membros > 1,
       href: "/painel/equipe",
@@ -255,6 +269,15 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
               value={compact(pessoas)}
               note={`${num(muns.reduce((s, m) => s + m.setores, 0))} setores mapeados`}
             />
+            {inscritos && (
+              <Link href="/painel/notificacoes" className="sr-kpi-link">
+                <Kpi
+                  label="Moradores com alertas no celular"
+                  value={num(inscritos.reduce((s, m) => s + m.inscritos, 0))}
+                  note="aparelhos inscritos na página pública"
+                />
+              </Link>
+            )}
           </section>
 
           <div className="sr-painel-cols">

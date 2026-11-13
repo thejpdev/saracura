@@ -8,6 +8,7 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "eccodes>=2.38",  # lê o GRIB da chuva prevista do ECMWF (as bibliotecas vêm no pacote)
   "numpy>=2",
+  "cryptography>=42",  # cifra e assinatura das notificações push (Web Push)
 ]
 
 [project.optional-dependencies]

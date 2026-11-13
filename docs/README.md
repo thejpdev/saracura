@@ -9,6 +9,7 @@ Abra só o que a tarefa pede. **Atual** descreve o sistema como está; **histór
 | [seo.md](seo.md) | atual | indexação, buscadores e assistentes de IA, checklist de publicação |
 | [monitoramento.md](monitoramento.md) | atual | `/status`, `/api/status` e o monitor externo |
 | [cache.md](cache.md) | atual | cache das páginas públicas (Cloudflare e Next), consultas ao banco e o que vigiar |
+| [notificacoes.md](notificacoes.md) | atual | app instalável (PWA), tela offline e notificações push para moradores e equipes |
 | [riscos.md](riscos.md) | atual | o que pode derrubar o site, regra para consulta nova e o que fazer em cada aviso |
 | [hospedagem.md](hospedagem.md) | atual | publicar o site e o worker (Google Cloud Run, Cloudflare), custos e limites |
 | [produto/configurar-login.md](produto/configurar-login.md) | atual | configurar Supabase Auth e e-mail (Resend) |

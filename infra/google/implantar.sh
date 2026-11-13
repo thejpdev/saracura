@@ -98,6 +98,8 @@ worker() {
   segredo GEMINI_API_KEY nao "$(sa worker)"
   segredo CEMADEN_PED_TOKEN nao "$(sa worker)"
   segredo ANA_HIDROWEB_PASSWORD nao "$(sa worker)"
+  segredo VAPID_PUBLIC_KEY nao "$(sa worker)"   # notificações push (npm run vapid); sem elas o envio fica desligado
+  segredo VAPID_PRIVATE_KEY nao "$(sa worker)"
 
   echo "== Imagem do worker ($imagem)"
   gcloud builds submit "$RAIZ/apps/worker" --region "$REGION" --tag "$imagem"
@@ -142,6 +144,7 @@ site() {
   segredo CLOUDFLARE_AI_ACCOUNT_ID nao "$(sa site)"  # botão "Gerar resumo agora" da ocorrência
   segredo CLOUDFLARE_AI_TOKEN nao "$(sa site)"
   segredo GEMINI_API_KEY nao "$(sa site)"
+  segredo VAPID_PUBLIC_KEY nao "$(sa site)"  # o botão "Receber alertas" entrega a chave pública ao navegador
 
   # o build do site lê a URL e a chave pública do Supabase (as páginas pré-geradas consultam o banco)
   local numero
