@@ -5595,12 +5595,21 @@
   }
 }
 
-/* Cartão do município ao clicar no mapa do Brasil (home) */
-.sr-mapa-resumo {
-  display: grid;
-  justify-items: start;
-  gap: var(--sr-space-2);
+/* Balão do mapa do Brasil aberto pelo clique: botão para a página do município */
+.sr-popup-botao {
+  margin-top: var(--sr-space-2);
+  color: var(--sr-on-brand) !important;
 }
-.sr-mapa-resumo p {
-  margin: 0;
+.maplibregl-map .maplibregl-popup-close-button {
+  width: 28px;
+  height: 28px;
+  color: var(--sr-text-muted);
+  font-size: var(--sr-text-lg);
+}
+.maplibregl-map .maplibregl-popup-close-button:hover {
+  background: var(--sr-surface-2);
+  color: var(--sr-text);
+}
+.maplibregl-popup:has(.sr-popup-botao) .sr-popup {
+  padding-right: var(--sr-space-6);
 }
