@@ -66,8 +66,7 @@ export const NOVIDADES: Novidade[] = [
     itens: [
       "Cada dia mostra o ícone do tempo, a máxima e a mínima e frases como “Chuva forte, cerca de 45 mm”.",
       "O aviso aparece quando a chuva prevista para o dia passa de 40 mm ou a dos próximos 3 dias passa de 80 mm, as referências do nível de atenção.",
-      "Aparece em todos os municípios, com a previsão do INMET atualizada a cada 3 horas. Nos municípios acompanhados por algum cliente, também os milímetros do modelo do ECMWF (ECMWF Open Data, CC BY 4.0).",
-      "A previsão por período, com a rodada do modelo, continua na sala de situação do painel.",
+      "Previsão do INMET e milímetros do modelo do ECMWF (ECMWF Open Data, CC BY 4.0), nos municípios acompanhados por algum cliente. A previsão por período continua na sala de situação do painel.",
     ],
     areas: ["site"],
   },

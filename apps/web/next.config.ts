@@ -32,8 +32,6 @@ const nextConfig: NextConfig = {
     coleta: { stale: 300, revalidate: 300, expire: 6 * 3600 },
     // "Acontecendo agora" (home e /api/eventos, que a home consulta de tempos em tempos)
     aovivo: { stale: 30, revalidate: 60, expire: 600 },
-    // Previsão do INMET buscada na visita (municípios fora dos clientes): o INMET atualiza poucas vezes por dia
-    previsao: { stale: 1800, revalidate: 3 * 3600, expire: 24 * 3600 },
   },
   partialPrefetching: true,
   // fotos das ocorrências sobem por Server Action; já chegam reduzidas (~300 KB), o limite cobre a foto original

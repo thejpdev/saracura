@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { ForecastDays } from "@/components/forecast-days";
 import { RiverChart, RiverHeadline } from "@/components/river-chart";
 import { getForecast, getRiverLevels } from "@/lib/data";
-import { getInmetForecast } from "@/lib/inmet";
 import type { RiverStation } from "@/lib/types";
 
 /** Cartão "Nível dos rios": uma régua da ANA por estação do município, com o gráfico de 72 h. */
@@ -40,9 +39,7 @@ export async function RiverForecastSection({
   temSetores: boolean;
   rios?: boolean;
 }) {
-  const [rios, banco] = await Promise.all([comRios ? getRiverLevels(ibge) : [], getForecast(ibge)]);
-  // Município de cliente: previsão do banco, com os mm do ECMWF. Os outros: INMET na hora, em cache, sem banco.
-  const previsao = banco && banco.periodos.length > 0 ? banco : await getInmetForecast(ibge);
+  const [rios, previsao] = await Promise.all([comRios ? getRiverLevels(ibge) : [], getForecast(ibge)]);
   await connection(); // a previsão mostra só os períodos que ainda não passaram: depende da hora da visita
   return (
     <>
