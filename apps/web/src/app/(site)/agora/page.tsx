@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LiveFeed } from "@/components/live-feed";
+import { UfSelect } from "@/components/uf-select";
 import { getRecentEvents } from "@/lib/data";
 import { UF_NOME } from "@/lib/uf";
 import { pageMeta } from "@/lib/site";
@@ -46,18 +47,9 @@ async function Feed({ searchParams }: Pick<PageProps<"/agora">, "searchParams">)
     <section className="sr-card" aria-labelledby="lista">
       <div className="sr-row">
         <h2 id="lista">{uf ? UF_NOME[uf] : "Brasil inteiro"}</h2>
-        <nav aria-label="Filtrar por estado" className="sr-uf-filter">
-          <Link href="/agora" aria-current={uf ? undefined : "page"}>
-            Todos
-          </Link>
-          {Object.keys(UF_NOME).map((u) => (
-            <Link key={u} href={`/agora?uf=${u.toLowerCase()}`} aria-current={u === uf ? "page" : undefined}>
-              {u}
-            </Link>
-          ))}
-        </nav>
+        <UfSelect atual={uf} />
       </div>
-      <LiveFeed key={uf ?? "br"} initial={eventos} limit={100} uf={uf} />
+      <LiveFeed key={uf ?? "br"} initial={eventos} limit={100} uf={uf} filtros pagina={20} />
     </section>
   );
 }

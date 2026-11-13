@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/el-nino/[municipi
   if (!m) return { title: "El Niño" };
   return pageMeta({
     title: `${m.nome} (${m.uf}) em anos de El Niño`,
-    description: `Desastres registrados em ${m.nome} (${m.uf}) nos anos de El Niño forte desde 1991 (como 1997–98, 2015–16 e 2023–24) comparados com os outros anos, e o que o El Niño costuma trazer para a região.`,
+    description: `Desastres registrados em ${m.nome} (${m.uf}) nos anos de El Niño forte desde 1991 (como 1997–1998, 2015–2016 e 2023–2024) comparados com os outros anos, e o que o El Niño costuma trazer para a região.`,
     path: `/el-nino/${m.slug}`,
   });
 }

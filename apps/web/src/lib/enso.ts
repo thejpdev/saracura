@@ -15,7 +15,7 @@ export type Episodio = {
   fim: string;
   pico: number;
   intensidade: Intensidade;
-  /** "2015–16" */
+  /** "2015–2016" */
   rotulo: string;
 };
 
@@ -32,7 +32,7 @@ const ym = (ano: number, mes: number) => `${ano}-${String(mes).padStart(2, "0")}
 function rotulo(inicio: string, fim: string): string {
   const a = inicio.slice(0, 4);
   const b = fim.slice(0, 4);
-  return a === b ? a : `${a}–${b.slice(2)}`;
+  return a === b ? a : `${a}–${b}`;
 }
 
 /** Episódios de El Niño (sinal +1) ou La Niña (sinal -1) na série. */
@@ -111,8 +111,8 @@ export type Situacao = {
   periodo: string;
   trimestre: string;
   atualizado_em: string;
-  /** anomalia dos últimos 12 trimestres, do mais antigo ao mais novo */
-  recentes: { rotulo: string; anomalia: number }[];
+  /** anomalia dos últimos 12 trimestres, do mais antigo ao mais novo: mês do meio e o período por extenso */
+  recentes: { rotulo: string; periodo: string; anomalia: number }[];
 };
 
 /**
@@ -130,7 +130,11 @@ export function situacaoAtual(serie: EnsoRow[]): Situacao | null {
     periodo: `${TRI_NOME[u.mes - 1]} de ${u.ano}`,
     trimestre: TRI[u.mes - 1],
     atualizado_em: serie.reduce((m, r) => (r.atualizado_em > m ? r.atualizado_em : m), u.atualizado_em),
-    recentes: serie.slice(-12).map((r) => ({ rotulo: `${TRI[r.mes - 1]} ${String(r.ano).slice(2)}`, anomalia: r.anomalia })),
+    recentes: serie.slice(-12).map((r) => ({
+      rotulo: MESES[r.mes - 1],
+      periodo: `${TRI_NOME[r.mes - 1]} de ${r.ano}`,
+      anomalia: r.anomalia,
+    })),
   };
 }
 
@@ -178,7 +182,7 @@ export const IMPACTO_UF: Record<string, Impacto> = {
 export const IMPACTO_TEXTO: Record<Impacto, string> = {
   chuva:
     "No Sul, o El Niño costuma trazer chuva acima da média na primavera e no início do verão e de novo no outono e inverno do ano seguinte. É o padrão das cheias de 1983, 2015 e 2023 no Rio Grande do Sul e em Santa Catarina.",
-  seca: "No Norte e no norte do Nordeste, a chuva costuma ficar abaixo da média, principalmente na estação chuvosa (fevereiro a maio no semiárido). Rios baixos na Amazônia, falta de água e mais queimadas, como em 2015–16 e 2023–24.",
+  seca: "No Norte e no norte do Nordeste, a chuva costuma ficar abaixo da média, principalmente na estação chuvosa (fevereiro a maio no semiárido). Rios baixos na Amazônia, falta de água e mais queimadas, como em 2015–2016 e 2023–2024.",
   calor:
     "No Sudeste, no Centro-Oeste e no sul da Bahia o sinal na chuva é fraco e varia de um episódio para outro. O que se repete são temperaturas acima da média e ondas de calor.",
 };

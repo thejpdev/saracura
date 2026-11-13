@@ -6,7 +6,7 @@ import { num } from "@/lib/format";
 
 /**
  * "Temporada El Niño" no início do painel: fase de agora, o que a região costuma enfrentar e o que o município
- * registrou em 2015–16 e 2023–24, com a lista de preparação. Só leituras públicas em cache (ONI e Atlas).
+ * registrou em 2015–2016 e 2023–2024, com a lista de preparação. Só leituras públicas em cache (ONI e Atlas).
  */
 export async function EnsoSeasonCard({ ibge, nome, uf, slug }: { ibge: string; nome: string; uf: string; slug: string }) {
   const [serie, h] = await Promise.all([getEnso(), getDisasters(ibge)]);
@@ -37,8 +37,8 @@ export async function EnsoSeasonCard({ ibge, nome, uf, slug }: { ibge: string; n
       <p>
         {s ? (
           <>
-            Agora: <strong>{FASE_LABEL[s.fase]}{s.intensidade ? ` ${s.intensidade}` : ""}</strong> ({anomaliaTexto(s.anomalia)} no
-            trimestre de {s.periodo}).{" "}
+            Agora: <strong>{FASE_LABEL[s.fase]}{s.intensidade ? ` ${s.intensidade}` : ""}</strong> ({anomaliaTexto(s.anomalia)} na
+            média de {s.periodo}).{" "}
           </>
         ) : null}
         {impacto && (

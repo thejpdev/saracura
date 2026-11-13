@@ -5613,3 +5613,164 @@
 .maplibregl-popup:has(.sr-popup-botao) .sr-popup {
   padding-right: var(--sr-space-6);
 }
+
+/* Balão do setor no mapa: tipo e nível no topo, números grandes, chuva e o botão */
+.sr-popup-setor {
+  display: grid;
+  gap: var(--sr-space-3);
+  min-width: 220px;
+  padding-right: var(--sr-space-4);
+}
+.sr-popup-head {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.sr-popup-eyebrow {
+  color: var(--sr-text-muted);
+  font-size: var(--sr-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sr-popup-title {
+  margin-bottom: var(--sr-space-1);
+  font-size: var(--sr-text-lg);
+  line-height: 1.2;
+}
+.sr-popup-kpis,
+.sr-popup-chuva {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sr-space-2);
+}
+.sr-popup-kpi {
+  display: grid;
+  padding: var(--sr-space-2);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface-2);
+}
+.sr-popup-kpi-valor {
+  font-size: var(--sr-text-lg);
+  font-weight: 700;
+  font-variant-numeric: var(--sr-numeric);
+  line-height: 1.2;
+}
+.sr-popup-kpis .sr-popup-kpi-valor {
+  font-size: var(--sr-text-xl);
+}
+.sr-popup-kpi-rotulo {
+  color: var(--sr-text-muted);
+  font-size: var(--sr-text-xs);
+}
+.sr-popup-sem {
+  grid-column: 1 / -1;
+  color: var(--sr-text-muted);
+  font-size: var(--sr-text-sm);
+}
+.sr-popup-setor .sr-popup-botao {
+  justify-content: center;
+  margin-top: 0;
+}
+
+/* Acontecendo agora: escolha do estado, filtro por nível e um cartão por evento */
+.sr-uf-select {
+  display: flex;
+  align-items: center;
+  gap: var(--sr-space-2);
+  font-size: var(--sr-text-sm);
+  color: var(--sr-text-muted);
+}
+.sr-uf-select select {
+  min-height: 40px;
+  min-width: 220px;
+  padding: 0 var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface-2);
+  color: var(--sr-text);
+  font: inherit;
+}
+.sr-feed-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-2);
+  margin-top: var(--sr-space-3);
+}
+.sr-feed-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sr-space-2);
+  min-height: 36px;
+  padding: 0 var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+  font-size: var(--sr-text-sm);
+  cursor: pointer;
+}
+.sr-feed-filtro[aria-pressed="true"] {
+  border-color: var(--sr-brand-600);
+  background: var(--sr-brand-600);
+  color: var(--sr-on-brand);
+}
+.sr-feed-filtro.is-atencao[aria-pressed="true"] {
+  border-color: var(--sr-level-atencao-bg);
+  background: var(--sr-level-atencao-bg);
+  color: var(--sr-level-atencao-fg);
+}
+.sr-feed-filtro.is-alerta[aria-pressed="true"] {
+  border-color: var(--sr-level-alerta-bg);
+  background: var(--sr-level-alerta-bg);
+  color: var(--sr-level-alerta-fg);
+}
+.sr-feed-filtro.is-alerta_maximo[aria-pressed="true"] {
+  border-color: var(--sr-level-maximo-bg);
+  background: var(--sr-level-maximo-bg);
+  color: var(--sr-level-maximo-fg);
+}
+.sr-feed-filtro-n {
+  font-variant-numeric: var(--sr-numeric);
+  opacity: 0.75;
+}
+.sr-feed.is-cards {
+  gap: var(--sr-space-3);
+  margin-top: var(--sr-space-4);
+}
+.sr-feed.is-cards li {
+  gap: var(--sr-space-1);
+  padding: var(--sr-space-3) var(--sr-space-4);
+  border: 1px solid var(--sr-border);
+  border-left: 4px solid var(--sr-level-normal-bg);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface-2);
+}
+.sr-feed.is-cards li:last-child {
+  border-bottom: 1px solid var(--sr-border);
+}
+.sr-feed.is-cards li:has(.sr-level-atencao) {
+  border-left-color: var(--sr-level-atencao-bg);
+}
+.sr-feed.is-cards li:has(.sr-level-alerta) {
+  border-left-color: var(--sr-level-alerta-bg);
+}
+.sr-feed.is-cards li:has(.sr-level-alerta_maximo) {
+  border-left-color: var(--sr-level-maximo-bg);
+}
+.sr-feed.is-cards li.is-new {
+  margin: 0;
+  padding-inline: var(--sr-space-4);
+}
+.sr-feed.is-cards .sr-feed-title {
+  font-size: var(--sr-text-md);
+}
+.sr-feed-mais {
+  width: 100%;
+  margin-top: var(--sr-space-3);
+  border: 0;
+  color: var(--sr-brand-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

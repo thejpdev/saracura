@@ -39,7 +39,7 @@ export const NOVIDADES: Novidade[] = [
       "Medidor do índice ONI (Oceanic Niño Index) da NOAA, agência dos Estados Unidos para oceano e atmosfera (domínio público), com os últimos 12 trimestres. A NOAA publica uma vez por mês e o Saracura confere toda semana.",
       "Mapa por estado com o efeito mais comum segundo o CPTEC/INPE: mais chuva no Sul, menos chuva no Norte e no norte do Nordeste, mais calor no Sudeste e no Centro-Oeste.",
       "Busca “minha cidade em anos de El Niño”: registros de enchente, enxurrada, deslizamento, estiagem e seca do Atlas Digital de Desastres (Ministério da Integração) desde 1991, por ano, nos episódios fortes e fora deles.",
-      "No painel, o cartão “Temporada El Niño” compara o município com os episódios de 2015–16 e 2023–24 e traz a lista de preparação com atalhos para alertas, plano, abrigos, contatos e campanha.",
+      "No painel, o cartão “Temporada El Niño” compara o município com os episódios de 2015–2016 e 2023–2024 e traz a lista de preparação com atalhos para alertas, plano, abrigos, contatos e campanha.",
     ],
     areas: ["site", "painel", "dados"],
   },

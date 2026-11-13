@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Freshness } from "@/components/freshness";
 import { LevelBadge } from "@/components/level-badge";
+import type { AlertLevel } from "@saracura/core";
 import type { PublicEvent } from "@/lib/types";
 
 const REFRESH_MS = 60_000;
@@ -19,19 +20,33 @@ const TIPO_LABEL: Record<PublicEvent["tipo"], string> = {
 /**
  * "Acontecendo agora": começa com o que veio do servidor e busca de novo a cada minuto, sem recarregar a
  * página. Itens que chegam depois ganham o selo "novo". Com `fit`, mostra só os itens que cabem na altura do
- * cartão (sem barra de rolagem) e um link para o resto.
+ * cartão (sem barra de rolagem) e um link para o resto. Com `filtros` (página /agora), filtra por nível e mostra
+ * `pagina` itens por vez, com o botão "Mostrar mais".
  */
+const NIVEIS: { id: AlertLevel | "todos"; label: string }[] = [
+  { id: "todos", label: "Todos" },
+  { id: "alerta_maximo", label: "Alerta máximo" },
+  { id: "alerta", label: "Alerta" },
+  { id: "atencao", label: "Atenção" },
+  { id: "normal", label: "Normal" },
+];
 export function LiveFeed({
   initial,
   limit = 8,
   uf = null,
   fit = false,
+  filtros = false,
+  pagina = 20,
 }: {
   initial: PublicEvent[];
   limit?: number;
   uf?: string | null;
   fit?: boolean;
+  filtros?: boolean;
+  pagina?: number;
 }) {
+  const [nivel, setNivel] = useState<AlertLevel | "todos">("todos");
+  const [mostrar, setMostrar] = useState(pagina);
   const [events, setEvents] = useState(initial);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const [hidden, setHidden] = useState(0);
@@ -89,6 +104,10 @@ export function LiveFeed({
     };
   }, [limit, uf]);
 
+  const filtrados = filtros && nivel !== "todos" ? events.filter((e) => e.nivel === nivel) : events;
+  const visiveis = filtros ? filtrados.slice(0, mostrar) : filtrados;
+  const contagem = (id: AlertLevel | "todos") => (id === "todos" ? events.length : events.filter((e) => e.nivel === id).length);
+
   if (events.length === 0) {
     return (
       <p className="sr-muted sr-small">
@@ -100,8 +119,26 @@ export function LiveFeed({
 
   return (
     <>
-    <ol className={fit ? "sr-feed is-fit" : "sr-feed"} aria-live="polite" ref={list}>
-      {events.map((e) => (
+    {filtros && (
+      <div className="sr-feed-filtros" role="group" aria-label="Filtrar por nível">
+        {NIVEIS.filter((n) => n.id === "todos" || contagem(n.id) > 0).map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            className={`sr-feed-filtro${n.id !== "todos" ? ` is-${n.id}` : ""}`}
+            aria-pressed={nivel === n.id}
+            onClick={() => {
+              setNivel(n.id);
+              setMostrar(pagina);
+            }}
+          >
+            {n.label} <span className="sr-feed-filtro-n">{contagem(n.id)}</span>
+          </button>
+        ))}
+      </div>
+    )}
+    <ol className={`sr-feed${fit ? " is-fit" : ""}${filtros ? " is-cards" : ""}`} aria-live="polite" ref={list}>
+      {visiveis.map((e) => (
         <li key={e.id} className={fresh.has(e.id) ? "is-new" : undefined}>
           <div className="sr-feed-head">
             <LevelBadge level={e.nivel} />
@@ -127,6 +164,12 @@ export function LiveFeed({
         </li>
       ))}
     </ol>
+    {filtros && filtrados.length === 0 && <p className="sr-muted sr-small">Nenhum evento neste nível nas últimas 48 h.</p>}
+    {filtros && filtrados.length > visiveis.length && (
+      <button type="button" className="sr-feed-more sr-feed-mais" onClick={() => setMostrar((n) => n + pagina)}>
+        Mostrar mais {Math.min(pagina, filtrados.length - visiveis.length)} de {filtrados.length - visiveis.length}
+      </button>
+    )}
     {fit && hidden > 0 && (
       <Link href="/agora" className="sr-feed-more">
         Mais {hidden} {hidden === 1 ? "evento" : "eventos"} · Ver tudo

@@ -199,39 +199,54 @@ export function RiskMap({
         applyFilter(m, visibleIdsRef.current);
         applyFocus(m, data.features, focusIdRef.current);
 
-        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "280px" });
+        const popup = new maplibregl.Popup({ closeButton: true, maxWidth: "300px" });
         m.on("click", "areas-fill", (e) => {
           if (e.defaultPrevented) return;
           const f = e.features?.[0];
           if (!f) return;
           const p = f.properties as Record<string, string | number | null>;
-          const nivel = LEVEL_META[(p.nivel as keyof typeof LEVEL_META) ?? "normal"];
-          const el = document.createElement("div");
-          el.className = "sr-popup";
-          const rows: [string, string][] = [
-            ["Nível agora", `${nivel.shape} ${nivel.label}`],
-            ["Grau do setor", GRADE_LABEL[p.grau as keyof typeof GRADE_LABEL] ?? String(p.grau)],
-            ["Pessoas no setor", p.pessoas == null ? "—" : Number(p.pessoas).toLocaleString("pt-BR")],
-            ["Chuva 24 h", p.chuva_24h == null ? "sem estação a 10 km" : `${p.chuva_24h} mm`],
-            ["Chuva 72 h", p.chuva_72h == null ? "—" : `${p.chuva_72h} mm`],
-          ];
-          const title = document.createElement("strong");
-          title.textContent = String(p.tipologia ?? "Área de risco");
-          el.append(title);
-          const dl = document.createElement("dl");
-          for (const [k, v] of rows) {
-            const dt = document.createElement("dt");
-            dt.textContent = k;
-            const dd = document.createElement("dd");
-            dd.textContent = v;
-            dl.append(dt, dd);
+          const nivelId = (p.nivel as keyof typeof LEVEL_META) ?? "normal";
+          const nivel = LEVEL_META[nivelId] ?? LEVEL_META.normal;
+          const no = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, texto?: string) => {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (texto != null) n.textContent = texto;
+            return n;
+          };
+          const el = no("div", "sr-popup sr-popup-setor");
+          // cabeçalho: tipo do setor em destaque e o nível de agora com forma + palavra + cor
+          const head = no("div", "sr-popup-head");
+          head.append(no("span", "sr-popup-eyebrow", "Setor de risco"), no("strong", "sr-popup-title", String(p.tipologia ?? "Área de risco")));
+          const badge = no("span", `sr-badge sr-level-${nivelId}`);
+          badge.append(no("span", undefined, nivel.shape), document.createTextNode(` ${nivel.label}`));
+          head.append(badge);
+          el.append(head);
+          // números principais: pessoas e grau
+          const kpis = no("div", "sr-popup-kpis");
+          const kpi = (valor: string, rotulo: string) => {
+            const d = no("div", "sr-popup-kpi");
+            d.append(no("span", "sr-popup-kpi-valor", valor), no("span", "sr-popup-kpi-rotulo", rotulo));
+            return d;
+          };
+          kpis.append(
+            kpi(p.pessoas == null ? "—" : Number(p.pessoas).toLocaleString("pt-BR"), "pessoas no setor"),
+            kpi(GRADE_LABEL[p.grau as keyof typeof GRADE_LABEL] ?? String(p.grau ?? "—"), "grau de risco"),
+          );
+          el.append(kpis);
+          // chuva medida nas estações a até 10 km
+          const chuva = no("div", "sr-popup-chuva");
+          if (p.chuva_24h == null && p.chuva_72h == null) {
+            chuva.append(no("span", "sr-popup-sem", "Sem estação de chuva a até 10 km"));
+          } else {
+            chuva.append(
+              kpi(p.chuva_24h == null ? "—" : `${p.chuva_24h} mm`, "chuva em 24 h"),
+              kpi(p.chuva_72h == null ? "—" : `${p.chuva_72h} mm`, "chuva em 72 h"),
+            );
           }
-          el.append(dl);
+          el.append(chuva);
           if (linkToArea) {
-            const a = document.createElement("a");
-            a.href = `/setor/${p.id}`;
-            a.className = "sr-popup-link";
-            a.textContent = "Ver setor →";
+            const a = no("a", "sr-button sr-button-sm sr-popup-botao", "Ver setor");
+            a.setAttribute("href", `/setor/${p.id}`);
             el.append(a);
           }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);

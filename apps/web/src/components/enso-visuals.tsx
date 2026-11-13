@@ -63,7 +63,7 @@ export function EnsoRecentes({ s }: { s: Situacao }) {
   return (
     <ol className="sr-enso-bars" aria-label="Índice nos últimos 12 trimestres">
       {s.recentes.map((r) => (
-        <li key={r.rotulo} title={`${r.rotulo}: ${fmt(r.anomalia)}`}>
+        <li key={r.periodo} title={`${r.periodo}: ${fmt(r.anomalia)}`}>
           <span className="sr-enso-bar-area">
             <span
               className={`sr-enso-bar ${r.anomalia >= 0.5 ? "is-nino" : r.anomalia <= -0.5 ? "is-nina" : "is-neutro"}`}
@@ -73,7 +73,7 @@ export function EnsoRecentes({ s }: { s: Situacao }) {
               }}
             />
           </span>
-          <span className="sr-enso-bar-label">{r.rotulo.split(" ")[0]}</span>
+          <span className="sr-enso-bar-label">{r.rotulo}</span>
         </li>
       ))}
     </ol>

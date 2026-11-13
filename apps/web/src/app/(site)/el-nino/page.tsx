@@ -52,7 +52,7 @@ async function Indice() {
             <EnsoGauge s={s} />
             <div>
               <p>
-                No trimestre de <strong>{s.periodo}</strong> a água do Pacífico ficou <strong>{anomaliaTexto(s.anomalia)}</strong>{" "}
+                Na média de <strong>{s.periodo}</strong> a água do Pacífico ficou <strong>{anomaliaTexto(s.anomalia)}</strong>{" "}
                 em relação à média.{" "}
                 {s.fase === "neutro"
                   ? "Está na faixa neutra: nem El Niño, nem La Niña."
@@ -60,8 +60,12 @@ async function Indice() {
               </p>
               <EnsoRecentes s={s} />
               <p className="sr-small sr-muted">
+                Os últimos 12 meses. Cada barra é a média de 3 meses e leva o nome do mês do meio: “out” é a média de
+                setembro a novembro. Barra para cima, água mais quente que o normal; para baixo, mais fria.
+              </p>
+              <p className="sr-small sr-muted">
                 A NOAA só confirma um episódio depois de 5 trimestres seguidos além de 0,5 °C. Para comparar: o pico de
-                2015–16 foi +2,6 °C e o de 2023–24, +2,0 °C.
+                2015–2016 foi +2,6 °C e o de 2023–2024, +2,0 °C.
               </p>
             </div>
           </div>
@@ -87,7 +91,7 @@ async function Indice() {
         <h2 id="episodios">Episódios desde 1982</h2>
         <p className="sr-muted">
           Cada barra é um El Niño. Quanto mais longa, mais a água do Pacífico esquentou e maior costuma ser o efeito no
-          Brasil. Os de 1982–83, 1997–98, 2014–16 e 2023–24 foram os mais fortes: são os anos das grandes cheias no Sul
+          Brasil. Os de 1982–1983, 1997–1998, 2014–2016 e 2023–2024 foram os mais fortes: são os anos das grandes cheias no Sul
           e das secas na Amazônia.
         </p>
         <EnsoLinhaDoTempo eps={eps.toReversed()} />
