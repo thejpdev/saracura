@@ -145,7 +145,8 @@ export function NotificacoesAparelho({ org, aparelhos }: { org: string; aparelho
         body: "É assim que os avisos do painel aparecem neste aparelho. Toque para abrir o painel.",
         icon: "/icone-192.png",
         badge: "/badge-96.png",
-        tag: "teste",
+        // tag nova a cada toque: com a mesma tag, o Windows e o Android trocam a anterior em silêncio e nada aparece
+        tag: `teste-${Date.now()}`,
         data: { url: "/painel/notificacoes" },
       });
     } catch {
