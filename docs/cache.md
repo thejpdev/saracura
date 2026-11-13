@@ -47,7 +47,6 @@ Cloudflare → *Caching* → *Configuration* → *Purge Everything*.
 | `/setor/[id]` | `getRiskArea` → `risk_area_detail`; `getRainHistory` → `rain_history`; `getAreaPlaces` → `area_places` | coleta; hours (locais) | chuva 200 ms, locais 113 ms |
 | `/[municipio]/kit` | `getMunicipality`; `getSnapshot`; `getDisasters`; `getKitShelters` → `kit_shelters` (tag `kit:<ibge>`, renovada quando a equipe publica abrigos) | days; coleta; hours; coleta | |
 | `/el-nino`, `/el-nino/[municipio]` | `getEnso` → tabela `enso_oni` (~900 linhas); `getMunicipality`; `getDisasters`. A comparação com os anos de El Niño é cálculo no servidor sobre esses dados | days; hours | |
-| `/embed/previsao/[municipio]` (iframe no site da prefeitura) | `getMunicipality`; `getForecast`; `getSnapshot` (as mesmas da página do município) | days; coleta | |
 | `/estado/[uf]` | `getUfOverview` → `uf_overview` | coleta | < 90 ms |
 | `/agora`, `/api/eventos` | `getRecentEvents` → `recent_events` | aovivo | < 90 ms |
 | `/fontes` | `getSourcesStatus` → `sources_status`; `getSourceRuns24h` → `sources_runs_24h` | coleta | < 90 ms |

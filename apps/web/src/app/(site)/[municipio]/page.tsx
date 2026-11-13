@@ -166,7 +166,7 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
 
       <RainSection alvo={{ ibge: m.ibge_code }} periodo={chuva} href={`/${m.slug}`} nome={m.nome} />
 
-      <RiverForecastSection ibge={m.ibge_code} temSetores={s.areas.total > 0} embed={m.slug} />
+      <RiverForecastSection ibge={m.ibge_code} temSetores={s.areas.total > 0} />
 
       {s.areas.total === 0 ? (
         <section className="sr-callout" aria-labelledby="sem-setor">

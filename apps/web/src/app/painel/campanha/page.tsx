@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { CampaignPoster } from "@/components/campaign-poster";
 import { MunicipioSwitch } from "@/components/municipio-switch";
-import { EmbedCode } from "@/components/river-section";
 import { getDisasters, getSnapshot } from "@/lib/data";
 import { num } from "@/lib/format";
 import { kitPath, riscosDoMunicipio } from "@/lib/kit";
@@ -135,13 +134,6 @@ async function Campanha({ searchParams }: Pick<PageProps<"/painel/campanha">, "s
         />
       </section>
 
-      <section className="sr-card sr-no-print" aria-labelledby="site">
-        <h2 id="site">3. No site da prefeitura</h2>
-        <p className="sr-small">
-          Link do kit para redes sociais e WhatsApp: <code>{url}</code>
-        </p>
-        <EmbedCode slug={atual.slug} aberto />
-      </section>
     </>
   );
 }

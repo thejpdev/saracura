@@ -67,7 +67,6 @@ export const NOVIDADES: Novidade[] = [
       "Cada dia mostra o ícone do tempo, a máxima e a mínima e frases como “Chuva forte, cerca de 45 mm”.",
       "O aviso aparece quando a chuva prevista para o dia passa de 40 mm ou a dos próximos 3 dias passa de 80 mm, as referências do nível de atenção.",
       "Previsão do INMET e milímetros do modelo do ECMWF (ECMWF Open Data, CC BY 4.0), nos municípios acompanhados por algum cliente. A previsão por período continua na sala de situação do painel.",
-      "A prefeitura pode colocar a previsão no próprio site com um código de incorporação, na página do município e em “Material de campanha”.",
     ],
     areas: ["site"],
   },

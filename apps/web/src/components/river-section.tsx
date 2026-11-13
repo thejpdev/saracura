@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { ForecastDays } from "@/components/forecast-days";
 import { RiverChart, RiverHeadline } from "@/components/river-chart";
 import { getForecast, getRiverLevels } from "@/lib/data";
-import { absUrl } from "@/lib/site";
 import type { RiverStation } from "@/lib/types";
 
 /** Cartão "Nível dos rios": uma régua da ANA por estação do município, com o gráfico de 72 h. */
@@ -34,13 +33,10 @@ export function RiverCards({ estacoes, nota }: { estacoes: RiverStation[]; nota?
 export async function RiverForecastSection({
   ibge,
   temSetores,
-  embed,
   rios: comRios = true,
 }: {
   ibge: string;
   temSetores: boolean;
-  /** endereço da página pública do município: mostra o código para incorporar a previsão em outro site */
-  embed?: string;
   rios?: boolean;
 }) {
   const [rios, previsao] = await Promise.all([comRios ? getRiverLevels(ibge) : [], getForecast(ibge)]);
@@ -51,7 +47,6 @@ export async function RiverForecastSection({
         <section className="sr-card" id="previsao" aria-labelledby="previsao-titulo">
           <h2 id="previsao-titulo">Hoje e próximos dias</h2>
           <ForecastDays forecast={previsao} temSetores={temSetores} />
-          {embed && <EmbedCode slug={embed} />}
         </section>
       )}
       <RiverCards estacoes={rios} />
@@ -59,16 +54,3 @@ export async function RiverForecastSection({
   );
 }
 
-/** Código para colocar a previsão no site da prefeitura (um iframe da página /embed/previsao/<município>). */
-export function EmbedCode({ slug, aberto = false }: { slug: string; aberto?: boolean }) {
-  const codigo = `<iframe src="${absUrl(`/embed/previsao/${slug}`)}" title="Previsão do tempo" width="100%" height="330" style="border:0" loading="lazy"></iframe>`;
-  return (
-    <details className="sr-embed" open={aberto}>
-      <summary className="sr-small">Colocar a previsão do tempo no site da prefeitura</summary>
-      <p className="sr-small sr-muted">
-        Copie o código abaixo e cole no site. A previsão se atualiza sozinha e mostra o link para esta página.
-      </p>
-      <textarea readOnly rows={3} className="sr-embed-code" value={codigo} aria-label="Código para incorporar" />
-    </details>
-  );
-}
