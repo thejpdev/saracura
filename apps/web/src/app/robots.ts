@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { absUrl } from "@/lib/site";
 
 /** Área logada, login e rotas internas: fora de qualquer índice. As páginas de login também levam noindex. */
-const PRIVADO = ["/painel", "/auth/", "/api/"];
+const PRIVADO = ["/painel", "/auth/", "/api/", "/offline"];
 
 /**
  * Robôs de busca e de assistentes de IA, citados um a um para deixar explícito que são bem-vindos nas

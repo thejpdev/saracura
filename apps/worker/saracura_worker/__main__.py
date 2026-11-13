@@ -9,6 +9,8 @@
   saracura-worker cargas                  arquivos grandes que venceram: ECMWF, locais, Atlas (Cloud Run Job a cada hora)
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
+  saracura-worker push                    envia agora as notificações no celular e no computador (o ciclo já faz isso)
+  saracura-worker push-teste              notificação de teste para quem ativou na última hora (conferir as chaves)
   saracura-worker resumo-ia               escreve agora os resumos por IA que faltam nas ocorrências abertas
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
   saracura-worker desastres               recarrega agora o histórico de desastres (Atlas Digital, MIDR)
@@ -16,7 +18,7 @@
 
 Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
 Resumo das ocorrências por IA: CLOUDFLARE_AI_ACCOUNT_ID e CLOUDFLARE_AI_TOKEN, ou GEMINI_API_KEY
-(e, se quiser, SARACURA_IA_MODELO).
+(e, se quiser, SARACURA_IA_MODELO). Notificações no aparelho (push): VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY.
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import ana, catalog, chuva_prevista, desastres, enso, locais, notify, previsao, resumo_ia, sink
+from . import ana, catalog, chuva_prevista, desastres, enso, locais, notify, previsao, push, resumo_ia, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -93,6 +95,11 @@ def _coleta(conn: psycopg.Connection) -> None:
         conn.rollback()
     notify.send_pending(conn)
     try:
+        push.enviar(conn)
+    except Exception:  # a notificação no aparelho nunca para a coleta nem os e-mails
+        push.log.exception("notificações push falharam")
+        conn.rollback()
+    try:
         resumo_ia.gerar_pendentes(conn)
     except Exception:  # o resumo por IA nunca para a coleta nem os e-mails
         resumo_ia.log.exception("resumo das ocorrências falhou")
@@ -138,6 +145,8 @@ def main() -> None:
     sub.add_parser("refresh")
     sub.add_parser("notify")
     sub.add_parser("resumo-ia")
+    sub.add_parser("push", help="envia agora as notificações push pendentes")
+    sub.add_parser("push-teste", help="notificação de teste para os aparelhos que ativaram na última hora")
     p_run = sub.add_parser("run")
     p_run.add_argument("--source", required=True)
     p_prev = sub.add_parser("preview")
@@ -177,6 +186,16 @@ def main() -> None:
     elif args.cmd == "notify":
         with _connect() as conn:
             print("e-mails enviados:", notify.send_pending(conn))
+    elif args.cmd == "push":
+        with _connect() as conn:
+            if push.config() is None:
+                print("sem VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY: as notificações push estão desligadas")
+            print(json.dumps(push.enviar(conn), ensure_ascii=False))
+    elif args.cmd == "push-teste":
+        with _connect() as conn:
+            if push.config() is None:
+                sys.exit("defina VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY no .env (npm run vapid)")
+            print("notificações de teste entregues:", push.enviar_teste(conn))
     elif args.cmd == "resumo-ia":
         with _connect() as conn:
             if not resumo_ia.configurado():

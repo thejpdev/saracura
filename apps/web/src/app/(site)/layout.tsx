@@ -1,4 +1,5 @@
 import { JsonLd } from "@/components/json-ld";
+import { InstalarApp } from "@/components/pwa";
 import { SiteHeader } from "@/components/site-header";
 import { SITE_DESCRIPTION, SITE_NAME, absUrl } from "@/lib/site";
 
@@ -37,6 +38,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <JsonLd data={SITE_LD} />
       <SiteHeader />
       {children}
+      <InstalarApp />
     </>
   );
 }

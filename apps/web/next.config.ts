@@ -43,10 +43,20 @@ const nextConfig: NextConfig = {
   // reforço do robots.txt: área logada, login e rotas internas nunca entram em índice de busca ou de IA
   async headers() {
     const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
-    return ["/painel/:path*", "/painel", "/entrar/:path*", "/entrar", "/auth/:path*", "/api/:path*"].map((source) => ({
-      source,
-      headers: noindex,
-    }));
+    return [
+      ...["/painel/:path*", "/painel", "/entrar/:path*", "/entrar", "/auth/:path*", "/api/:path*", "/offline"].map(
+        (source) => ({ source, headers: noindex }),
+      ),
+      // service worker: o navegador confere a versão nova a cada visita (nunca de um cache) e ele só roda código daqui
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
   },
 };
 

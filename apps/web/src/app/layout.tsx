@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
+import { PwaRegistro } from "@/components/pwa";
 import { Toaster } from "@/components/toast";
 import "./globals.css";
 import "./painel.css";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Script>
         {children}
         <Toaster />
+        <PwaRegistro />
       </body>
     </html>
   );

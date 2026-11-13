@@ -1223,3 +1223,118 @@ do $$ begin
 end $$;
 reset role;
 delete from exposed_assets where id = '00000000-0000-0000-0000-0000000000e8';
+
+-- ---------------------------------------------------------------------------
+-- Migration 39: notificações push (cidadão e equipe)
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  ep  text := 'https://fcm.googleapis.com/fcm/send/teste-aparelho-1';
+  k   text := 'B' || repeat('A', 86);
+  a   text := repeat('a', 22);
+  n   int;
+  v   jsonb;
+  r   record;
+  id1 uuid;
+  lk  text;
+begin
+  -- cidadão (papel anônimo)
+  set local role anon;
+  if push_inscrever(ep, k, a, '3303906') <> 1 then raise exception 'push: inscrição'; end if;
+  perform push_inscrever(ep, k, a, '3303906');  -- de novo: não duplica
+  begin
+    perform push_inscrever('https://exemplo.com/coleta', k, a, '3303906');
+    raise exception 'push: aceitou endpoint fora dos serviços de push';
+  exception when raise_exception then
+    if sqlerrm not like '%não reconhece%' then raise; end if;
+  end;
+  begin
+    perform push_inscrever(ep, 'curta', a, '3303906');
+    raise exception 'push: aceitou chave inválida';
+  exception when raise_exception then
+    if sqlerrm not like '%incompleta%' then raise; end if;
+  end;
+  -- anônimo não lê as inscrições nem chama as funções do worker
+  if exists (select 1 from push_cidadao) then raise exception 'push: anon leu push_cidadao'; end if;
+  begin
+    perform private.push_cidadao_pendentes();
+    raise exception 'push: anon chamou a função do worker';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  if (select count(*) from push_cidadao where endpoint = ep) <> 1 then raise exception 'push: duplicou'; end if;
+
+  -- 1ª rodada só grava o nível; depois, subida para alerta máximo avisa uma vez
+  delete from private.push_estado;
+  if exists (select 1 from private.push_cidadao_pendentes()) then raise exception 'push: avisou na 1ª rodada'; end if;
+  update private.push_estado set nivel = 'normal', avisado = null where ibge_code = '3303906';
+  insert into external_alerts (provedor, codigo_externo, evento, severidade, inicio, fim, ibge_codes)
+  values ('inmet', 'push-39', 'Tempestade', 'alerta_maximo', now() - interval '1 hour', now() + interval '1 hour', '{3303906}');
+  select * into r from private.push_cidadao_pendentes();
+  if r.ibge_code is distinct from '3303906' or r.nivel <> 'alerta_maximo' or r.antes <> 'normal' or r.slug <> 'petropolis-rj' then
+    raise exception 'push: pendente inesperado %', r;
+  end if;
+  -- o mesmo nível não repete, mesmo depois de cair e subir de novo em menos de 6 h
+  if exists (select 1 from private.push_cidadao_pendentes()) then raise exception 'push: repetiu'; end if;
+  update private.push_estado set nivel = 'atencao' where ibge_code = '3303906';
+  if exists (select 1 from private.push_cidadao_pendentes()) then raise exception 'push: repetiu em 6 h'; end if;
+  delete from external_alerts where codigo_externo = 'push-39';
+
+  -- equipe: só membro ativa; cada um vê só os próprios aparelhos
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', true);
+  set local role authenticated;
+  begin
+    perform push_equipe_salvar('00000000-0000-0000-0000-00000000d001', ep, k, a, 'Chrome', '{nivel}', 'alerta');
+    raise exception 'push: não membro ativou';
+  exception when raise_exception then
+    if sqlerrm not like 'Você não faz parte%' then raise; end if;
+  end;
+  if org_push_inscritos('00000000-0000-0000-0000-00000000d001') is not null then raise exception 'push: inscritos vazou'; end if;
+  reset role;
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', true);
+  set local role authenticated;
+  id1 := push_equipe_salvar('00000000-0000-0000-0000-00000000d001', ep, k, a, 'Chrome no Android',
+                            '{nivel,ocorrencia,nivel}', 'alerta');
+  begin
+    perform push_equipe_salvar('00000000-0000-0000-0000-00000000d001', ep, k, a, 'x', '{sms}', 'alerta');
+    raise exception 'push: aceitou tipo desconhecido';
+  exception when raise_exception then
+    if sqlerrm not like 'Tipo de aviso%' then raise; end if;
+  end;
+  v := push_equipe_minhas('00000000-0000-0000-0000-00000000d001');
+  if jsonb_array_length(v) <> 1 or v->0 ? 'endpoint' or v->0->'tipos' <> '["nivel", "ocorrencia"]'
+     or v->0->>'chave' <> encode(sha256(convert_to(ep, 'UTF8')), 'hex') then
+    raise exception 'push: minhas %', v;
+  end if;
+  v := org_push_inscritos('00000000-0000-0000-0000-00000000d001');
+  if (v->0->>'inscritos')::int <> 1 then raise exception 'push: inscritos %', v; end if;
+  reset role;
+
+  -- eventos do painel: 1ª rodada marca o cursor; depois sai só o que a pessoa escolheu
+  delete from private.push_cursor;
+  perform private.push_equipe_pendentes();
+  insert into org_events (org_id, ibge_code, tipo, nivel, nivel_anterior, titulo) values
+    ('00000000-0000-0000-0000-00000000d001', '3303906', 'nivel_subiu', 'alerta', 'atencao', 'Petrópolis subiu para alerta'),
+    ('00000000-0000-0000-0000-00000000d001', '3303906', 'nivel_subiu', 'atencao', 'normal', 'Petrópolis subiu para atenção'),
+    ('00000000-0000-0000-0000-00000000d001', '3303906', 'nivel_desceu', 'normal', 'alerta', 'Petrópolis voltou ao normal');
+  select count(*), max(link) into n, lk from private.push_equipe_pendentes();
+  if n <> 1 or lk <> '/painel/sala?m=petropolis-rj' then
+    raise exception 'push: equipe recebeu % eventos (esperado 1), link %', n, lk;
+  end if;
+  if exists (select 1 from private.push_equipe_pendentes()) then raise exception 'push: equipe repetiu'; end if;
+
+  -- cancelar
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', true);
+  set local role authenticated;
+  if push_equipe_remover('00000000-0000-0000-0000-00000000d001', id1) <> 1 then raise exception 'push: remover'; end if;
+  reset role;
+  set local role anon;
+  if push_cancelar(ep) <> 1 then raise exception 'push: cancelar'; end if;
+  reset role;
+  if exists (select 1 from push_cidadao where endpoint = ep) or exists (select 1 from push_equipe where endpoint = ep) then
+    raise exception 'push: cancelamento não apagou';
+  end if;
+  v := private.aplicar_retencao();
+  if not v ? 'push' then raise exception 'push: retenção %', v; end if;
+  raise notice 'push: ok';
+end $$;

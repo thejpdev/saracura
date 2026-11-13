@@ -13,6 +13,7 @@ import { LevelBadge } from "@/components/level-badge";
 import { LevelLegend } from "@/components/level-legend";
 import { NotConfigured } from "@/components/not-configured";
 import { RainSection } from "@/components/rain-section";
+import { ReceberAlertas } from "@/components/receber-alertas";
 import { RiskTypeBars } from "@/components/risk-type-bars";
 import { RiverForecastSection } from "@/components/river-section";
 import { SourceList } from "@/components/source-list";
@@ -105,8 +106,9 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
           </p>
         </div>
         <div className="sr-actions">
+          <ReceberAlertas ibge={m.ibge_code} nome={m.nome} />
           {setores > 0 && (
-            <a href="#mapa" className="sr-button">
+            <a href="#mapa" className="sr-button sr-button-ghost">
               Ver no mapa
             </a>
           )}

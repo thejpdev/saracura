@@ -8,7 +8,8 @@
     "build": "npm run build -w web",
     "lint": "npm run lint -w web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "vapid": "node scripts/vapid.mjs"
   },
   "workspaces": [
     "apps/web",

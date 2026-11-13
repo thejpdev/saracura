@@ -31,6 +31,21 @@ export const AREA: Record<Area, string> = {
 export const NOVIDADES: Novidade[] = [
   {
     data: "2026-11-13",
+    id: "alertas-no-aparelho",
+    titulo: "Alertas no celular e app instalável",
+    resumo:
+      "O Saracura pode ser instalado como app no celular e no computador e envia notificações no aparelho: para moradores, quando o município entra em alerta; para a equipe do painel, com os avisos que cada pessoa escolhe.",
+    itens: [
+      "Botão “Receber alertas” na página de cada município: avisa quando a cidade entra em alerta ou alerta máximo, no máximo uma vez por nível a cada 6 horas, sem cadastro e sem pedir nome ou contato. Tocar de novo cancela.",
+      "No painel, a tela “Notificações no aparelho” deixa cada pessoa escolher, em cada aparelho, os avisos que recebe (mudança de nível do município, rio acima da cota, ocorrência aberta e volta ao normal) e o nível mínimo, desativar ou remover aparelhos.",
+      "O painel mostra quantos aparelhos de moradores seguem os alertas de cada município da equipe.",
+      "Instalação pelo Chrome, Edge e Android; no iPhone, pelo botão Compartilhar e “Adicionar à Tela de Início” (as notificações no iPhone exigem o app instalado, iOS 16.4 ou mais novo).",
+      "Sem internet, o app mostra a tela “sem conexão” com os telefones de emergência e os Kits 72 horas já abertos no aparelho. Chuva, avisos e níveis nunca aparecem de memória: vêm sempre da rede.",
+    ],
+    areas: ["site", "painel"],
+  },
+  {
+    data: "2026-11-13",
     id: "el-nino",
     titulo: "El Niño: intensidade agora e histórico da cidade",
     resumo:

@@ -666,3 +666,17 @@ export type OrgKit = {
 };
 /** Uma linha do índice ONI: mês central do trimestre e anomalia em °C */
 export type EnsoRow = { ano: number; mes: number; anomalia: number; atualizado_em: string };
+
+/** Aparelho da pessoa com notificações do painel (push_equipe_minhas, migration 39). `chave`: SHA-256 do endereço. */
+export type AparelhoPush = {
+  id: string;
+  aparelho: string | null;
+  tipos: string[];
+  nivel_min: "atencao" | "alerta" | "alerta_maximo";
+  criado_em: string;
+  enviado_em: string | null;
+  chave: string;
+};
+
+/** Moradores que seguem os alertas de cada município do cliente (org_push_inscritos, migration 39). */
+export type InscritosMunicipio = { ibge: string; nome: string; uf: string; slug: string; inscritos: number };
