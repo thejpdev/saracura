@@ -110,6 +110,9 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
               Ver no mapa
             </a>
           )}
+          <Link href={`/${m.slug}/kit`} className="sr-button sr-button-ghost">
+            Kit 72 horas
+          </Link>
           <CopyLink />
         </div>
       </header>
@@ -160,7 +163,7 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
 
       <RainSection alvo={{ ibge: m.ibge_code }} periodo={chuva} href={`/${m.slug}`} nome={m.nome} />
 
-      <RiverForecastSection ibge={m.ibge_code} />
+      <RiverForecastSection ibge={m.ibge_code} temSetores={s.areas.total > 0} embed={m.slug} />
 
       {s.areas.total === 0 ? (
         <section className="sr-callout" aria-labelledby="sem-setor">

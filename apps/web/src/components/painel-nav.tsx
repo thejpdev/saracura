@@ -15,6 +15,7 @@ const ICON = {
   contatos: "M4 5.5h16v11H8.5L4 20V5.5zM8 10h8M8 13h5",
   equipe:
     "M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M16 11.2a2.8 2.8 0 1 0-.9-5.5M17.5 14.6c1.7.6 2.8 2.3 3 4.9",
+  campanha: "M4 10v4h3l7 4V6L7 10H4zM17.5 9a4 4 0 0 1 0 6M7 14l1 5h2.5l-1-4.2",
   site: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   recolher: "M15 6l-6 6 6 6",
 } as const;
@@ -34,6 +35,7 @@ const GROUPS = [
       { href: "/painel/alertas", label: "Alertas", icon: "alertas" },
       { href: "/painel/plano", label: "Plano de contingência", icon: "plano" },
       { href: "/painel/locais", label: "Locais e abrigos", icon: "locais" },
+      { href: "/painel/campanha", label: "Material de campanha", icon: "campanha" },
       { href: "/painel/contatos", label: "Quem recebe os avisos", icon: "contatos" },
       { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
     ],

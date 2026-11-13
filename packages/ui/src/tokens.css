@@ -31,6 +31,21 @@
   /* Informação que não é risco: estações de rio no mapa e na sala */
   --sr-info: #1f6feb;
 
+  /* El Niño e La Niña (página /el-nino e cartão do painel). Clima, não nível de risco: nem âmbar, nem laranja,
+     nem vermelho. Branco sobre as três cores cheias passa de 4,5:1. */
+  --sr-enso-nino: #8e3b8f;
+  --sr-enso-nina: #2a5db0;
+  --sr-enso-chuva: #2a5db0;
+  --sr-enso-seca: #7f5f33;
+  --sr-enso-calor: #8e3b8f;
+  --sr-enso-fg: #ffffff;
+
+  /* Papel: cartaz do Kit 72 horas, igual nos dois temas (sai na impressora) */
+  --sr-paper: #ffffff;
+  --sr-paper-ink: #171a14;
+  --sr-paper-muted: #4a5245;
+  --sr-paper-tint: #d7efec;
+
   /* Painel escuro fixo (o mesmo nos dois temas): destaque da página Para empresas */
   --sr-deep: #0e1611;
   --sr-deep-2: #16231a;

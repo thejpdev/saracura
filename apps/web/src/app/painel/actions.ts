@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { ORG_COOKIE, adminClient, getMyOrgs, requireUser, siteUrl, userClient } from "@/lib/auth";
 import { friendlyError } from "@/lib/painel";
@@ -455,4 +455,28 @@ export async function apagarFoto(form: FormData) {
     if (rm.error) console.error("apagar foto:", rm.error.message);
   }
   revalidatePath(`/painel/ocorrencias/${incidente}`);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Escolhe os abrigos do município que aparecem no Kit 72 horas público (e no cartaz). */
+export async function publicarAbrigosKit(_: ActionState, form: FormData): Promise<ActionState> {
+  const org = String(form.get("org") ?? "");
+  const ibge = String(form.get("ibge") ?? "");
+  if (!UUID.test(org) || !/^\d{7}$/.test(ibge)) return { erro: "Escolha o município de novo." };
+  const ids = form
+    .getAll("abrigo")
+    .map(String)
+    .filter((id) => UUID.test(id))
+    .slice(0, 200);
+  const { error } = await call("set_kit_shelters", { p_org: org, p_ibge: ibge, p_ids: ids }, "/painel/campanha");
+  if (error) return { erro: friendlyError(error) };
+  // a página pública do kit lê os abrigos com cache: a próxima visita já busca a lista nova
+  updateTag(`kit:${ibge}`);
+  revalidatePath("/painel/campanha");
+  return {
+    aviso: ids.length
+      ? `${ids.length === 1 ? "1 abrigo publicado" : `${ids.length} abrigos publicados`} no Kit 72 horas.`
+      : "Nenhum abrigo no Kit 72 horas.",
+  };
 }

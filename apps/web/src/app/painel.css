@@ -4942,3 +4942,602 @@
     overflow: visible;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Previsão "Hoje e próximos dias" (página do município, setor e versão para incorporar)
+ * ------------------------------------------------------------------------- */
+.sr-days {
+  display: grid;
+  gap: var(--sr-space-3);
+}
+.sr-days-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sr-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-day {
+  display: grid;
+  align-content: start;
+  gap: var(--sr-space-1);
+  padding: var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface-2);
+}
+.sr-day-when {
+  font-weight: 600;
+}
+.sr-day-icon .sr-wx {
+  width: 40px;
+  height: 40px;
+}
+.sr-day-temp {
+  font-size: var(--sr-text-lg);
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-day-rain {
+  font-weight: 500;
+}
+.sr-day-risk,
+.sr-days-alerta {
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border-radius: var(--sr-radius);
+  background: var(--sr-level-atencao-bg);
+  color: var(--sr-level-atencao-fg);
+  font-size: var(--sr-text-sm);
+  font-weight: 500;
+}
+.sr-days-alerta {
+  margin: 0;
+}
+.sr-days.is-compacto .sr-days-list {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--sr-space-2);
+}
+.sr-days.is-compacto .sr-day {
+  padding: var(--sr-space-2);
+}
+.sr-embed summary {
+  cursor: pointer;
+  color: var(--sr-brand-ink);
+}
+.sr-embed-code {
+  width: 100%;
+  margin-top: var(--sr-space-2);
+  padding: var(--sr-space-2);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface-2);
+  color: var(--sr-text);
+  font-family: var(--sr-font-mono);
+  font-size: var(--sr-text-xs);
+  resize: vertical;
+}
+.sr-embed-page {
+  display: grid;
+  gap: var(--sr-space-2);
+  padding: var(--sr-space-3);
+}
+.sr-embed-page p {
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Kit 72 horas (página pública) e material de campanha (painel)
+ * ------------------------------------------------------------------------- */
+.sr-kit-riscos,
+.sr-kit-abrigos {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-kit-abrigos li {
+  padding: var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+}
+.sr-kit-list {
+  display: grid;
+  gap: var(--sr-space-4);
+}
+.sr-kit-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sr-space-2) var(--sr-space-3);
+  margin: 0;
+}
+.sr-kit-bar {
+  flex: 1 1 160px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sr-surface-2);
+  overflow: hidden;
+}
+.sr-kit-bar span {
+  display: block;
+  height: 100%;
+  background: var(--sr-brand-600);
+  transition: width 0.2s ease;
+}
+.sr-kit-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sr-kit-group legend {
+  margin-bottom: var(--sr-space-2);
+  font-weight: 600;
+}
+.sr-kit-group ul {
+  display: grid;
+  gap: var(--sr-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-kit-group label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sr-space-3);
+  min-height: var(--sr-target-min);
+  padding: var(--sr-space-2) 0;
+  cursor: pointer;
+}
+.sr-kit-group input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--sr-brand-600);
+}
+.sr-kit-group input:checked + span {
+  color: var(--sr-text-muted);
+  text-decoration: line-through;
+}
+.sr-kit-sms p {
+  margin: 0 0 var(--sr-space-2);
+}
+.sr-kit-num {
+  font-size: var(--sr-text-lg);
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-kit-fones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-6);
+  margin: var(--sr-space-3) 0 0;
+}
+.sr-kit-fones dt {
+  color: var(--sr-text-muted);
+  font-size: var(--sr-text-sm);
+}
+.sr-kit-fones dd {
+  margin: 0;
+  font-size: var(--sr-text-xl);
+  font-weight: 700;
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-check-list {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin: var(--sr-space-3) 0;
+}
+
+.sr-campaign {
+  display: grid;
+  gap: var(--sr-space-4);
+}
+.sr-campaign-tools {
+  display: grid;
+  gap: var(--sr-space-3);
+  max-width: 560px;
+}
+.sr-field {
+  display: grid;
+  gap: var(--sr-space-1);
+  font-size: var(--sr-text-sm);
+  font-weight: 500;
+}
+.sr-field input[type="text"] {
+  min-height: var(--sr-target-min);
+  padding: 0 var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface);
+  color: var(--sr-text);
+  font: inherit;
+}
+/* O cartaz sai sempre claro (é papel), mesmo com o painel no tema escuro */
+.sr-poster {
+  display: grid;
+  gap: var(--sr-space-4);
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 210 / 297;
+  padding: 36px 40px;
+  border: 1px solid var(--sr-border);
+  background: var(--sr-paper);
+  color: var(--sr-paper-ink);
+  box-shadow: var(--sr-shadow-md);
+  align-content: start;
+  overflow: hidden;
+}
+.sr-poster p,
+.sr-poster h2,
+.sr-poster h3,
+.sr-poster ul {
+  margin: 0;
+}
+.sr-poster-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sr-space-4);
+  padding-bottom: var(--sr-space-3);
+  border-bottom: 4px solid var(--sr-brand-600);
+}
+.sr-poster-brasao {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+.sr-poster-orgao {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.sr-poster-mun {
+  color: var(--sr-paper-muted);
+}
+.sr-poster-title {
+  color: var(--sr-brand-700);
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+.sr-poster-lead {
+  font-size: 1.05rem;
+}
+.sr-poster-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--sr-space-6);
+  align-items: start;
+}
+.sr-poster-list {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.sr-poster-list li {
+  position: relative;
+  padding-left: 26px;
+}
+.sr-poster-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--sr-brand-600);
+  border-radius: 3px;
+}
+.sr-poster-qr {
+  display: grid;
+  gap: var(--sr-space-2);
+  text-align: center;
+  font-size: 0.9rem;
+}
+.sr-poster-qr-img {
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 2px solid var(--sr-brand-600);
+  border-radius: 8px;
+  background: var(--sr-paper);
+}
+.sr-poster-qr-img svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sr-poster-url {
+  font-family: var(--sr-font-mono);
+  font-size: 0.8rem;
+  word-break: break-all;
+  color: var(--sr-paper-muted);
+}
+.sr-poster-abrigos {
+  padding: var(--sr-space-3) var(--sr-space-4);
+  border-radius: var(--sr-radius);
+  background: var(--sr-paper-tint);
+  color: var(--sr-paper-ink);
+  font-size: 0.9rem;
+}
+.sr-poster-abrigos h3 {
+  margin-bottom: var(--sr-space-1);
+  font-size: 1rem;
+}
+.sr-poster-abrigos ul {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+.sr-poster-sms {
+  padding: var(--sr-space-3) var(--sr-space-4);
+  border-radius: var(--sr-radius);
+  background: var(--sr-brand-600);
+  color: var(--sr-on-brand);
+  font-size: 1.1rem;
+  text-align: center;
+}
+.sr-poster-foot {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--sr-space-4);
+  font-size: 1.05rem;
+}
+@media (max-width: 640px) {
+  .sr-poster {
+    aspect-ratio: auto;
+    padding: var(--sr-space-4);
+  }
+  .sr-poster-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-poster-title {
+    font-size: 1.5rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * El Niño: medidor, barras, mapa dos impactos e cartão do painel
+ * ------------------------------------------------------------------------- */
+.sr-enso-agora-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: var(--sr-space-6);
+  align-items: center;
+}
+.sr-enso-gauge {
+  margin: 0;
+  text-align: center;
+}
+.sr-enso-gauge svg {
+  width: 100%;
+  height: auto;
+}
+.sr-enso-gauge figcaption {
+  display: grid;
+}
+.sr-enso-valor {
+  font-size: var(--sr-text-kpi);
+  font-variant-numeric: var(--sr-numeric);
+  line-height: 1.1;
+}
+.sr-enso-faixa {
+  fill: none;
+  stroke-width: 16;
+}
+.sr-enso-faixa.is-nina {
+  stroke: var(--sr-enso-nina);
+}
+.sr-enso-faixa.is-neutro {
+  stroke: var(--sr-level-normal-bg);
+}
+.sr-enso-faixa.is-nino-1 {
+  stroke: var(--sr-enso-nino);
+  stroke-opacity: 0.35;
+}
+.sr-enso-faixa.is-nino-2 {
+  stroke: var(--sr-enso-nino);
+  stroke-opacity: 0.55;
+}
+.sr-enso-faixa.is-nino-3 {
+  stroke: var(--sr-enso-nino);
+  stroke-opacity: 0.8;
+}
+.sr-enso-faixa.is-nino-4 {
+  stroke: var(--sr-enso-nino);
+}
+.sr-enso-tick {
+  fill: var(--sr-text-muted);
+  font-size: 9px;
+}
+.sr-enso-needle {
+  stroke: var(--sr-text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sr-enso-hub {
+  fill: var(--sr-text);
+}
+.sr-enso-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin: var(--sr-space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-enso-bars li {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.sr-enso-bar-area {
+  position: relative;
+  height: 64px;
+  border-bottom: 0;
+  background: linear-gradient(var(--sr-border), var(--sr-border)) center / 100% 1px no-repeat;
+}
+.sr-enso-bar {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  border-radius: 2px;
+}
+.sr-enso-bar.is-nino {
+  background: var(--sr-enso-nino);
+}
+.sr-enso-bar.is-nina {
+  background: var(--sr-enso-nina);
+}
+.sr-enso-bar.is-neutro {
+  background: var(--sr-text-muted);
+}
+.sr-enso-bar-label {
+  color: var(--sr-text-muted);
+  font-size: 10px;
+}
+.sr-enso-impactos {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  gap: var(--sr-space-6);
+  align-items: start;
+}
+.sr-enso-textos p {
+  margin: 0 0 var(--sr-space-3);
+}
+.sr-enso-mapa {
+  margin: 0;
+  display: grid;
+  gap: var(--sr-space-3);
+}
+.sr-enso-grade {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 320px;
+}
+.sr-enso-uf {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  color: var(--sr-enso-fg);
+  font-size: var(--sr-text-xs);
+  font-weight: 700;
+}
+.sr-enso-uf.is-destaque {
+  outline: 3px solid var(--sr-text);
+  outline-offset: 1px;
+}
+.sr-enso-uf.is-chuva,
+.sr-enso-chip.is-chuva {
+  background: var(--sr-enso-chuva);
+}
+.sr-enso-uf.is-seca,
+.sr-enso-chip.is-seca {
+  background: var(--sr-enso-seca);
+}
+.sr-enso-uf.is-calor,
+.sr-enso-chip.is-calor {
+  background: var(--sr-enso-calor);
+}
+.sr-enso-legenda {
+  display: grid;
+  gap: var(--sr-space-1);
+  margin: 0 0 var(--sr-space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--sr-text-sm);
+}
+.sr-enso-chip {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.sr-enso-eps,
+.sr-enso-cidade-eps {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-enso-eps {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.sr-enso-eps li {
+  display: grid;
+  padding: var(--sr-space-2) var(--sr-space-3);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+}
+.sr-enso-eps li.is-forte {
+  border-color: var(--sr-enso-nino);
+  border-width: 2px;
+}
+.sr-enso-cidade-eps li {
+  padding: var(--sr-space-2) 0;
+  border-bottom: 1px solid var(--sr-border);
+}
+.sr-enso-card p {
+  margin: 0 0 var(--sr-space-3);
+}
+.sr-enso-tabela {
+  width: 100%;
+  margin-bottom: var(--sr-space-3);
+}
+.sr-enso-card-sub {
+  margin: var(--sr-space-3) 0 var(--sr-space-2);
+  font-size: var(--sr-text-md);
+}
+.sr-enso-passos {
+  display: grid;
+  gap: var(--sr-space-1);
+  margin: 0;
+  padding-left: var(--sr-space-6);
+}
+@media (max-width: 720px) {
+  .sr-enso-agora-grid,
+  .sr-enso-impactos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sr-enso-gauge {
+    max-width: 280px;
+    margin: 0 auto;
+  }
+}
+
+@media print {
+  /* Kit 72 h: a lista sai com caixinhas vazias para marcar à mão */
+  body:has(.sr-kit) .sr-header,
+  .sr-kit .sr-kit-progress,
+  .sr-kit .sr-link-button {
+    display: none !important;
+  }
+  .sr-kit .sr-card {
+    break-inside: avoid;
+    border: 0;
+    padding: 0;
+  }
+  .sr-kit-group input:checked + span {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* Material de campanha: só o cartaz, numa folha A4 inteira */
+  .sr-campaign-card {
+    border: 0;
+    padding: 0;
+  }
+  .sr-poster {
+    max-width: none;
+    aspect-ratio: auto;
+    min-height: 268mm;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

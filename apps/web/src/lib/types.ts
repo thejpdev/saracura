@@ -649,3 +649,20 @@ export type DisasterHistory = {
     prejuizos: number;
   }[];
 };
+
+/** Abrigo publicado no Kit 72 h (migration 38) */
+export type KitShelter = {
+  id: string;
+  nome: string;
+  endereco: string | null;
+  capacidade: number | null;
+  lat: number;
+  lon: number;
+};
+/** Abrigos do cliente num município, com a marca do kit (org_kit) */
+export type OrgKit = {
+  pode_editar: boolean;
+  abrigos: { id: string; nome: string; endereco: string | null; capacidade: number | null; no_kit: boolean }[];
+};
+/** Uma linha do índice ONI: mês central do trimestre e anomalia em °C */
+export type EnsoRow = { ano: number; mes: number; anomalia: number; atualizado_em: string };

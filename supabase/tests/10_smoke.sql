@@ -1181,3 +1181,45 @@ begin
   delete from external_alerts where codigo_externo = 'retencao-37';
   raise notice 'retenção enxuta: ok';
 end $$;
+
+-- Migration 38: abrigos publicados no Kit 72 h e índice ONI
+insert into exposed_assets (id, org_id, ibge_code, tipo, nome, origem, geom) values
+  ('00000000-0000-0000-0000-0000000000e8', '00000000-0000-0000-0000-00000000d001', '3303906', 'abrigo',
+   'Abrigo Escola Kit', 'propria', st_setsrid(st_point(-43.17, -22.50), 4326));
+insert into enso_oni (ano, mes, trimestre, anomalia) values (2023, 12, 'NDJ', 1.96);
+do $$
+declare v jsonb;
+begin
+  -- não publicado: a página pública não mostra
+  if jsonb_array_length(kit_shelters('3303906')) <> 0 then raise exception 'kit: abrigo não publicado vazou'; end if;
+  -- leitura (outra org) não publica
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', true);
+  begin
+    perform set_kit_shelters('00000000-0000-0000-0000-00000000d001', '3303906',
+                             array['00000000-0000-0000-0000-0000000000e8'::uuid]);
+    raise exception 'kit: outra org publicou';
+  exception when raise_exception then
+    if sqlerrm not like 'Só admin%' then raise; end if;
+  end;
+  if org_kit('00000000-0000-0000-0000-00000000d001', '3303906') is not null then
+    raise exception 'kit: org_kit vazou para não membro';
+  end if;
+  -- coordenador publica
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', true);
+  perform set_kit_shelters('00000000-0000-0000-0000-00000000d001', '3303906',
+                           array['00000000-0000-0000-0000-0000000000e8'::uuid]);
+  v := kit_shelters('3303906');
+  if jsonb_array_length(v) <> 1 or v->0->>'lat' is null or v->0 ? 'org_id' then raise exception 'kit_shelters: %', v; end if;
+  v := org_kit('00000000-0000-0000-0000-00000000d001', '3303906');
+  if not (v->>'pode_editar')::boolean or not (v->'abrigos'->0->>'no_kit')::boolean then raise exception 'org_kit: %', v; end if;
+  -- lista vazia tira do kit
+  perform set_kit_shelters('00000000-0000-0000-0000-00000000d001', '3303906', '{}');
+  if jsonb_array_length(kit_shelters('3303906')) <> 0 then raise exception 'kit: abrigo não saiu'; end if;
+  raise notice 'kit 72 h: ok';
+end $$;
+set role anon;
+do $$ begin
+  if (select anomalia from enso_oni where ano = 2023 and mes = 12) <> 1.96 then raise exception 'anon deveria ler o ONI'; end if;
+end $$;
+reset role;
+delete from exposed_assets where id = '00000000-0000-0000-0000-0000000000e8';

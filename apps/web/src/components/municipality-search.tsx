@@ -8,6 +8,8 @@ type Props = {
   tamanho?: "grande" | "normal";
   placeholder?: string;
   label?: string;
+  /** Prefixo do endereço aberto ao escolher (ex.: "/el-nino" abre /el-nino/<município>). */
+  prefixo?: string;
 };
 
 /**
@@ -18,6 +20,7 @@ export function MunicipalitySearch({
   tamanho = "normal",
   placeholder = "Digite o nome do município",
   label = "Buscar município",
+  prefixo = "",
 }: Props) {
   const router = useRouter();
   const id = useId();
@@ -62,7 +65,7 @@ export function MunicipalitySearch({
   const go = (h: MunicipalityHit) => {
     setOpen(false);
     setQ(`${h.nome} (${h.uf})`);
-    router.push(`/${h.slug}`);
+    router.push(`${prefixo}/${h.slug}`);
   };
 
   const visible = open && q.trim().length >= 2;

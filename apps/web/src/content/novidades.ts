@@ -30,6 +30,48 @@ export const AREA: Record<Area, string> = {
 
 export const NOVIDADES: Novidade[] = [
   {
+    data: "2026-11-13",
+    id: "el-nino",
+    titulo: "El Niño: intensidade agora e histórico da cidade",
+    resumo:
+      "A página El Niño mostra a intensidade do fenômeno no último trimestre, o que ele costuma mudar em cada região do Brasil e quantos desastres cada município registrou nos anos de El Niño forte, comparados com os outros anos.",
+    itens: [
+      "Medidor do índice ONI (Oceanic Niño Index) da NOAA, agência dos Estados Unidos para oceano e atmosfera (domínio público), com os últimos 12 trimestres. A NOAA publica uma vez por mês e o Saracura confere toda semana.",
+      "Mapa por estado com o efeito mais comum segundo o CPTEC/INPE: mais chuva no Sul, menos chuva no Norte e no norte do Nordeste, mais calor no Sudeste e no Centro-Oeste.",
+      "Busca “minha cidade em anos de El Niño”: registros de enchente, enxurrada, deslizamento, estiagem e seca do Atlas Digital de Desastres (Ministério da Integração) desde 1991, por ano, nos episódios fortes e fora deles.",
+      "No painel, o cartão “Temporada El Niño” compara o município com os episódios de 2015–16 e 2023–24 e traz a lista de preparação com atalhos para alertas, plano, abrigos, contatos e campanha.",
+    ],
+    areas: ["site", "painel", "dados"],
+  },
+  {
+    data: "2026-11-13",
+    id: "kit-72-horas",
+    titulo: "Kit 72 horas e cartaz com QR code",
+    resumo:
+      "Cada município ganha uma página pública com a lista do kit de emergência para 3 dias, os itens dos riscos da cidade, os abrigos e o cadastro de alertas por SMS. No painel, a equipe gera o cartaz da campanha com QR code para essa página.",
+    itens: [
+      "Lista para marcar o que já tem em casa; as marcações ficam só no aparelho da pessoa. Versão para imprimir com caixinhas em branco.",
+      "Itens extras para enchente, deslizamento e seca, escolhidos pelo mapeamento do Serviço Geológico do Brasil e pelo histórico de desastres do município, com os sinais de perigo de cada risco.",
+      "A equipe escolhe em “Material de campanha” quais abrigos cadastrados aparecem na página pública (nome, endereço, vagas e mapa do OpenStreetMap). Só admin e coordenador mudam a lista.",
+      "O cartaz em A4 é montado no navegador, com o brasão enviado na hora (não fica guardado), a lista essencial, os abrigos, o SMS 40199 e o QR code; sai pela impressora ou como PDF. O QR code também pode ser baixado em PNG.",
+    ],
+    areas: ["site", "painel"],
+  },
+  {
+    data: "2026-11-13",
+    id: "previsao-hoje-e-proximos-dias",
+    titulo: "Previsão “Hoje e próximos dias” em linguagem simples",
+    resumo:
+      "A previsão do tempo nas páginas públicas do município e do setor passa a mostrar um cartão por dia, com temperatura, chuva em palavras simples e um aviso quando a chuva prevista passa do que costuma causar alagamento ou deslizamento.",
+    itens: [
+      "Cada dia mostra o ícone do tempo, a máxima e a mínima e frases como “Chuva forte, cerca de 45 mm”.",
+      "O aviso aparece quando a chuva prevista para o dia passa de 40 mm ou a dos próximos 3 dias passa de 80 mm, as referências do nível de atenção.",
+      "Previsão do INMET e milímetros do modelo do ECMWF (ECMWF Open Data, CC BY 4.0), nos municípios acompanhados por algum cliente. A previsão por período continua na sala de situação do painel.",
+      "A prefeitura pode colocar a previsão no próprio site com um código de incorporação, na página do município e em “Material de campanha”.",
+    ],
+    areas: ["site"],
+  },
+  {
     data: "2026-11-03",
     id: "resumo-da-situacao-ia",
     titulo: "Resumo da situação escrito por IA",
