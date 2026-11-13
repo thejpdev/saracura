@@ -5,7 +5,9 @@ import type {
   AreaPlace,
   AreaRow,
   DisasterHistory,
+  EnsoRow,
   Forecast,
+  KitShelter,
   Municipality,
   MunicipalityHit,
   NationalBreakdown,
@@ -383,4 +385,44 @@ export async function getSitemapMunicipalities(ufs: string[]): Promise<string[]>
     slugs.push(...(o?.municipios ?? []).filter((m) => m.setores > 0).map((m) => m.slug));
   }
   return slugs;
+}
+
+/** Abrigos que a Defesa Civil publicou no Kit 72 h do município (migration 38). A equipe muda pelo painel. */
+export async function getKitShelters(ibge: string): Promise<KitShelter[]> {
+  "use cache";
+  cacheLife("coleta");
+  cacheTag(`kit:${ibge}`);
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db.rpc("kit_shelters", { p_ibge: ibge });
+  if (error) {
+    // antes da migration 38 a função não existe: o kit sai sem a lista de abrigos
+    if (error.code !== "PGRST202") console.error(`abrigos do kit ${ibge}: ${error.message}`);
+    return [];
+  }
+  return (data ?? []) as KitShelter[];
+}
+
+/**
+ * Índice ONI de El Niño e La Niña (NOAA), um valor por trimestre móvel desde 1950 (migration 38). O worker confere
+ * uma vez por semana e a NOAA publica uma vez por mês: cache de dias.
+ */
+export async function getEnso(): Promise<EnsoRow[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("enso");
+  const db = publicClient();
+  if (!db) return [];
+  const { data, error } = await db
+    .from("enso_oni")
+    .select("ano, mes, anomalia, atualizado_em")
+    .order("ano")
+    .order("mes")
+    .limit(2000);
+  if (error) {
+    // antes da migration 38 a tabela não existe: as páginas usam a tabela de referência dos episódios
+    if (error.code !== "42P01" && error.code !== "PGRST205") console.error(`ONI: ${error.message}`);
+    return [];
+  }
+  return (data ?? []).map((r) => ({ ...r, anomalia: Number(r.anomalia) })) as EnsoRow[];
 }

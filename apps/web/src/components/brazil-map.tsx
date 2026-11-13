@@ -10,8 +10,12 @@ import type { NationalOverview } from "@/lib/types";
 
 /**
  * Mapa do Brasil: um ponto por município com setor de risco mapeado, colorido pelo nível agora.
- * Ponto maior = mais pessoas em setores de risco. Clique abre a página do município.
+ * Ponto maior = mais pessoas em setores de risco. O clique (ou toque, no celular) abre o mesmo balão do hover, fixo
+ * em cima do ponto, com o botão para a página do município. Rolagem do mouse aproxima, como no painel; no celular, dois dedos movem o mapa
+ * para o dedo sozinho continuar rolando a página.
  */
+type Ponto = { slug: string; nome: string; nivel: AlertLevel; pessoas: number };
+
 export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
   const container = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -40,7 +44,7 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
         bounds: [-74, -34, -34, 5.5],
         fitBoundsOptions: { padding: 12 },
         attributionControl: { compact: true },
-        cooperativeGestures: true,
+        cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
       });
       map = m;
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -67,12 +71,8 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
           },
         });
 
-        const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
-        m.on("mousemove", "mun", (e) => {
-          const f = e.features?.[0];
-          if (!f) return;
-          const p = f.properties as { slug: string; nome: string; nivel: AlertLevel; pessoas: number };
-          m.getCanvas().style.cursor = "pointer";
+        /** Conteúdo do balão: nome, nível e pessoas; com botão quando aberto pelo clique. */
+        const balao = (p: Ponto, comBotao: boolean) => {
           const meta = LEVEL_META[p.nivel];
           const el = document.createElement("div");
           el.className = "sr-popup";
@@ -80,19 +80,49 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
           name.textContent = p.nome;
           const info = document.createElement("div");
           info.textContent = `${meta.shape} ${meta.label} · ${Number(p.pessoas).toLocaleString("pt-BR")} pessoas em setores de risco`;
-          const hint = document.createElement("div");
-          hint.className = "sr-small";
-          hint.textContent = "Clique para abrir";
-          el.append(name, info, hint);
-          popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+          el.append(name, info);
+          if (comBotao) {
+            const a = document.createElement("a");
+            a.href = `/${p.slug}`;
+            a.className = "sr-button sr-button-sm sr-popup-botao";
+            a.textContent = "Ver município";
+            a.addEventListener("click", (ev) => {
+              if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return; // nova aba continua funcionando
+              ev.preventDefault();
+              router.push(`/${p.slug}`);
+            });
+            el.append(a);
+          } else {
+            const hint = document.createElement("div");
+            hint.className = "sr-small";
+            hint.textContent = "Clique para ver mais";
+            el.append(hint);
+          }
+          return el;
+        };
+
+        const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+        const fixo = new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 8, focusAfterOpen: true });
+        m.on("mousemove", "mun", (e) => {
+          const f = e.features?.[0];
+          if (!f) return;
+          m.getCanvas().style.cursor = "pointer";
+          if (fixo.isOpen()) return;
+          hover.setLngLat(e.lngLat).setDOMContent(balao(f.properties as Ponto, false)).addTo(m);
         });
         m.on("mouseleave", "mun", () => {
           m.getCanvas().style.cursor = "";
-          popup.remove();
+          hover.remove();
         });
-        m.on("click", "mun", (e) => {
-          const slug = e.features?.[0]?.properties?.slug;
-          if (slug) router.push(`/${slug}`);
+        m.on("click", (e) => {
+          const f = m.queryRenderedFeatures(e.point, { layers: ["mun"] })[0];
+          if (!f) {
+            fixo.remove(); // clique fora de um ponto fecha o balão
+            return;
+          }
+          hover.remove();
+          const g = f.geometry as GeoJSON.Point;
+          fixo.setLngLat(g.coordinates as [number, number]).setDOMContent(balao(f.properties as Ponto, true)).addTo(m);
         });
       });
     });

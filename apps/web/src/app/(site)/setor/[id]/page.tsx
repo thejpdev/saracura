@@ -12,6 +12,7 @@ import { NotConfigured } from "@/components/not-configured";
 import { RainSpark } from "@/components/rain-chart";
 import { RainGauges } from "@/components/rain-gauges";
 import { RainSection } from "@/components/rain-section";
+import { RiverForecastSection } from "@/components/river-section";
 import { SetorMapa } from "@/components/setor-mapa";
 import { getAreaPlaces, getRainHistory, getRiskArea, isConfigured } from "@/lib/data";
 import { pageMeta } from "@/lib/site";
@@ -90,6 +91,9 @@ async function Setor({ params, searchParams }: Pick<PageProps<"/setor/[id]">, "p
           <Link href={`/${a.municipio.slug}?setor=${a.id}#mapa`} className="sr-button">
             Ver no mapa do município
           </Link>
+          <Link href={`/${a.municipio.slug}/kit`} className="sr-button sr-button-ghost">
+            Kit 72 horas
+          </Link>
           <CopyLink />
         </div>
       </header>
@@ -126,6 +130,8 @@ async function Setor({ params, searchParams }: Pick<PageProps<"/setor/[id]">, "p
           </section>
         ) : null}
       </div>
+
+      <RiverForecastSection ibge={a.municipio.ibge} temSetores rios={false} />
 
       <SetorMapa areas={asCollection} locais={locais} />
 

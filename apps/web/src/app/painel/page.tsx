@@ -2,6 +2,7 @@ import { LEVEL_HINT, LEVEL_META } from "@saracura/core";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
+import { EnsoSeasonCard } from "@/components/enso-season-card";
 import { resumoPrevisao } from "@/components/forecast-strip";
 import { Kpi } from "@/components/kpi";
 import { LevelBadge } from "@/components/level-badge";
@@ -197,6 +198,13 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
               <span className="sr-small sr-muted">Abrigos e locais da equipe</span>
             </span>
           </Link>
+          <Link href={`/painel/campanha?m=${foco.slug}`}>
+            <NavIcon name="campanha" />
+            <span>
+              <strong>Gerar material de campanha</strong>
+              <span className="sr-small sr-muted">Cartaz do Kit 72 horas com QR code</span>
+            </span>
+          </Link>
         </nav>
       )}
 
@@ -334,6 +342,8 @@ async function Inicio({ searchParams }: Pick<PageProps<"/painel">, "searchParams
               )}
             </section>
           </div>
+
+          <EnsoSeasonCard ibge={foco.ibge} nome={foco.nome} uf={foco.uf} slug={foco.slug} />
         </>
       )}
 

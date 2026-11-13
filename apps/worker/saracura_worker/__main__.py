@@ -12,6 +12,7 @@
   saracura-worker resumo-ia               escreve agora os resumos por IA que faltam nas ocorrências abertas
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
   saracura-worker desastres               recarrega agora o histórico de desastres (Atlas Digital, MIDR)
+  saracura-worker el-nino                 baixa agora o índice ONI de El Niño e La Niña (NOAA)
 
 Lê a conexão de DATABASE_URL (do ambiente ou do .env da raiz). E-mail: RESEND_API_KEY e SARACURA_EMAIL_FROM.
 Resumo das ocorrências por IA: CLOUDFLARE_AI_ACCOUNT_ID e CLOUDFLARE_AI_TOKEN, ou GEMINI_API_KEY
@@ -31,7 +32,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
-from . import ana, catalog, chuva_prevista, desastres, locais, notify, previsao, resumo_ia, sink
+from . import ana, catalog, chuva_prevista, desastres, enso, locais, notify, previsao, resumo_ia, sink
 from .models import Observation
 from .runner import collect, load_sources, run_due, run_source
 
@@ -99,14 +100,14 @@ def _coleta(conn: psycopg.Connection) -> None:
 
 
 def _cargas(conn: psycopg.Connection) -> None:
-    """Os arquivos grandes, que cada módulo só baixa quando venceu: setores do SGB, ECMWF, escolas e saúde, Atlas."""
+    """Os arquivos grandes, que cada módulo só baixa quando venceu: setores do SGB, ECMWF, escolas e saúde, Atlas, ONI."""
     try:
         run_due(conn, cargas=True)
     except Exception:  # uma carga com erro nunca para as outras nem a coleta de chuva
         logging.exception("fontes de carga falharam")
         conn.rollback()
     for modulo, nome in ((chuva_prevista, "chuva prevista do ECMWF"), (locais, "carga de locais"),
-                         (desastres, "carga do Atlas de desastres")):
+                         (desastres, "carga do Atlas de desastres"), (enso, "índice ONI da NOAA")):
         try:
             modulo.coletar(conn)
         except Exception:  # uma carga com erro nunca para as outras nem a coleta de chuva
@@ -147,6 +148,7 @@ def main() -> None:
     sub.add_parser("chuva-prevista", help="baixa agora a chuva prevista (mm) do ECMWF para os municípios dos clientes")
     sub.add_parser("locais", help="carrega agora escolas (IBGE) e unidades de saúde (CNES) dos municípios dos clientes")
     sub.add_parser("desastres", help="recarrega agora o histórico de desastres do Atlas Digital (MIDR)")
+    sub.add_parser("el-nino", help="baixa agora o índice ONI de El Niño e La Niña (NOAA)")
     p_sync = sub.add_parser("sync-catalog")
     p_sync.add_argument("--force", action="store_true", help="sobrescreve edições feitas pela tela de admin")
     args = parser.parse_args()
@@ -195,6 +197,9 @@ def main() -> None:
     elif args.cmd == "desastres":
         with _connect() as conn:
             print(json.dumps(desastres.coletar(conn, forcar=True), ensure_ascii=False))
+    elif args.cmd == "el-nino":
+        with _connect() as conn:
+            print(json.dumps(enso.coletar(conn, forcar=True), ensure_ascii=False))
     elif args.cmd == "sync-catalog":
         with _connect() as conn:
             print("fontes criadas/atualizadas:", catalog.sync(conn, force=args.force) or "nenhuma")

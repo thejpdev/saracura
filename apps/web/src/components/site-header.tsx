@@ -12,6 +12,8 @@ export function SiteHeader() {
       </Link>
       <nav aria-label="Principal" className="sr-nav">
         <Link href="/">Brasil agora</Link>
+        <Link href="/agora">Acontecendo agora</Link>
+        <Link href="/el-nino">El Niño</Link>
         <Link href="/fontes">Fontes</Link>
         <Link href="/metodologia">Como calculamos</Link>
         <Link href="/novidades">Novidades</Link>
