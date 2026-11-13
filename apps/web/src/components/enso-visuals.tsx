@@ -1,4 +1,4 @@
-import { FASE_LABEL, IMPACTO_LABEL, IMPACTO_UF, type Impacto, type Situacao } from "@/lib/enso";
+import { FASE_LABEL, IMPACTO_TEXTO, IMPACTO_UF, type Episodio, type Impacto, type Situacao } from "@/lib/enso";
 import { UF_NOME } from "@/lib/uf";
 
 const MIN = -2.5;
@@ -80,51 +80,102 @@ export function EnsoRecentes({ s }: { s: Situacao }) {
   );
 }
 
-/** Grade com uma casa por estado na posição aproximada do mapa (cartograma), colorida pelo impacto típico. */
-const GRADE: (string | null)[][] = [
-  [null, "RR", "AP", null, null, null],
-  ["AM", "PA", "MA", "CE", "RN", null],
-  ["AC", "RO", "TO", "PI", "PB", null],
-  [null, "MT", "GO", "BA", "PE", null],
-  [null, "MS", "DF", "MG", "SE", "AL"],
-  [null, "PR", "SP", "RJ", "ES", null],
-  [null, "SC", null, null, null, null],
-  [null, "RS", null, null, null, null],
-];
+const REGIAO: Record<Impacto, { titulo: string; onde: string }> = {
+  chuva: { titulo: "Mais chuva", onde: "Sul" },
+  seca: { titulo: "Menos chuva", onde: "Norte e norte do Nordeste" },
+  calor: { titulo: "Mais calor", onde: "Sudeste, Centro-Oeste e leste do Nordeste" },
+};
 
-export function EnsoMapa({ destaque }: { destaque?: string }) {
-  const tipos: Impacto[] = ["chuva", "seca", "calor"];
+/** Ícone de linha de cada impacto (24×24). */
+function IconeImpacto({ tipo }: { tipo: Impacto }) {
+  const d = {
+    chuva: "M7 14h10a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 7 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3",
+    seca: "M12 3v2M12 13v2M5.6 5.6l1.4 1.4M17 7l1.4-1.4M4 9h2M18 9h2M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20h18M6 20l2-3 2 2 3-4 2 3 3-1",
+    calor: "M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0zM12 9v7M17 6h3M17 9h2",
+  }[tipo];
   return (
-    <figure className="sr-enso-mapa">
-      <div className="sr-enso-grade" role="img" aria-label="Mapa dos impactos típicos do El Niño por estado">
-        {GRADE.flatMap((linha, r) =>
-          linha.map((uf, c) =>
-            uf ? (
-              <span
-                key={uf}
-                className={`sr-enso-uf is-${IMPACTO_UF[uf]}${destaque === uf ? " is-destaque" : ""}`}
-                style={{ gridRow: r + 1, gridColumn: c + 1 }}
-                title={`${UF_NOME[uf] ?? uf}: ${IMPACTO_LABEL[IMPACTO_UF[uf]].toLowerCase()}`}
-              >
-                {uf}
-              </span>
-            ) : null,
-          ),
-        )}
-      </div>
-      <figcaption>
-        <ul className="sr-enso-legenda">
-          {tipos.map((t) => (
-            <li key={t}>
-              <span className={`sr-enso-chip is-${t}`} aria-hidden="true" /> {IMPACTO_LABEL[t]}
-            </li>
+    <svg viewBox="0 0 24 24" className="sr-enso-icone" fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/**
+ * O que o El Niño costuma mudar no Brasil: um cartão por tipo de impacto, com os estados de cada um. Com destaque,
+ * o cartão do estado do município vem primeiro e marcado.
+ */
+export function EnsoRegioes({ destaque }: { destaque?: string }) {
+  const tipos: Impacto[] = ["chuva", "seca", "calor"];
+  const alvo = destaque ? IMPACTO_UF[destaque] : undefined;
+  const ordem = alvo ? [alvo, ...tipos.filter((t) => t !== alvo)] : tipos;
+  return (
+    <div className="sr-enso-regioes">
+      {ordem.map((t) => {
+        const ufs = Object.keys(IMPACTO_UF).filter((uf) => IMPACTO_UF[uf] === t).sort();
+        return (
+          <article key={t} className={`sr-enso-regiao is-${t}${alvo === t ? " is-destaque" : ""}`}>
+            <header>
+              <IconeImpacto tipo={t} />
+              <div>
+                <h3>{REGIAO[t].titulo}</h3>
+                <p>{REGIAO[t].onde}</p>
+              </div>
+            </header>
+            <p className="sr-small">{IMPACTO_TEXTO[t]}</p>
+            <ul className="sr-enso-ufs" aria-label="Estados">
+              {ufs.map((uf) => (
+                <li key={uf} title={UF_NOME[uf] ?? uf} className={uf === destaque ? "is-destaque" : undefined}>
+                  {uf}
+                </li>
+              ))}
+            </ul>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Episódios de El Niño numa linha do tempo: uma barra por episódio, do mais recente ao mais antigo. O comprimento é
+ * o pico do aquecimento; as linhas tracejadas marcam onde começa cada intensidade.
+ */
+export function EnsoLinhaDoTempo({ eps }: { eps: Episodio[] }) {
+  const teto = 3.8; // sobra espaço à direita da maior barra para o rótulo
+  const pos = (v: number) => `${(Math.min(v, teto) / teto) * 100}%`;
+  const marcas: [number, string][] = [
+    [1, "moderado"],
+    [1.5, "forte"],
+    [2, "muito forte"],
+  ];
+  return (
+    <div className="sr-enso-linha">
+      <div className="sr-enso-linha-escala" aria-hidden="true">
+        <span />
+        <span className="sr-enso-linha-trilho">
+          {marcas.map(([v, r]) => (
+            <span key={v} style={{ left: pos(v) }}>
+              {r}
+            </span>
           ))}
-        </ul>
-        <p className="sr-small sr-muted">
-          Padrão mais comum em episódios de El Niño, segundo o CPTEC/INPE. Cada episódio é diferente e o efeito varia
-          dentro de cada estado.
-        </p>
-      </figcaption>
-    </figure>
+        </span>
+      </div>
+      <ol>
+        {eps.map((e) => (
+          <li key={e.inicio}>
+            <span className="sr-enso-linha-ano">{e.rotulo}</span>
+            <span className="sr-enso-linha-trilho">
+              {marcas.map(([v]) => (
+                <span key={v} className="sr-enso-linha-marca" style={{ left: pos(v) }} aria-hidden="true" />
+              ))}
+              <span className={`sr-enso-linha-barra is-${e.intensidade.replace(" ", "-")}`} style={{ width: pos(e.pico) }} />
+              <span className="sr-enso-linha-valor">
+                <strong>{e.intensidade}</strong> {fmt(e.pico)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

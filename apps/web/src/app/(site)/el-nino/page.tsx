@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { EnsoGauge, EnsoMapa, EnsoRecentes, anomaliaTexto } from "@/components/enso-visuals";
+import { EnsoGauge, EnsoLinhaDoTempo, EnsoRecentes, EnsoRegioes, anomaliaTexto } from "@/components/enso-visuals";
 import { MunicipalitySearch } from "@/components/municipality-search";
 import { getEnso } from "@/lib/data";
-import { FASE_LABEL, IMPACTO_TEXTO, episodiosElNino, situacaoAtual } from "@/lib/enso";
+import { FASE_LABEL, episodiosElNino, situacaoAtual } from "@/lib/enso";
 import { dateTime } from "@/lib/format";
 import { pageMeta } from "@/lib/site";
 
@@ -24,6 +24,13 @@ export default function ElNinoPage() {
           O El Niño é o aquecimento das águas do Pacífico perto da linha do Equador. Ele muda a chuva no Brasil por meses:
           mais enchentes no Sul, mais seca no Norte e no Nordeste.
         </p>
+        <div className="sr-enso-busca">
+          <p>
+            <strong>Minha cidade em anos de El Niño:</strong> compare os desastres registrados desde 1991 nos anos de El
+            Niño forte com os outros anos.
+          </p>
+          <MunicipalitySearch prefixo="/el-nino" placeholder="Digite o nome da sua cidade" label="Buscar cidade" />
+        </div>
       </header>
       <Suspense fallback={<p className="sr-muted">Carregando o índice…</p>}>
         <Indice />
@@ -69,35 +76,21 @@ async function Indice() {
 
       <section className="sr-card" aria-labelledby="impactos">
         <h2 id="impactos">O que costuma mudar no Brasil</h2>
-        <div className="sr-enso-impactos">
-          <EnsoMapa />
-          <div className="sr-enso-textos">
-            <p>{IMPACTO_TEXTO.chuva}</p>
-            <p>{IMPACTO_TEXTO.seca}</p>
-            <p>{IMPACTO_TEXTO.calor}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="sr-card" aria-labelledby="cidade">
-        <h2 id="cidade">Minha cidade em anos de El Niño</h2>
-        <p className="sr-muted">
-          Compare os desastres registrados na sua cidade desde 1991 nos anos de El Niño forte com os outros anos.
+        <EnsoRegioes />
+        <p className="sr-small sr-muted">
+          Padrão mais comum em episódios de El Niño, segundo o CPTEC/INPE. Cada episódio é diferente e o efeito varia
+          dentro de cada estado.
         </p>
-        <MunicipalitySearch prefixo="/el-nino" placeholder="Digite o nome da cidade" label="Buscar cidade" />
       </section>
 
       <section className="sr-card" aria-labelledby="episodios">
         <h2 id="episodios">Episódios desde 1982</h2>
-        <ul className="sr-enso-eps">
-          {eps.toReversed().map((e) => (
-            <li key={e.inicio} className={e.intensidade === "forte" || e.intensidade === "muito forte" ? "is-forte" : ""}>
-              <strong>{e.rotulo}</strong>
-              <span>{e.intensidade}</span>
-              <span className="sr-muted">pico {anomaliaTexto(e.pico)}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="sr-muted">
+          Cada barra é um El Niño. Quanto mais longa, mais a água do Pacífico esquentou e maior costuma ser o efeito no
+          Brasil. Os de 1982–83, 1997–98, 2014–16 e 2023–24 foram os mais fortes: são os anos das grandes cheias no Sul
+          e das secas na Amazônia.
+        </p>
+        <EnsoLinhaDoTempo eps={eps.toReversed()} />
         <p className="sr-small sr-muted">
           Intensidade pelo pico do índice: fraco abaixo de 1 °C, moderado até 1,5 °C, forte até 2 °C e muito forte acima.
           Veja também a situação de agora em <Link href="/">Brasil agora</Link>.

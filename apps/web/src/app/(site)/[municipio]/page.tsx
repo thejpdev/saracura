@@ -113,6 +113,9 @@ async function MunicipalityStatus({ params, searchParams }: Pick<PageProps<"/[mu
           <Link href={`/${m.slug}/kit`} className="sr-button sr-button-ghost">
             Kit 72 horas
           </Link>
+          <Link href={`/el-nino/${m.slug}`} className="sr-button sr-button-ghost">
+            {m.nome} e o El Niño
+          </Link>
           <CopyLink />
         </div>
       </header>

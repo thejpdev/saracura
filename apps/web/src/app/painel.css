@@ -5396,86 +5396,160 @@
   color: var(--sr-text-muted);
   font-size: 10px;
 }
-.sr-enso-impactos {
-  display: grid;
-  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
-  gap: var(--sr-space-6);
-  align-items: start;
-}
-.sr-enso-textos p {
-  margin: 0 0 var(--sr-space-3);
-}
-.sr-enso-mapa {
-  margin: 0;
+.sr-enso-busca {
   display: grid;
   gap: var(--sr-space-3);
+  margin-top: var(--sr-space-6);
+  padding: var(--sr-space-4);
+  border: 1px solid var(--sr-border);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface);
 }
-.sr-enso-grade {
+.sr-enso-busca p {
+  margin: 0;
+}
+.sr-enso-regioes {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 320px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sr-space-4);
+  margin-bottom: var(--sr-space-3);
 }
-.sr-enso-uf {
+.sr-enso-regiao {
   display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 4px;
-  color: var(--sr-enso-fg);
-  font-size: var(--sr-text-xs);
-  font-weight: 700;
+  align-content: start;
+  gap: var(--sr-space-3);
+  padding: var(--sr-space-4);
+  border: 1px solid var(--sr-border);
+  border-top: 6px solid var(--sr-enso-cor);
+  border-radius: var(--sr-radius);
+  background: var(--sr-surface-2);
 }
-.sr-enso-uf.is-destaque {
-  outline: 3px solid var(--sr-text);
-  outline-offset: 1px;
+.sr-enso-regiao.is-chuva {
+  --sr-enso-cor: var(--sr-enso-chuva);
 }
-.sr-enso-uf.is-chuva,
-.sr-enso-chip.is-chuva {
-  background: var(--sr-enso-chuva);
+.sr-enso-regiao.is-seca {
+  --sr-enso-cor: var(--sr-enso-seca);
 }
-.sr-enso-uf.is-seca,
-.sr-enso-chip.is-seca {
-  background: var(--sr-enso-seca);
+.sr-enso-regiao.is-calor {
+  --sr-enso-cor: var(--sr-enso-calor);
 }
-.sr-enso-uf.is-calor,
-.sr-enso-chip.is-calor {
-  background: var(--sr-enso-calor);
+.sr-enso-regiao.is-destaque {
+  border-width: 2px;
+  border-top-width: 6px;
+  border-color: var(--sr-enso-cor);
 }
-.sr-enso-legenda {
-  display: grid;
-  gap: var(--sr-space-1);
-  margin: 0 0 var(--sr-space-2);
-  padding: 0;
-  list-style: none;
+.sr-enso-regiao header {
+  display: flex;
+  align-items: center;
+  gap: var(--sr-space-3);
+}
+.sr-enso-regiao h3,
+.sr-enso-regiao p {
+  margin: 0;
+}
+.sr-enso-regiao header p {
+  color: var(--sr-text-muted);
   font-size: var(--sr-text-sm);
 }
-.sr-enso-chip {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  vertical-align: -1px;
+.sr-enso-icone {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--sr-enso-cor);
+  stroke: var(--sr-enso-fg);
 }
-.sr-enso-eps,
-.sr-enso-cidade-eps {
+.sr-enso-ufs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sr-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sr-enso-ufs li {
+  padding: 2px 8px;
+  border: 1px solid var(--sr-border);
+  border-radius: 999px;
+  background: var(--sr-surface);
+  font-size: var(--sr-text-xs);
+  font-weight: 600;
+}
+.sr-enso-ufs li.is-destaque {
+  border-color: var(--sr-enso-cor);
+  background: var(--sr-enso-cor);
+  color: var(--sr-enso-fg);
+}
+/* Linha do tempo dos episódios */
+.sr-enso-linha ol {
   display: grid;
   gap: var(--sr-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.sr-enso-eps {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-.sr-enso-eps li {
+.sr-enso-linha li,
+.sr-enso-linha-escala {
   display: grid;
-  padding: var(--sr-space-2) var(--sr-space-3);
-  border: 1px solid var(--sr-border);
-  border-radius: var(--sr-radius);
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--sr-space-3);
+  align-items: center;
 }
-.sr-enso-eps li.is-forte {
-  border-color: var(--sr-enso-nino);
-  border-width: 2px;
+.sr-enso-linha-escala {
+  height: 18px;
+  color: var(--sr-text-muted);
+  font-size: var(--sr-text-xs);
+}
+.sr-enso-linha-escala .sr-enso-linha-trilho span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.sr-enso-linha-ano {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-enso-linha-trilho {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 30px;
+}
+.sr-enso-linha-marca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--sr-border);
+}
+.sr-enso-linha-barra {
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background: var(--sr-enso-nino);
+}
+.sr-enso-linha-barra.is-fraco {
+  opacity: 0.35;
+}
+.sr-enso-linha-barra.is-moderado {
+  opacity: 0.55;
+}
+.sr-enso-linha-barra.is-forte {
+  opacity: 0.8;
+}
+.sr-enso-linha-valor {
+  margin-left: var(--sr-space-2);
+  font-size: var(--sr-text-sm);
+  white-space: nowrap;
+  font-variant-numeric: var(--sr-numeric);
+}
+.sr-enso-cidade-eps {
+  display: grid;
+  gap: var(--sr-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .sr-enso-cidade-eps li {
   padding: var(--sr-space-2) 0;
@@ -5499,9 +5573,12 @@
   padding-left: var(--sr-space-6);
 }
 @media (max-width: 720px) {
-  .sr-enso-agora-grid,
-  .sr-enso-impactos {
+  .sr-enso-agora-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* no celular os nomes das faixas se sobrepõem: a legenda abaixo da linha do tempo explica as faixas */
+  .sr-enso-linha-escala {
+    display: none;
   }
   .sr-enso-gauge {
     max-width: 280px;

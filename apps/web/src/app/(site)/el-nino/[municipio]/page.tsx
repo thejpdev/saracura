@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { EnsoMapa, anomaliaTexto } from "@/components/enso-visuals";
+import { EnsoRegioes, anomaliaTexto } from "@/components/enso-visuals";
 import { Kpi } from "@/components/kpi";
 import { NotConfigured } from "@/components/not-configured";
 import { getDisasters, getEnso, getMunicipality, isConfigured } from "@/lib/data";
@@ -108,7 +108,7 @@ async function Cidade({ params }: Pick<PageProps<"/el-nino/[municipio]">, "param
 
       <section className="sr-card" aria-labelledby="regiao">
         <h2 id="regiao">O padrão no Brasil</h2>
-        <EnsoMapa destaque={m.uf} />
+        <EnsoRegioes destaque={m.uf} />
       </section>
 
       <p className="sr-small">
