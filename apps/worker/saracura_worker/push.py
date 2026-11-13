@@ -261,3 +261,33 @@ def _equipe(conn: psycopg.Connection, entregar: Entregador) -> int:
         if ok:
             log.info("push: %s aparelhos da equipe avisados", ok)
         return ok
+
+
+def enviar_teste(conn: psycopg.Connection, entregar: Entregador | None = None, minutos: int = 60) -> int:
+    """Notificação de teste só para aparelhos inscritos nos últimos `minutos` (quem acabou de ativar para testar).
+
+    Não toca no estado de deduplicação nem em quem se inscreveu antes: serve para conferir as chaves e a entrega.
+    """
+    client = None
+    if entregar is None:
+        cfg = config()
+        if cfg is None:
+            return 0
+        client = httpx.Client()
+        entregar = _entregador(cfg, client)
+    msg = {"title": "Teste do Saracura", "body": "As notificações estão funcionando neste aparelho.",
+           "url": f"{_site()}/", "tag": "teste", "nivel": "alerta"}
+    ok = 0
+    try:
+        with conn.cursor() as cur:
+            for tabela in ("push_cidadao", "push_equipe"):
+                cur.execute(f"select id, endpoint, p256dh, auth from {tabela} "
+                            "where criado_em > now() - make_interval(mins => %s)", (minutos,))
+                for pid, endpoint, p256dh, auth in cur.fetchall():
+                    status = _tentar(entregar, Envio(endpoint, p256dh, auth, msg))
+                    log.info("teste para %s: %s", urlsplit(endpoint).netloc, status)
+                    ok += status is not None and status < 300
+        return ok
+    finally:
+        if client is not None:
+            client.close()

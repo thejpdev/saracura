@@ -10,6 +10,7 @@
   saracura-worker sync-catalog [--force]  cria no banco as fontes do catálogo versionado
   saracura-worker notify                  envia os e-mails de alerta pendentes (o loop já faz isso)
   saracura-worker push                    envia agora as notificações no celular e no computador (o ciclo já faz isso)
+  saracura-worker push-teste              notificação de teste para quem ativou na última hora (conferir as chaves)
   saracura-worker resumo-ia               escreve agora os resumos por IA que faltam nas ocorrências abertas
   saracura-worker ana-estacoes            cadastra o inventário da ANA e coleta as dos municípios dos clientes
   saracura-worker desastres               recarrega agora o histórico de desastres (Atlas Digital, MIDR)
@@ -145,6 +146,7 @@ def main() -> None:
     sub.add_parser("notify")
     sub.add_parser("resumo-ia")
     sub.add_parser("push", help="envia agora as notificações push pendentes")
+    sub.add_parser("push-teste", help="notificação de teste para os aparelhos que ativaram na última hora")
     p_run = sub.add_parser("run")
     p_run.add_argument("--source", required=True)
     p_prev = sub.add_parser("preview")
@@ -189,6 +191,11 @@ def main() -> None:
             if push.config() is None:
                 print("sem VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY: as notificações push estão desligadas")
             print(json.dumps(push.enviar(conn), ensure_ascii=False))
+    elif args.cmd == "push-teste":
+        with _connect() as conn:
+            if push.config() is None:
+                sys.exit("defina VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY no .env (npm run vapid)")
+            print("notificações de teste entregues:", push.enviar_teste(conn))
     elif args.cmd == "resumo-ia":
         with _connect() as conn:
             if not resumo_ia.configurado():

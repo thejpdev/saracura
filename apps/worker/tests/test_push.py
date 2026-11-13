@@ -144,3 +144,14 @@ def test_rodada_avisa_uma_vez_e_limpa_endereco_expirado(conn):
 
     enviados.clear()
     assert push.enviar(conn, entregar)["cidadao"] == 0 and not enviados  # não repete
+
+
+@precisa_banco
+def test_teste_vai_so_para_quem_acabou_de_ativar(conn):
+    with conn.cursor() as cur:
+        cur.execute("update push_cidadao set criado_em = now() - interval '2 hours' "
+                    "where endpoint like '%%/t1' or endpoint like '%%/t2'")
+    conn.commit()
+    enviados: list[push.Envio] = []
+    assert push.enviar_teste(conn, lambda e: enviados.append(e) or 201) == 1
+    assert [e.endpoint.rsplit("/", 1)[1] for e in enviados] == ["t0"]
