@@ -5594,3 +5594,13 @@
     print-color-adjust: exact;
   }
 }
+
+/* Cartão do município ao clicar no mapa do Brasil (home) */
+.sr-map-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--sr-space-2);
+}
+.sr-map-card p {
+  margin: 0;
+}

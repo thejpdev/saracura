@@ -3,18 +3,24 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { LEVEL_META, type AlertLevel } from "@saracura/core";
 import type { Map as MlMap } from "maplibre-gl";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { LevelBadge } from "@/components/level-badge";
+import { Modal } from "@/components/modal";
 import { levelColors, mapStyle } from "@/components/map-style";
 import type { NationalOverview } from "@/lib/types";
 
 /**
  * Mapa do Brasil: um ponto por município com setor de risco mapeado, colorido pelo nível agora.
- * Ponto maior = mais pessoas em setores de risco. Clique abre a página do município.
+ * Ponto maior = mais pessoas em setores de risco. O clique (ou toque, no celular) abre um cartão com o resumo e o
+ * botão para a página do município. Rolagem do mouse aproxima, como no painel; no celular, dois dedos movem o mapa
+ * para o dedo sozinho continuar rolando a página.
  */
+type Ponto = { slug: string; nome: string; nivel: AlertLevel; pessoas: number };
+
 export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
   const container = useRef<HTMLDivElement>(null);
-  const router = useRouter();
+  const [aberto, setAberto] = useState<Ponto | null>(null);
 
   useEffect(() => {
     let map: MlMap | undefined;
@@ -40,7 +46,7 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
         bounds: [-74, -34, -34, 5.5],
         fitBoundsOptions: { padding: 12 },
         attributionControl: { compact: true },
-        cooperativeGestures: true,
+        cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
       });
       map = m;
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -82,7 +88,7 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
           info.textContent = `${meta.shape} ${meta.label} · ${Number(p.pessoas).toLocaleString("pt-BR")} pessoas em setores de risco`;
           const hint = document.createElement("div");
           hint.className = "sr-small";
-          hint.textContent = "Clique para abrir";
+          hint.textContent = "Clique para ver o resumo";
           el.append(name, info, hint);
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
@@ -91,8 +97,10 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
           popup.remove();
         });
         m.on("click", "mun", (e) => {
-          const slug = e.features?.[0]?.properties?.slug;
-          if (slug) router.push(`/${slug}`);
+          const p = e.features?.[0]?.properties as Ponto | undefined;
+          if (!p?.slug) return;
+          popup.remove();
+          setAberto({ slug: p.slug, nome: p.nome, nivel: p.nivel, pessoas: Number(p.pessoas) });
         });
       });
     });
@@ -101,9 +109,39 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
       cancelled = true;
       map?.remove();
     };
-  }, [pontos, router]);
+  }, [pontos]);
 
-  return <div ref={container} className="sr-map sr-map-brasil" role="region" aria-label="Mapa do Brasil com o nível de cada município" />;
+  return (
+    <>
+      <div ref={container} className="sr-map sr-map-brasil" role="region" aria-label="Mapa do Brasil com o nível de cada município" />
+      <Modal
+        aberto={aberto != null}
+        aoFechar={() => setAberto(null)}
+        titulo={aberto?.nome ?? ""}
+        acoes={
+          <>
+            <button type="button" className="sr-button sr-button-ghost" onClick={() => setAberto(null)}>
+              Fechar
+            </button>
+            {aberto && (
+              <Link href={`/${aberto.slug}`} className="sr-button">
+                Ver município
+              </Link>
+            )}
+          </>
+        }
+      >
+        {aberto && (
+          <div className="sr-map-card">
+            <LevelBadge level={aberto.nivel} />
+            <p>
+              <strong>{aberto.pessoas.toLocaleString("pt-BR")}</strong> pessoas morando em setores de risco
+            </p>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
 }
 
 /** "visconde-do-rio-branco-mg" → "Visconde Do Rio Branco (MG)": reserva enquanto o banco não manda o nome. */
