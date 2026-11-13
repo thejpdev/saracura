@@ -131,7 +131,9 @@ async function Setor({ params, searchParams }: Pick<PageProps<"/setor/[id]">, "p
         ) : null}
       </div>
 
-      <RiverForecastSection ibge={a.municipio.ibge} temSetores rios={false} />
+      <Suspense fallback={null}>
+        <RiverForecastSection ibge={a.municipio.ibge} temSetores rios={false} />
+      </Suspense>
 
       <SetorMapa areas={asCollection} locais={locais} />
 
