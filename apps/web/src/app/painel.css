@@ -5596,11 +5596,11 @@
 }
 
 /* Cartão do município ao clicar no mapa do Brasil (home) */
-.sr-map-card {
+.sr-mapa-resumo {
   display: grid;
   justify-items: start;
   gap: var(--sr-space-2);
 }
-.sr-map-card p {
+.sr-mapa-resumo p {
   margin: 0;
 }

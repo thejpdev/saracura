@@ -132,7 +132,7 @@ export function BrazilMap({ pontos }: { pontos: NationalOverview["pontos"] }) {
         }
       >
         {aberto && (
-          <div className="sr-map-card">
+          <div className="sr-mapa-resumo">
             <LevelBadge level={aberto.nivel} />
             <p>
               <strong>{aberto.pessoas.toLocaleString("pt-BR")}</strong> pessoas morando em setores de risco
